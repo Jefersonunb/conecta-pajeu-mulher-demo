@@ -1,0 +1,18 @@
+Central telefônica do Conecta (Asterisk, código aberto) — MODELO PARA O PROTÓTIPO
+
+Como funciona: a profissional toca em "Ligar pela central" na ficha da mulher. O Conecta pede à central
+(AMI) que ligue primeiro para o celular da profissional; quando ela atende, a central liga para a mulher.
+A mulher vê o número da unidade (bina), e o celular da profissional fica protegido.
+
+Para usar:
+1. Contrate uma operadora SIP (tronco) e anote: servidor, usuário, senha e número (DID).
+2. Edite pjsip.conf (seção [operadora]) com esses dados.
+3. Troque a senha do usuário "conecta" em manager.conf.
+4. Suba a central: docker compose --profile telefonia up -d asterisk
+5. Em Gestão > Integrações > Ligação telefônica, preencha:
+   servidor = asterisk, porta = 5038, usuário = conecta, senha = a do manager.conf,
+   tronco = operadora, contexto = conecta-saida, bina = número da unidade.
+6. Cadastre o celular de cada profissional em Gestão > Usuários.
+
+A ligação telefônica não é de ponta a ponta: passa pela operadora. Use para chamar e combinar; conversa
+clínica protegida é na sala de vídeo do Conecta.

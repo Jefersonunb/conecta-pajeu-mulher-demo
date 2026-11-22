@@ -1,0 +1,331 @@
+{
+ "resourceType": "Bundle",
+ "id": "daf5143e-956a-49ee-976d-026165f9b4d4",
+ "identifier": {
+  "system": "urn:ietf:rfc:3986",
+  "value": "urn:uuid:daf5143e-956a-49ee-976d-026165f9b4d4"
+ },
+ "meta": {
+  "lastUpdated": "2026-11-05T14:16:07.000Z",
+  "tag": [
+   {
+    "code": "demonstracao",
+    "display": "Modelo de demonstração – validar contra os perfis oficiais da RNDS antes do envio"
+   }
+  ]
+ },
+ "type": "document",
+ "timestamp": "2026-11-05T14:16:07.000Z",
+ "entry": [
+  {
+   "fullUrl": "urn:uuid:9fdf4f89-801f-4194-8c68-674fbf6f5206",
+   "resource": {
+    "resourceType": "Composition",
+    "status": "final",
+    "type": {
+     "text": "Registro de Atendimento Clínico (RAC) · teleinterconsulta"
+    },
+    "subject": {
+     "reference": "urn:uuid:fd0c7a46-2c8a-44ca-aaa6-6aa71a3951e0"
+    },
+    "encounter": {
+     "reference": "urn:uuid:0edb3157-ad1f-4ca2-9094-3cccf0840a41"
+    },
+    "date": "2026-11-05T14:16:07.000Z",
+    "author": [
+     {
+      "reference": "urn:uuid:374ba47e-0cfc-435d-acaf-4b7495062515"
+     },
+     {
+      "reference": "urn:uuid:9a36b0d7-cdeb-41ac-8eef-df679d9eaf5d"
+     }
+    ],
+    "title": "Teleinterconsulta · Pré-natal de alto risco",
+    "section": [
+     {
+      "title": "Avaliação",
+      "entry": [
+       {
+        "reference": "urn:uuid:ab3aab2f-0211-4426-81e2-fa62e652e45d"
+       }
+      ]
+     },
+     {
+      "title": "Sinais vitais",
+      "entry": [
+       {
+        "reference": "urn:uuid:9608922c-7048-4acb-b149-ddb307ff90fe"
+       }
+      ]
+     },
+     {
+      "title": "Plano",
+      "text": {
+       "status": "generated",
+       "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Exames em 48 h, PA diária e retorno em 7 dias.</div>"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "fullUrl": "urn:uuid:fd0c7a46-2c8a-44ca-aaa6-6aa71a3951e0",
+   "resource": {
+    "resourceType": "Patient",
+    "identifier": [
+     {
+      "system": "http://rnds.saude.gov.br/fhir/r4/NamingSystem/cns",
+      "value": "898000010871227"
+     }
+    ],
+    "name": [
+     {
+      "text": "Maria José da Silva"
+     }
+    ],
+    "gender": "female",
+    "birthDate": "1995-03-14",
+    "address": [
+     {
+      "city": "Solidão",
+      "state": "PE",
+      "extension": [
+       {
+        "url": "https://conectapajeu.example/fhir/StructureDefinition/codigo-ibge-municipio",
+        "valueCode": "2614402"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "fullUrl": "urn:uuid:374ba47e-0cfc-435d-acaf-4b7495062515",
+   "resource": {
+    "resourceType": "Practitioner",
+    "identifier": [
+     {
+      "system": "http://rnds.saude.gov.br/fhir/r4/NamingSystem/cns",
+      "value": "898000017998192"
+     }
+    ],
+    "name": [
+     {
+      "text": "Dra. Renata Almeida"
+     }
+    ],
+    "qualification": [
+     {
+      "code": {
+       "coding": [
+        {
+         "system": "http://www.saude.gov.br/fhir/r4/CodeSystem/BRCBO",
+         "code": "225250"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "fullUrl": "urn:uuid:9a36b0d7-cdeb-41ac-8eef-df679d9eaf5d",
+   "resource": {
+    "resourceType": "Practitioner",
+    "identifier": [
+     {
+      "system": "http://rnds.saude.gov.br/fhir/r4/NamingSystem/cns",
+      "value": "898000025917198"
+     }
+    ],
+    "name": [
+     {
+      "text": "Enf. Ana Lúcia"
+     }
+    ],
+    "qualification": [
+     {
+      "code": {
+       "coding": [
+        {
+         "system": "http://www.saude.gov.br/fhir/r4/CodeSystem/BRCBO",
+         "code": "223505"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "fullUrl": "urn:uuid:67102a43-65c4-43f9-81c1-45435966d21d",
+   "resource": {
+    "resourceType": "Organization",
+    "identifier": [
+     {
+      "system": "http://rnds.saude.gov.br/fhir/r4/NamingSystem/cnes",
+      "value": "9000001"
+     }
+    ],
+    "name": "USF Centro · Solidão (CNES de exemplo)"
+   }
+  },
+  {
+   "fullUrl": "urn:uuid:0edb3157-ad1f-4ca2-9094-3cccf0840a41",
+   "resource": {
+    "resourceType": "Encounter",
+    "status": "finished",
+    "class": {
+     "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+     "code": "VR",
+     "display": "virtual"
+    },
+    "type": [
+     {
+      "text": "Teleinterconsulta (presencial na UBS + especialista remoto)"
+     }
+    ],
+    "subject": {
+     "reference": "urn:uuid:fd0c7a46-2c8a-44ca-aaa6-6aa71a3951e0"
+    },
+    "participant": [
+     {
+      "individual": {
+       "reference": "urn:uuid:9a36b0d7-cdeb-41ac-8eef-df679d9eaf5d"
+      }
+     },
+     {
+      "individual": {
+       "reference": "urn:uuid:374ba47e-0cfc-435d-acaf-4b7495062515"
+      }
+     }
+    ],
+    "period": {
+     "start": "2026-11-05T13:56:07Z",
+     "end": "2026-11-05T14:16:07.000Z"
+    },
+    "serviceProvider": {
+     "reference": "urn:uuid:67102a43-65c4-43f9-81c1-45435966d21d"
+    }
+   }
+  },
+  {
+   "fullUrl": "urn:uuid:ab3aab2f-0211-4426-81e2-fa62e652e45d",
+   "resource": {
+    "resourceType": "Condition",
+    "clinicalStatus": {
+     "coding": [
+      {
+       "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+       "code": "active"
+      }
+     ]
+    },
+    "code": {
+     "coding": [
+      {
+       "system": "http://www.saude.gov.br/fhir/r4/CodeSystem/BRCID10",
+       "code": "O13",
+       "display": "Hipertensão gestacional sem proteinúria significativa"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "urn:uuid:fd0c7a46-2c8a-44ca-aaa6-6aa71a3951e0"
+    },
+    "encounter": {
+     "reference": "urn:uuid:0edb3157-ad1f-4ca2-9094-3cccf0840a41"
+    }
+   }
+  },
+  {
+   "fullUrl": "urn:uuid:9608922c-7048-4acb-b149-ddb307ff90fe",
+   "resource": {
+    "resourceType": "Observation",
+    "status": "final",
+    "category": [
+     {
+      "coding": [
+       {
+        "system": "http://terminology.hl7.org/CodeSystem/observation-category",
+        "code": "vital-signs"
+       }
+      ]
+     }
+    ],
+    "code": {
+     "coding": [
+      {
+       "system": "http://loinc.org",
+       "code": "85354-9",
+       "display": "Blood pressure panel"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "urn:uuid:fd0c7a46-2c8a-44ca-aaa6-6aa71a3951e0"
+    },
+    "effectiveDateTime": "2026-11-04T12:16:01.219Z",
+    "component": [
+     {
+      "code": {
+       "coding": [
+        {
+         "system": "http://loinc.org",
+         "code": "8480-6",
+         "display": "Systolic blood pressure"
+        }
+       ]
+      },
+      "valueQuantity": {
+       "value": 150,
+       "unit": "mm[Hg]",
+       "system": "http://unitsofmeasure.org",
+       "code": "mm[Hg]"
+      }
+     },
+     {
+      "code": {
+       "coding": [
+        {
+         "system": "http://loinc.org",
+         "code": "8462-4",
+         "display": "Diastolic blood pressure"
+        }
+       ]
+      },
+      "valueQuantity": {
+       "value": 96,
+       "unit": "mm[Hg]",
+       "system": "http://unitsofmeasure.org",
+       "code": "mm[Hg]"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "fullUrl": "urn:uuid:b10cc07b-6997-4ec2-ab79-4e6e88e0d0d6",
+   "resource": {
+    "resourceType": "Procedure",
+    "status": "completed",
+    "code": {
+     "coding": [
+      {
+       "system": "http://www.saude.gov.br/fhir/r4/CodeSystem/BRTabelaSUS",
+       "code": "0301010250",
+       "display": "Teleconsulta na Atenção Primária"
+      }
+     ]
+    },
+    "subject": {
+     "reference": "urn:uuid:fd0c7a46-2c8a-44ca-aaa6-6aa71a3951e0"
+    },
+    "encounter": {
+     "reference": "urn:uuid:0edb3157-ad1f-4ca2-9094-3cccf0840a41"
+    },
+    "performedDateTime": "2026-11-05T14:16:07.000Z"
+   }
+  }
+ ]
+}

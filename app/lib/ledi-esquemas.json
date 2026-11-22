@@ -1,0 +1,4001 @@
+{
+ "_origem": "github.com/laboratoriobridge/esusaps-integracao @ 9316f28",
+ "_arquivos": [
+  "cadastro_domiciliar.thrift",
+  "cadastro_individual.thrift",
+  "common.thrift",
+  "cuidado_compartilhado.thrift",
+  "ficha_atendimento_domiciliar.thrift",
+  "ficha_atendimento_individual.thrift",
+  "ficha_atendimento_odonto.thrift",
+  "ficha_atendimento_procedimento.thrift",
+  "ficha_atividade_coletiva.thrift",
+  "ficha_avaliacao_elegibilidade.thrift",
+  "ficha_complementar_zika_microcefalia.thrift",
+  "ficha_consumo_alimentar.thrift",
+  "ficha_vacinacao.thrift",
+  "ficha_visita_domiciliar.thrift",
+  "solicitacao_oci.thrift",
+  "dado_transporte.thrift"
+ ],
+ "esquemas": {
+  "InstituicaoPermanenciaThrift": [
+   {
+    "id": 1,
+    "nome": "nomeInstituicaoPermanencia",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "stOutrosProfissionaisVinculados",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 3,
+    "nome": "nomeResponsavelTecnico",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "cnsResponsavelTecnico",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 5,
+    "nome": "cargoInstituicao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 6,
+    "nome": "telefoneResponsavelTecnico",
+    "obrigatorio": false,
+    "tipo": "string"
+   }
+  ],
+  "CondicaoMoradiaThrift": [
+   {
+    "id": 1,
+    "nome": "abastecimentoAgua",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 2,
+    "nome": "areaProducaoRural",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 3,
+    "nome": "destinoLixo",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 4,
+    "nome": "formaEscoamentoBanheiro",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 5,
+    "nome": "localizacao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 6,
+    "nome": "materialPredominanteParedesExtDomicilio",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 7,
+    "nome": "nuComodos",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 8,
+    "nome": "nuMoradores",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 9,
+    "nome": "situacaoMoradiaPosseTerra",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 10,
+    "nome": "stDisponibilidadeEnergiaEletrica",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 11,
+    "nome": "tipoAcessoDomicilio",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 12,
+    "nome": "tipoDomicilio",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 13,
+    "nome": "aguaConsumoDomicilio",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 14,
+    "nome": "tipoOrigemEnergiaEletrica",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "FamiliaRowThrift": [
+   {
+    "id": 1,
+    "nome": "dataNascimentoResponsavel",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 2,
+    "nome": "numeroCnsResponsavel",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "numeroMembrosFamilia",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 4,
+    "nome": "numeroProntuario",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 5,
+    "nome": "rendaFamiliar",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 6,
+    "nome": "resideDesde",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 7,
+    "nome": "stMudanca",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 8,
+    "nome": "cpfResponsavel",
+    "obrigatorio": false,
+    "tipo": "string"
+   }
+  ],
+  "CadastroDomiciliarThrift": [
+   {
+    "id": 1,
+    "nome": "animaisNoDomicilio",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 2,
+    "nome": "condicaoMoradia",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "CondicaoMoradiaThrift"
+   },
+   {
+    "id": 4,
+    "nome": "enderecoLocalPermanencia",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "EnderecoLocalPermanenciaThrift"
+   },
+   {
+    "id": 5,
+    "nome": "familias",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "FamiliaRowThrift"
+    }
+   },
+   {
+    "id": 6,
+    "nome": "fichaAtualizada",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 7,
+    "nome": "quantosAnimaisNoDomicilio",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 8,
+    "nome": "stAnimaisNoDomicilio",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 9,
+    "nome": "statusTermoRecusa",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 10,
+    "nome": "tpCdsOrigem",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 11,
+    "nome": "uuid",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 12,
+    "nome": "uuidFichaOriginadora",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 13,
+    "nome": "tipoDeImovel",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 14,
+    "nome": "instituicaoPermanencia",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "InstituicaoPermanenciaThrift"
+   },
+   {
+    "id": 15,
+    "nome": "headerTransport",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "UnicaLotacaoHeaderThrift"
+   },
+   {
+    "id": 17,
+    "nome": "latitude",
+    "obrigatorio": false,
+    "tipo": "double"
+   },
+   {
+    "id": 18,
+    "nome": "longitude",
+    "obrigatorio": false,
+    "tipo": "double"
+   },
+   {
+    "id": 20,
+    "nome": "tipoEndereco",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "CondicoesDeSaudeThrift": [
+   {
+    "id": 1,
+    "nome": "descricaoCausaInternacaoEm12Meses",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "descricaoOutraCondicao1",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "descricaoOutraCondicao2",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "descricaoOutraCondicao3",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 5,
+    "nome": "descricaoPlantasMedicinaisUsadas",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 6,
+    "nome": "doencaCardiaca",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 7,
+    "nome": "doencaRespiratoria",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 8,
+    "nome": "doencaRins",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 9,
+    "nome": "maternidadeDeReferencia",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 10,
+    "nome": "situacaoPeso",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 11,
+    "nome": "statusEhDependenteAlcool",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 12,
+    "nome": "statusEhDependenteOutrasDrogas",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 13,
+    "nome": "statusEhFumante",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 14,
+    "nome": "statusEhGestante",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 15,
+    "nome": "statusEstaAcamado",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 16,
+    "nome": "statusEstaDomiciliado",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 17,
+    "nome": "statusTemDiabetes",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 18,
+    "nome": "statusTemDoencaRespiratoria",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 19,
+    "nome": "statusTemHanseniase",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 20,
+    "nome": "statusTemHipertensaoArterial",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 21,
+    "nome": "statusTemTeveCancer",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 22,
+    "nome": "statusTemTeveDoencasRins",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 23,
+    "nome": "statusTemTuberculose",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 24,
+    "nome": "statusTeveAvcDerrame",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 25,
+    "nome": "statusTeveDoencaCardiaca",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 26,
+    "nome": "statusTeveInfarto",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 27,
+    "nome": "statusTeveInternadoEm12Meses",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 29,
+    "nome": "statusUsaOutrasPraticasIntegrativasOuComplementares",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 30,
+    "nome": "statusUsaPlantaMedicinais",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 31,
+    "nome": "statusDiagnosticoMental",
+    "obrigatorio": false,
+    "tipo": "bool"
+   }
+  ],
+  "EmSituacaoDeRuaThrift": [
+   {
+    "id": 1,
+    "nome": "grauParentescoFamiliarFrequentado",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "higienePessoalSituacaoRua",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 3,
+    "nome": "origemAlimentoSituacaoRua",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 4,
+    "nome": "outraInstituicaoQueAcompanha",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 5,
+    "nome": "quantidadeAlimentacoesAoDiaSituacaoRua",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 6,
+    "nome": "statusAcompanhadoPorOutraInstituicao",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 7,
+    "nome": "statusPossuiReferenciaFamiliar",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 8,
+    "nome": "statusRecebeBeneficio",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 9,
+    "nome": "statusSituacaoRua",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 10,
+    "nome": "statusTemAcessoHigienePessoalSituacaoRua",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 11,
+    "nome": "statusVisitaFamiliarFrequentemente",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 12,
+    "nome": "tempoSituacaoRua",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "IdentificacaoUsuarioCidadaoThrift": [
+   {
+    "id": 1,
+    "nome": "nomeSocial",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "codigoIbgeMunicipioNascimento",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "dataNascimentoCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 5,
+    "nome": "desconheceNomeMae",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 6,
+    "nome": "emailCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 7,
+    "nome": "nacionalidadeCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 8,
+    "nome": "nomeCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 9,
+    "nome": "nomeMaeCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 10,
+    "nome": "cnsCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 11,
+    "nome": "cnsResponsavelFamiliar",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 12,
+    "nome": "telefoneCelular",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 13,
+    "nome": "numeroNisPisPasep",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 14,
+    "nome": "paisNascimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 15,
+    "nome": "racaCorCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 16,
+    "nome": "sexoCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 17,
+    "nome": "statusEhResponsavel",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 18,
+    "nome": "etnia",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 19,
+    "nome": "nomePaiCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 20,
+    "nome": "desconheceNomePai",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 21,
+    "nome": "dtNaturalizacao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 22,
+    "nome": "portariaNaturalizacao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 23,
+    "nome": "dtEntradaBrasil",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 24,
+    "nome": "microArea",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 25,
+    "nome": "stForaArea",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 26,
+    "nome": "cpfCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 27,
+    "nome": "cpfResponsavelFamiliar",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 28,
+    "nome": "estadoCivil",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 29,
+    "nome": "tipoSanguineo",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 30,
+    "nome": "dnv",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 31,
+    "nome": "stNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 32,
+    "nome": "justificativaNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "InformacoesSocioDemograficasThrift": [
+   {
+    "id": 1,
+    "nome": "deficienciasCidadao",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 2,
+    "nome": "grauInstrucaoCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 4,
+    "nome": "ocupacaoCodigoCbo2002",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 5,
+    "nome": "orientacaoSexualCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 7,
+    "nome": "relacaoParentescoCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 9,
+    "nome": "situacaoMercadoTrabalhoCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 10,
+    "nome": "statusDesejaInformarOrientacaoSexual",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 11,
+    "nome": "statusFrequentaBenzedeira",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 12,
+    "nome": "statusFrequentaEscola",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 13,
+    "nome": "statusMembroPovoComunidadeTradicional",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 14,
+    "nome": "statusParticipaGrupoComunitario",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 15,
+    "nome": "statusPossuiPlanoSaudePrivado",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 16,
+    "nome": "statusTemAlgumaDeficiencia",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 17,
+    "nome": "identidadeGeneroCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 18,
+    "nome": "statusDesejaInformarIdentidadeGenero",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 19,
+    "nome": "responsavelPorCrianca",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 20,
+    "nome": "coPovoComunidadeTradicional",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "InformacoesSocioEconomicasThrift": [
+   {
+    "id": 1,
+    "nome": "alimentosAcabaramAntesTerDinheiroComprarMais",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 2,
+    "nome": "comeuAlgunsAlimentosQueTinhaDinheiroAcabou",
+    "obrigatorio": false,
+    "tipo": "bool"
+   }
+  ],
+  "SaidaCidadaoCadastroThrift": [
+   {
+    "id": 1,
+    "nome": "motivoSaidaCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 2,
+    "nome": "dataObito",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 3,
+    "nome": "numeroDO",
+    "obrigatorio": false,
+    "tipo": "string"
+   }
+  ],
+  "CadastroIndividualThrift": [
+   {
+    "id": 1,
+    "nome": "condicoesDeSaude",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "CondicoesDeSaudeThrift"
+   },
+   {
+    "id": 3,
+    "nome": "emSituacaoDeRua",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "EmSituacaoDeRuaThrift"
+   },
+   {
+    "id": 4,
+    "nome": "fichaAtualizada",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 5,
+    "nome": "identificacaoUsuarioCidadao",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "IdentificacaoUsuarioCidadaoThrift"
+   },
+   {
+    "id": 6,
+    "nome": "informacoesSocioDemograficas",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "InformacoesSocioDemograficasThrift"
+   },
+   {
+    "id": 7,
+    "nome": "statusTermoRecusaCadastroIndividualAtencaoBasica",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 8,
+    "nome": "tpCdsOrigem",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 9,
+    "nome": "uuid",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 10,
+    "nome": "uuidFichaOriginadora",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 12,
+    "nome": "saidaCidadaoCadastro",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "SaidaCidadaoCadastroThrift"
+   },
+   {
+    "id": 13,
+    "nome": "headerTransport",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "UnicaLotacaoHeaderThrift"
+   },
+   {
+    "id": 16,
+    "nome": "informacoesSocioEconomicas",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "InformacoesSocioEconomicasThrift"
+   }
+  ],
+  "HeaderCdsCadastroThrift": [
+   {
+    "id": 1,
+    "nome": "cnesUnidadeSaude",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "cnsProfissional",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "codigoIbgeMunicipio",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "dataAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 5,
+    "nome": "ineEquipe",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 6,
+    "nome": "microarea",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "LotacaoHeaderThrift": [
+   {
+    "id": 1,
+    "nome": "profissionalCNS",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "cboCodigo_2002",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "cnes",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "ine",
+    "obrigatorio": false,
+    "tipo": "string"
+   }
+  ],
+  "UnicaLotacaoHeaderThrift": [
+   {
+    "id": 1,
+    "nome": "profissionalCNS",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "cboCodigo_2002",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "cnes",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "ine",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 5,
+    "nome": "dataAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 6,
+    "nome": "codigoIbgeMunicipio",
+    "obrigatorio": false,
+    "tipo": "string"
+   }
+  ],
+  "VariasLotacoesHeaderThrift": [
+   {
+    "id": 6,
+    "nome": "lotacaoFormPrincipal",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "LotacaoHeaderThrift"
+   },
+   {
+    "id": 7,
+    "nome": "lotacaoFormAtendimentoCompartilhado",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "LotacaoHeaderThrift"
+   },
+   {
+    "id": 8,
+    "nome": "dataAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 9,
+    "nome": "codigoIbgeMunicipio",
+    "obrigatorio": false,
+    "tipo": "string"
+   }
+  ],
+  "LotacaoThrift": [
+   {
+    "id": 1,
+    "nome": "cpf",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "cns",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "cboCodigo_2002",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "ine",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 5,
+    "nome": "cnes",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 6,
+    "nome": "codigoIbgeMunicipio",
+    "obrigatorio": false,
+    "tipo": "string"
+   }
+  ],
+  "EnderecoLocalPermanenciaThrift": [
+   {
+    "id": 1,
+    "nome": "bairro",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "cep",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "codigoIbgeMunicipio",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "complemento",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 5,
+    "nome": "nomeLogradouro",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 6,
+    "nome": "numero",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 7,
+    "nome": "numeroDneUf",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 8,
+    "nome": "telefoneContato",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 9,
+    "nome": "telefoneResidencia",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 10,
+    "nome": "tipoLogradouroNumeroDne",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 11,
+    "nome": "stSemNumero",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 12,
+    "nome": "pontoReferencia",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 13,
+    "nome": "microArea",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 14,
+    "nome": "stForaArea",
+    "obrigatorio": false,
+    "tipo": "bool"
+   }
+  ],
+  "MedicamentoThrift": [
+   {
+    "id": 1,
+    "nome": "codigoCatmat",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "viaAdministracao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 3,
+    "nome": "dose",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "doseUnica",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 5,
+    "nome": "usoContinuo",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 6,
+    "nome": "doseFrequenciaTipo",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 7,
+    "nome": "doseFrequencia",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 8,
+    "nome": "doseFrequenciaQuantidade",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 9,
+    "nome": "doseFrequenciaUnidadeMedida",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 10,
+    "nome": "dtInicioTratamento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 11,
+    "nome": "duracaoTratamento",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 12,
+    "nome": "duracaoTratamentoMedida",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 13,
+    "nome": "quantidadeReceitada",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 15,
+    "nome": "qtDoseManha",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 16,
+    "nome": "qtDoseTarde",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 17,
+    "nome": "qtDoseNoite",
+    "obrigatorio": false,
+    "tipo": "string"
+   }
+  ],
+  "EncaminhamentoExternoThrift": [
+   {
+    "id": 1,
+    "nome": "especialidade",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 2,
+    "nome": "hipoteseDiagnosticoCid10",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "hipoteseDiagnosticoCiap2",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "classificacaoRisco",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "ResultadoExameThrift": [
+   {
+    "id": 1,
+    "nome": "tipoResultado",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 2,
+    "nome": "valorResultado",
+    "obrigatorio": false,
+    "tipo": "string"
+   }
+  ],
+  "ResultadosExameThrift": [
+   {
+    "id": 1,
+    "nome": "exame",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "dataSolicitacao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 3,
+    "nome": "dataRealizacao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 4,
+    "nome": "dataResultado",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 6,
+    "nome": "resultadoExame",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "ResultadoExameThrift"
+    }
+   }
+  ],
+  "MedicoesThrift": [
+   {
+    "id": 1,
+    "nome": "circunferenciaAbdominal",
+    "obrigatorio": false,
+    "tipo": "double"
+   },
+   {
+    "id": 2,
+    "nome": "perimetroPanturrilha",
+    "obrigatorio": false,
+    "tipo": "double"
+   },
+   {
+    "id": 3,
+    "nome": "pressaoArterialSistolica",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 4,
+    "nome": "pressaoArterialDiastolica",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 5,
+    "nome": "frequenciaRespiratoria",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 6,
+    "nome": "frequenciaCardiaca",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 7,
+    "nome": "temperatura",
+    "obrigatorio": false,
+    "tipo": "double"
+   },
+   {
+    "id": 8,
+    "nome": "saturacaoO2",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 9,
+    "nome": "glicemiaCapilar",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 10,
+    "nome": "tipoGlicemiaCapilar",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 11,
+    "nome": "peso",
+    "obrigatorio": false,
+    "tipo": "double"
+   },
+   {
+    "id": 12,
+    "nome": "altura",
+    "obrigatorio": false,
+    "tipo": "double"
+   },
+   {
+    "id": 13,
+    "nome": "perimetroCefalico",
+    "obrigatorio": false,
+    "tipo": "double"
+   }
+  ],
+  "ProblemaCondicaoThrift": [
+   {
+    "id": 1,
+    "nome": "uuidProblema",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "uuidEvolucaoProblema",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "coSequencialEvolucao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 4,
+    "nome": "ciap",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 5,
+    "nome": "cid10",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 6,
+    "nome": "situacao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 7,
+    "nome": "dataInicioProblema",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 8,
+    "nome": "dataFimProblema",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 9,
+    "nome": "isAvaliado",
+    "obrigatorio": false,
+    "tipo": "bool"
+   }
+  ],
+  "IvcfThrift": [
+   {
+    "id": 1,
+    "nome": "resultado",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 2,
+    "nome": "hasSgIdade",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 3,
+    "nome": "hasSgPercepcaoSaude",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 4,
+    "nome": "hasSgAvdInstrumental",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 5,
+    "nome": "hasSgAvdBasica",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 6,
+    "nome": "hasSgCognicao",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 7,
+    "nome": "hasSgHumor",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 8,
+    "nome": "hasSgAlcancePreensaoPinca",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 9,
+    "nome": "hasSgCapAerobicaMuscular",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 10,
+    "nome": "hasSgMarcha",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 11,
+    "nome": "hasSgContinencia",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 12,
+    "nome": "hasSgVisao",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 13,
+    "nome": "hasSgAudicao",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 14,
+    "nome": "hasSgComorbidade",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 15,
+    "nome": "dataResultado",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "ExameThrift": [
+   {
+    "id": 1,
+    "nome": "codigoExame",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "solicitadoAvaliado",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "string"
+    }
+   }
+  ],
+  "CuidadoCompartilhadoThrift": [
+   {
+    "id": 1,
+    "nome": "uuidEvolucao",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "lotacaoEvolucao",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "LotacaoThrift"
+   },
+   {
+    "id": 3,
+    "nome": "dataEvolucao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 4,
+    "nome": "dataEvolucaoAnterior",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 5,
+    "nome": "coSequencialEvolucao",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 6,
+    "nome": "condutaEvolucao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 7,
+    "nome": "tpCdsOrigem",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 8,
+    "nome": "cnsCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 9,
+    "nome": "cpfCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 10,
+    "nome": "sexoCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 11,
+    "nome": "dataNascimentoCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 12,
+    "nome": "uuidCuidadoCompartilhado",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 13,
+    "nome": "solicitante",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "LotacaoThrift"
+   },
+   {
+    "id": 14,
+    "nome": "executante",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "LotacaoThrift"
+   },
+   {
+    "id": 15,
+    "nome": "dataCriacaoCuidado",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 16,
+    "nome": "cid10",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 17,
+    "nome": "ciap",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 18,
+    "nome": "uuidFichaOrigem",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 19,
+    "nome": "tpDadoTranspFichaOrigem",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 20,
+    "nome": "prioridadeCuidado",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 21,
+    "nome": "reclassificacaoPrioridadeCuidado",
+    "obrigatorio": false,
+    "tipo": "i32"
+   }
+  ],
+  "FichaAtendimentoDomiciliarChildThrift": [
+   {
+    "id": 1,
+    "nome": "turno",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 2,
+    "nome": "cnsCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "dataNascimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 4,
+    "nome": "sexo",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 5,
+    "nome": "localAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 6,
+    "nome": "atencaoDomiciliarModalidade",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 7,
+    "nome": "tipoAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 8,
+    "nome": "condicoesAvaliadas",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 11,
+    "nome": "procedimentos",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "string"
+    }
+   },
+   {
+    "id": 13,
+    "nome": "condutaDesfecho",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 15,
+    "nome": "cpfCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 16,
+    "nome": "problemasCondicoes",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "ProblemaCondicaoThrift"
+    }
+   },
+   {
+    "id": 17,
+    "nome": "stCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 18,
+    "nome": "justificativaCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "FichaAtendimentoDomiciliarMasterThrift": [
+   {
+    "id": 1,
+    "nome": "uuidFicha",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "tpCdsOrigem",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 4,
+    "nome": "atendimentosDomiciliares",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "FichaAtendimentoDomiciliarChildThrift"
+    }
+   },
+   {
+    "id": 5,
+    "nome": "headerTransport",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "VariasLotacoesHeaderThrift"
+   }
+  ],
+  "ProblemaCondicaoAvaliacaoAIThrift": [
+   {
+    "id": 1,
+    "nome": "ciaps",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "string"
+    }
+   },
+   {
+    "id": 2,
+    "nome": "outroCiap1",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "outroCiap2",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "cid10",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 5,
+    "nome": "cid10_2",
+    "obrigatorio": false,
+    "tipo": "string"
+   }
+  ],
+  "FichaAtendimentoIndividualChildThrift": [
+   {
+    "id": 1,
+    "nome": "numeroProntuario",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "cns",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "dataNascimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 4,
+    "nome": "localDeAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 5,
+    "nome": "sexo",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 6,
+    "nome": "turno",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 7,
+    "nome": "tipoAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 10,
+    "nome": "aleitamentoMaterno",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 11,
+    "nome": "dumDaGestante",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 12,
+    "nome": "idadeGestacional",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 13,
+    "nome": "atencaoDomiciliarModalidade",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 17,
+    "nome": "exame",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "ExameThrift"
+    }
+   },
+   {
+    "id": 18,
+    "nome": "vacinaEmDia",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 19,
+    "nome": "pic",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 20,
+    "nome": "ficouEmObservacao",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 21,
+    "nome": "nasfs",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 22,
+    "nome": "condutas",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 23,
+    "nome": "stGravidezPlanejada",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 24,
+    "nome": "nuGestasPrevias",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 25,
+    "nome": "nuPartos",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 26,
+    "nome": "racionalidadeSaude",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 28,
+    "nome": "dataHoraInicialAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 29,
+    "nome": "dataHoraFinalAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 30,
+    "nome": "cpfCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 31,
+    "nome": "medicamentos",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "MedicamentoThrift"
+    }
+   },
+   {
+    "id": 32,
+    "nome": "encaminhamentos",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "EncaminhamentoExternoThrift"
+    }
+   },
+   {
+    "id": 33,
+    "nome": "resultadosExames",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "ResultadosExameThrift"
+    }
+   },
+   {
+    "id": 35,
+    "nome": "finalizadorObservacao",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "LotacaoHeaderThrift"
+   },
+   {
+    "id": 36,
+    "nome": "tipoParticipacaoCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 37,
+    "nome": "tipoParticipacaoProfissionalConvidado",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 38,
+    "nome": "emultis",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 39,
+    "nome": "medicoes",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "MedicoesThrift"
+   },
+   {
+    "id": 40,
+    "nome": "problemasCondicoes",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "ProblemaCondicaoThrift"
+    }
+   },
+   {
+    "id": 41,
+    "nome": "ivcf",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "IvcfThrift"
+   },
+   {
+    "id": 43,
+    "nome": "solicitacoesOci",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "SolicitacaoOciThrift"
+    }
+   },
+   {
+    "id": 47,
+    "nome": "stCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 48,
+    "nome": "justificativaCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "FichaAtendimentoIndividualMasterThrift": [
+   {
+    "id": 1,
+    "nome": "headerTransport",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "VariasLotacoesHeaderThrift"
+   },
+   {
+    "id": 2,
+    "nome": "atendimentosIndividuais",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "FichaAtendimentoIndividualChildThrift"
+    }
+   },
+   {
+    "id": 3,
+    "nome": "uuidFicha",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "tpCdsOrigem",
+    "obrigatorio": false,
+    "tipo": "i32"
+   }
+  ],
+  "ProcedimentoQuantidadeThrift": [
+   {
+    "id": 1,
+    "nome": "coMsProcedimento",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "quantidade",
+    "obrigatorio": false,
+    "tipo": "i32"
+   }
+  ],
+  "FichaAtendimentoOdontologicoChildThrift": [
+   {
+    "id": 1,
+    "nome": "dtNascimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 2,
+    "nome": "cnsCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "numProntuario",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "gestante",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 5,
+    "nome": "necessidadesEspeciais",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 6,
+    "nome": "localAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 7,
+    "nome": "tipoAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 8,
+    "nome": "tiposEncamOdonto",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 9,
+    "nome": "tiposFornecimOdonto",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 10,
+    "nome": "tiposVigilanciaSaudeBucal",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 11,
+    "nome": "tiposConsultaOdonto",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 12,
+    "nome": "procedimentosRealizados",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "ProcedimentoQuantidadeThrift"
+    }
+   },
+   {
+    "id": 14,
+    "nome": "sexo",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 15,
+    "nome": "turno",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 16,
+    "nome": "dataHoraInicialAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 17,
+    "nome": "dataHoraFinalAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 18,
+    "nome": "cpfCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 19,
+    "nome": "medicamentos",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "MedicamentoThrift"
+    }
+   },
+   {
+    "id": 20,
+    "nome": "encaminhamentos",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "EncaminhamentoExternoThrift"
+    }
+   },
+   {
+    "id": 21,
+    "nome": "resultadosExames",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "ResultadosExameThrift"
+    }
+   },
+   {
+    "id": 27,
+    "nome": "medicoes",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "MedicoesThrift"
+   },
+   {
+    "id": 28,
+    "nome": "problemasCondicoes",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "ProblemaCondicaoThrift"
+    }
+   },
+   {
+    "id": 29,
+    "nome": "ivcf",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "IvcfThrift"
+   },
+   {
+    "id": 30,
+    "nome": "exame",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "ExameThrift"
+    }
+   },
+   {
+    "id": 31,
+    "nome": "solicitacoesOci",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "SolicitacaoOciThrift"
+    }
+   },
+   {
+    "id": 32,
+    "nome": "stCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 33,
+    "nome": "justificativaCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "FichaAtendimentoOdontologicoMasterThrift": [
+   {
+    "id": 1,
+    "nome": "uuidFicha",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "headerTransport",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "VariasLotacoesHeaderThrift"
+   },
+   {
+    "id": 3,
+    "nome": "atendimentosOdontologicos",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "FichaAtendimentoOdontologicoChildThrift"
+    }
+   },
+   {
+    "id": 4,
+    "nome": "tpCdsOrigem",
+    "obrigatorio": false,
+    "tipo": "i32"
+   }
+  ],
+  "FichaProcedimentoChildThrift": [
+   {
+    "id": 1,
+    "nome": "numProntuario",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "cnsCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "dtNascimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 4,
+    "nome": "sexo",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 5,
+    "nome": "localAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 6,
+    "nome": "turno",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 7,
+    "nome": "statusEscutaInicialOrientacao",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 8,
+    "nome": "procedimentos",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "string"
+    }
+   },
+   {
+    "id": 10,
+    "nome": "dataHoraInicialAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 11,
+    "nome": "dataHoraFinalAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 12,
+    "nome": "cpfCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 16,
+    "nome": "medicoes",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "MedicoesThrift"
+   },
+   {
+    "id": 17,
+    "nome": "ivcf",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "IvcfThrift"
+   },
+   {
+    "id": 20,
+    "nome": "stCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 21,
+    "nome": "justificativaCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "FichaProcedimentoMasterThrift": [
+   {
+    "id": 1,
+    "nome": "uuidFicha",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "tpCdsOrigem",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 3,
+    "nome": "headerTransport",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "UnicaLotacaoHeaderThrift"
+   },
+   {
+    "id": 4,
+    "nome": "atendProcedimentos",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "FichaProcedimentoChildThrift"
+    }
+   },
+   {
+    "id": 5,
+    "nome": "numTotalAfericaoPa",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 6,
+    "nome": "numTotalGlicemiaCapilar",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 7,
+    "nome": "numTotalAfericaoTemperatura",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 8,
+    "nome": "numTotalMedicaoAltura",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 9,
+    "nome": "numTotalCurativoSimples",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 10,
+    "nome": "numTotalMedicaoPeso",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 11,
+    "nome": "numTotalColetaMaterialParaExameLaboratorial",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "ParticipanteRowItemThrift": [
+   {
+    "id": 1,
+    "nome": "cnsParticipante",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "dataNascimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 3,
+    "nome": "avaliacaoAlterada",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 4,
+    "nome": "peso",
+    "obrigatorio": false,
+    "tipo": "double"
+   },
+   {
+    "id": 5,
+    "nome": "altura",
+    "obrigatorio": false,
+    "tipo": "double"
+   },
+   {
+    "id": 6,
+    "nome": "cessouHabitoFumar",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 7,
+    "nome": "abandonouGrupo",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 8,
+    "nome": "sexo",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 9,
+    "nome": "cpfParticipante",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 10,
+    "nome": "stCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 11,
+    "nome": "justificativaCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "ProfissionalCboRowItemThrift": [
+   {
+    "id": 1,
+    "nome": "cnsProfissional",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "codigoCbo2002",
+    "obrigatorio": false,
+    "tipo": "string"
+   }
+  ],
+  "FichaAtividadeColetivaThrift": [
+   {
+    "id": 1,
+    "nome": "uuidFicha",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "outraLocalidade",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 7,
+    "nome": "inep",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 11,
+    "nome": "numParticipantes",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 12,
+    "nome": "numAvaliacoesAlteradas",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 13,
+    "nome": "profissionais",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "ProfissionalCboRowItemThrift"
+    }
+   },
+   {
+    "id": 14,
+    "nome": "atividadeTipo",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 15,
+    "nome": "temasParaReuniao",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 16,
+    "nome": "publicoAlvo",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 18,
+    "nome": "participantes",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "ParticipanteRowItemThrift"
+    }
+   },
+   {
+    "id": 19,
+    "nome": "tbCdsOrigem",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 21,
+    "nome": "cnesLocalAtividade",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 22,
+    "nome": "procedimento",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 23,
+    "nome": "turno",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 24,
+    "nome": "headerTransport",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "UnicaLotacaoHeaderThrift"
+   },
+   {
+    "id": 25,
+    "nome": "temasParaSaude",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 26,
+    "nome": "praticasEmSaude",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 27,
+    "nome": "pseEducacao",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 28,
+    "nome": "pseSaude",
+    "obrigatorio": false,
+    "tipo": "bool"
+   }
+  ],
+  "FichaAvaliacaoElegibilidadeThrift": [
+   {
+    "id": 1,
+    "nome": "uuidFicha",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "tpCdsOrigem",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 4,
+    "nome": "cnsCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 5,
+    "nome": "nomeCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 6,
+    "nome": "nomeSocialCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 7,
+    "nome": "dataNascimentoCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 8,
+    "nome": "sexoCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 9,
+    "nome": "racaCorCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 10,
+    "nome": "nomeMaeCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 11,
+    "nome": "desconheceNomeMae",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 12,
+    "nome": "codigoIbgeMunicipioNascimento",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 13,
+    "nome": "nacionalidadeCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 14,
+    "nome": "emailCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 15,
+    "nome": "numeroNisPisPasep",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 16,
+    "nome": "endereco",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "EnderecoLocalPermanenciaThrift"
+   },
+   {
+    "id": 17,
+    "nome": "atencaoDomiciliarProcedencia",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 18,
+    "nome": "atencaoDomiciliarModalidade",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 19,
+    "nome": "condicoesAvaliadas",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 20,
+    "nome": "cid10Principal",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 21,
+    "nome": "cid10SecundarioUm",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 22,
+    "nome": "cid10SecundarioDois",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 23,
+    "nome": "conclusaoDestinoElegivel",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 24,
+    "nome": "conclusaoDestinoInelegivel",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 25,
+    "nome": "cuidadorCidadao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 26,
+    "nome": "turno",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 27,
+    "nome": "headerTransport",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "VariasLotacoesHeaderThrift"
+   },
+   {
+    "id": 28,
+    "nome": "nomePaiCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 29,
+    "nome": "desconheceNomePai",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 30,
+    "nome": "dtNaturalizacao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 31,
+    "nome": "portariaNaturalizacao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 32,
+    "nome": "dtEntradaBrasil",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 33,
+    "nome": "paisNascimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 34,
+    "nome": "etnia",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 35,
+    "nome": "cnsCuidador",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 36,
+    "nome": "cpfCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 37,
+    "nome": "cpfCuidador",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 38,
+    "nome": "stCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 39,
+    "nome": "justificativaCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "FichaComplementarZikaMicrocefaliaThrift": [
+   {
+    "id": 1,
+    "nome": "headerTransport",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "UnicaLotacaoHeaderThrift"
+   },
+   {
+    "id": 2,
+    "nome": "uuidFicha",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "tpCdsOrigem",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 4,
+    "nome": "turno",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 5,
+    "nome": "cnsCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 6,
+    "nome": "cnsResponsavelFamiliar",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 7,
+    "nome": "dataRealizacaoTesteOlhinho",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 8,
+    "nome": "coResultadoTesteOlhinho",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 9,
+    "nome": "dataRealizacaoExameFundoOlho",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 10,
+    "nome": "coResultadoExameFundoOlho",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 11,
+    "nome": "dataRealizacaoTesteOrelhinha",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 12,
+    "nome": "coResultadoTesteOrelhinha",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 13,
+    "nome": "dataRealizacaoUSTransfontanela",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 14,
+    "nome": "coResultadoUsTransfontanela",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 15,
+    "nome": "dataRealizacaoTomografiaComputadorizada",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 16,
+    "nome": "coResultadoTomografiaComputadorizada",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 17,
+    "nome": "dataRealizacaoRessonanciaMagnetica",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 18,
+    "nome": "coResultadoRessonanciaMagnetica",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 19,
+    "nome": "cpfCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 20,
+    "nome": "cpfResponsavelFamiliar",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 21,
+    "nome": "stCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 22,
+    "nome": "justificativaCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "PerguntaQuestionarioCriancasMenoresSeisMesesThrift": [
+   {
+    "id": 1,
+    "nome": "pergunta",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 2,
+    "nome": "respostaUnicaEscolha",
+    "obrigatorio": false,
+    "tipo": "i32"
+   }
+  ],
+  "PerguntaQuestionarioCriancasDeSeisVinteTresMesesThrift": [
+   {
+    "id": 1,
+    "nome": "pergunta",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 2,
+    "nome": "respostaUnicaEscolha",
+    "obrigatorio": false,
+    "tipo": "i32"
+   }
+  ],
+  "PerguntaQuestionarioCriancasComMaisDoisAnosThrift": [
+   {
+    "id": 1,
+    "nome": "pergunta",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 2,
+    "nome": "respostaUnicaEscolha",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 3,
+    "nome": "respostaMultiplaEscolha",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i32"
+    }
+   }
+  ],
+  "FichaConsumoAlimentarThrift": [
+   {
+    "id": 1,
+    "nome": "headerTransport",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "UnicaLotacaoHeaderThrift"
+   },
+   {
+    "id": 2,
+    "nome": "cnsCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "dataNascimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 5,
+    "nome": "sexo",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 6,
+    "nome": "localAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 7,
+    "nome": "perguntasQuestionarioCriancasMenoresSeisMeses",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "PerguntaQuestionarioCriancasMenoresSeisMesesThrift"
+    }
+   },
+   {
+    "id": 8,
+    "nome": "perguntasQuestionarioCriancasDeSeisVinteTresMeses",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "PerguntaQuestionarioCriancasDeSeisVinteTresMesesThrift"
+    }
+   },
+   {
+    "id": 9,
+    "nome": "perguntasQuestionarioCriancasComMaisDoisAnos",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "PerguntaQuestionarioCriancasComMaisDoisAnosThrift"
+    }
+   },
+   {
+    "id": 10,
+    "nome": "uuidFicha",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 11,
+    "nome": "tpCdsOrigem",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 12,
+    "nome": "cpfCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 13,
+    "nome": "stCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 14,
+    "nome": "justificativaCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "VacinaRowThrift": [
+   {
+    "id": 1,
+    "nome": "imunobiologico",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 2,
+    "nome": "estrategiaVacinacao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 3,
+    "nome": "dose",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 4,
+    "nome": "lote",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 5,
+    "nome": "fabricante",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 6,
+    "nome": "grupoAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 7,
+    "nome": "stRegistroAnterior",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 8,
+    "nome": "dataRegistroAnterior",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 9,
+    "nome": "stAplicadoExterior",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 10,
+    "nome": "uuidRnds",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 11,
+    "nome": "cboPrescritorCodigo2002",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 12,
+    "nome": "cid10MotivoIndicacao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 13,
+    "nome": "stPesquisaClinica",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 14,
+    "nome": "anvisaProtocoloEstudo",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 15,
+    "nome": "anvisaProtocoloVersao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 16,
+    "nome": "anvisaNumeroRegistro",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 17,
+    "nome": "viaAdministracao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 18,
+    "nome": "localAplicacao",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 19,
+    "nome": "coRndsFabricante",
+    "obrigatorio": false,
+    "tipo": "string"
+   }
+  ],
+  "FichaVacinacaoChildThrift": [
+   {
+    "id": 1,
+    "nome": "turno",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 2,
+    "nome": "numProntuario",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "cnsCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "dtNascimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 5,
+    "nome": "sexo",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 6,
+    "nome": "localAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 7,
+    "nome": "viajante",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 8,
+    "nome": "comunicanteHanseniase",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 9,
+    "nome": "gestante",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 10,
+    "nome": "puerpera",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 11,
+    "nome": "vacinas",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "VacinaRowThrift"
+    }
+   },
+   {
+    "id": 12,
+    "nome": "dataHoraInicialAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 13,
+    "nome": "dataHoraFinalAtendimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 14,
+    "nome": "cpfCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 15,
+    "nome": "condicaoMaternal",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 16,
+    "nome": "stNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 17,
+    "nome": "justificativaNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "FichaVacinacaoMasterThrift": [
+   {
+    "id": 1,
+    "nome": "uuidFicha",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "tpCdsOrigem",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 3,
+    "nome": "headerTransport",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "UnicaLotacaoHeaderThrift"
+   },
+   {
+    "id": 4,
+    "nome": "vacinacoes",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "FichaVacinacaoChildThrift"
+    }
+   },
+   {
+    "id": 5,
+    "nome": "uuidFichaCancelada",
+    "obrigatorio": false,
+    "tipo": "string"
+   }
+  ],
+  "FichaVisitaDomiciliarChildThrift": [
+   {
+    "id": 1,
+    "nome": "turno",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 2,
+    "nome": "numProntuario",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "cnsCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "dtNascimento",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 5,
+    "nome": "sexo",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 6,
+    "nome": "statusVisitaCompartilhadaOutroProfissional",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 7,
+    "nome": "motivosVisita",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "i64"
+    }
+   },
+   {
+    "id": 8,
+    "nome": "desfecho",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 9,
+    "nome": "microArea",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 10,
+    "nome": "stForaArea",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 11,
+    "nome": "tipoDeImovel",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 12,
+    "nome": "pesoAcompanhamentoNutricional",
+    "obrigatorio": false,
+    "tipo": "double"
+   },
+   {
+    "id": 13,
+    "nome": "alturaAcompanhamentoNutricional",
+    "obrigatorio": false,
+    "tipo": "double"
+   },
+   {
+    "id": 14,
+    "nome": "cpfCidadao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 15,
+    "nome": "pressaoSistolica",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 16,
+    "nome": "pressaoDiastolica",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 17,
+    "nome": "temperatura",
+    "obrigatorio": false,
+    "tipo": "double"
+   },
+   {
+    "id": 18,
+    "nome": "tipoGlicemia",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 19,
+    "nome": "glicemia",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 20,
+    "nome": "latitude",
+    "obrigatorio": false,
+    "tipo": "double"
+   },
+   {
+    "id": 21,
+    "nome": "longitude",
+    "obrigatorio": false,
+    "tipo": "double"
+   },
+   {
+    "id": 22,
+    "nome": "uuidOrigemCadastroDomiciliar",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 23,
+    "nome": "ivcf",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "IvcfThrift"
+   },
+   {
+    "id": 24,
+    "nome": "stCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "bool"
+   },
+   {
+    "id": 25,
+    "nome": "justificativaCidadaoNaoPossuiCpf",
+    "obrigatorio": false,
+    "tipo": "i64"
+   }
+  ],
+  "FichaVisitaDomiciliarMasterThrift": [
+   {
+    "id": 1,
+    "nome": "uuidFicha",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "tpCdsOrigem",
+    "obrigatorio": false,
+    "tipo": "i32"
+   },
+   {
+    "id": 3,
+    "nome": "headerTransport",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "UnicaLotacaoHeaderThrift"
+   },
+   {
+    "id": 4,
+    "nome": "visitasDomiciliares",
+    "obrigatorio": false,
+    "tipo": "list",
+    "item": {
+     "tipo": "struct",
+     "struct": "FichaVisitaDomiciliarChildThrift"
+    }
+   }
+  ],
+  "SolicitacaoOciThrift": [
+   {
+    "id": 1,
+    "nome": "codigoSigtap",
+    "obrigatorio": false,
+    "tipo": "string"
+   }
+  ],
+  "VersaoThrift": [
+   {
+    "id": 1,
+    "nome": "major",
+    "obrigatorio": true,
+    "tipo": "i32"
+   },
+   {
+    "id": 2,
+    "nome": "minor",
+    "obrigatorio": true,
+    "tipo": "i32"
+   },
+   {
+    "id": 3,
+    "nome": "revision",
+    "obrigatorio": true,
+    "tipo": "i32"
+   }
+  ],
+  "DadoInstalacaoThrift": [
+   {
+    "id": 1,
+    "nome": "contraChave",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "uuidInstalacao",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 3,
+    "nome": "cpfOuCnpj",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "nomeOuRazaoSocial",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 5,
+    "nome": "fone",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 6,
+    "nome": "email",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 7,
+    "nome": "versaoSistema",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 8,
+    "nome": "nomeBancoDados",
+    "obrigatorio": false,
+    "tipo": "string"
+   }
+  ],
+  "DadoTransporteThrift": [
+   {
+    "id": 1,
+    "nome": "uuidDadoSerializado",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 2,
+    "nome": "tipoDadoSerializado",
+    "obrigatorio": true,
+    "tipo": "i64"
+   },
+   {
+    "id": 3,
+    "nome": "cnesDadoSerializado",
+    "obrigatorio": true,
+    "tipo": "string"
+   },
+   {
+    "id": 4,
+    "nome": "codIbge",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 5,
+    "nome": "ineDadoSerializado",
+    "obrigatorio": false,
+    "tipo": "string"
+   },
+   {
+    "id": 6,
+    "nome": "numLote",
+    "obrigatorio": false,
+    "tipo": "i64"
+   },
+   {
+    "id": 7,
+    "nome": "dadoSerializado",
+    "obrigatorio": true,
+    "tipo": "binary"
+   },
+   {
+    "id": 8,
+    "nome": "remetente",
+    "obrigatorio": true,
+    "tipo": "struct",
+    "struct": "DadoInstalacaoThrift"
+   },
+   {
+    "id": 9,
+    "nome": "originadora",
+    "obrigatorio": true,
+    "tipo": "struct",
+    "struct": "DadoInstalacaoThrift"
+   },
+   {
+    "id": 10,
+    "nome": "versao",
+    "obrigatorio": false,
+    "tipo": "struct",
+    "struct": "VersaoThrift"
+   }
+  ]
+ }
+}

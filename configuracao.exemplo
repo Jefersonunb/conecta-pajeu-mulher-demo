@@ -1,0 +1,28 @@
+# Para usar: copie este arquivo com o nome ".env" (na mesma pasta) e ajuste.
+# Porta do sistema neste computador (http://localhost:8080)
+PORTA=8080
+# Senha do usuário "admin" no primeiro acesso (vazio = sorteada; o iniciar.cmd mostra na tela)
+ADMIN_SENHA=
+# 1 quando o sistema estiver publicado com HTTPS
+COOKIE_SEGURO=0
+# Repositório FHIR (opcional). Vazio = desligado. O iniciar-com-fhir.cmd usa o HAPI FHIR local.
+FHIR_URL=
+FHIR_URL_PUBLICA=
+# Salas de vídeo (WebRTC direto entre os aparelhos). TURN é opcional, mas recomendado para celulares no 4G.
+ICE_STUN=stun:stun.l.google.com:19302
+TURN_URL=
+TURN_SEGREDO=
+TURN_IP_EXTERNO=
+# Dias de cada gravação cifrada no servidor antes de exigir o download
+RETENCAO_GRAVACAO_DIAS=30
+# O PEC de cada município, o CNPJ do consórcio e o endereço público do sistema
+# são configurados no próprio sistema, em Gestão > Integrações.
+# Prazo em horas para responder aos pedidos das cidadãs (padrão 48)
+PRAZO_RESPOSTA_HORAS=48
+# 1 cria as contas de teste (serviço: administrador com acesso total; cidadã com Portal ativo). Desligue no uso real.
+CONTAS_TESTE=0
+CONTAS_TESTE_EMAIL=demo@conecta-pajeu.exemplo
+CONTAS_TESTE_SENHA_SERVICO=demo-servico
+CONTAS_TESTE_SENHA_CIDADA=demo-cidada
+# 1 mostra a faixa "Versão de demonstração" em todas as telas
+MODO_DEMO=1

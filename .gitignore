@@ -1,0 +1,9 @@
+app/dados/
+node_modules/
+.env
+iniciar.log
+diagnostico.log
+primeiro-acesso.txt
+backups/
+endereco-publico.txt
+publicar.log

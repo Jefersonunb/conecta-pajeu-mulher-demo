@@ -1,0 +1,96 @@
+# Conecta Pajeú Mulher
+#   Sistema:                          docker compose up -d --build
+#   Sistema + repositório FHIR local: docker compose --profile fhir up -d --build
+#   Endereço público com HTTPS:        docker compose --profile internet up -d --no-deps internet
+#   Retransmissor de vídeo (TURN):     docker compose --profile turn up -d turn
+#   Central telefônica (Asterisk):     docker compose --profile telefonia up -d asterisk
+# (os scripts iniciar.cmd, iniciar-com-fhir.cmd e publicar-na-internet.cmd fazem isso por você)
+name: conecta-pajeu-mulher
+
+services:
+  app:
+    build: .
+    image: conecta-pajeu-mulher:1.7.1
+    ports:
+      - "${PORTA:-8080}:8080"
+    environment:
+      # Senha do usuário "admin" no primeiro acesso. Vazio = sorteada e gravada em /dados/senha-inicial-admin.txt
+      ADMIN_SENHA: ${ADMIN_SENHA:-}
+      # 1 obriga cookie Secure em todo acesso. Com 0, o cookie já sai Secure quando o acesso chega por HTTPS
+      # (túnel ou proxy), e a rede local (http) continua funcionando.
+      COOKIE_SEGURO: ${COOKIE_SEGURO:-0}
+      # Contato do responsável enviado aos serviços de notificação (Web Push). Ex.: mailto:ti@consorcio.pe.gov.br
+      VAPID_CONTATO: ${VAPID_CONTATO:-}
+      # Repositório FHIR (opcional). O iniciar-com-fhir.cmd aponta para o HAPI FHIR do perfil "fhir"
+      FHIR_URL: ${FHIR_URL:-}
+      FHIR_URL_PUBLICA: ${FHIR_URL_PUBLICA:-http://localhost:8090/fhir}
+      # Salas de vídeo: WebRTC direto entre os aparelhos (de ponta a ponta). STUN descobre o caminho;
+      # TURN retransmite (só pacotes cifrados) quando a rede bloqueia a conexão direta, comum no 4G.
+      # Também configuráveis em Gestão > Integrações.
+      ICE_STUN: ${ICE_STUN:-stun:stun.l.google.com:19302}
+      TURN_URL: ${TURN_URL:-}
+      TURN_SEGREDO: ${TURN_SEGREDO:-}
+      # Dias que cada gravação cifrada fica no servidor antes de exigir o download (padrão 30)
+      RETENCAO_GRAVACAO_DIAS: ${RETENCAO_GRAVACAO_DIAS:-30}
+      # Prazo (horas) para responder aos pedidos das cidadãs; vencido, quem responde fica bloqueado até dar seguimento
+      PRAZO_RESPOSTA_HORAS: ${PRAZO_RESPOSTA_HORAS:-48}
+      # 1 cria as contas de teste (serviço com acesso total e cidadã, ambas com o e-mail de teste). Desligue no uso real.
+      CONTAS_TESTE: ${CONTAS_TESTE:-0}
+      CONTAS_TESTE_EMAIL: ${CONTAS_TESTE_EMAIL:-demo@conecta-pajeu.exemplo}
+      CONTAS_TESTE_SENHA_SERVICO: ${CONTAS_TESTE_SENHA_SERVICO:-demo-servico}
+      CONTAS_TESTE_SENHA_CIDADA: ${CONTAS_TESTE_SENHA_CIDADA:-demo-cidada}
+      # 1 (padrão) mostra a faixa "Versão de demonstração" em todas as telas
+      MODO_DEMO: ${MODO_DEMO:-1}
+      # O PEC de cada município, o CNPJ do consórcio e o endereço público são configurados
+      # pela coordenação no próprio sistema (Gestão > Integrações).
+    volumes:
+      - conecta-dados:/dados
+    restart: unless-stopped
+
+  # Repositório FHIR R4 local de código aberto (HAPI FHIR). Leva 1 a 2 minutos para subir e usa ~1,5 GB de memória.
+  fhir:
+    image: hapiproject/hapi:v7.4.0
+    profiles: ["fhir"]
+    ports:
+      - "8090:8080"
+    environment:
+      hapi.fhir.fhir_version: R4
+      hapi.fhir.cors.allowed_origin: "*"
+    restart: unless-stopped
+
+  # Endereço público com HTTPS pelo Cloudflare Tunnel (modo rápido, sem conta).
+  # Gera um endereço https://<nomes>.trycloudflare.com que muda a cada reinício. Serve para testes e implantação piloto.
+  # Para produção, use um túnel nomeado com domínio do consórcio ou um servidor com proxy reverso e certificado.
+  internet:
+    image: cloudflare/cloudflared:2024.12.2
+    profiles: ["internet"]
+    command: ["tunnel", "--no-autoupdate", "--url", "http://app:8080"]
+    depends_on: [app]
+    restart: unless-stopped
+
+  # Retransmissor TURN de código aberto (coturn). Precisa de IP público e das portas 3478 e 49160-49200 (UDP)
+  # liberadas no roteador. Use o mesmo segredo em TURN_SEGREDO e TURN_URL=turn:SEU-IP-OU-DOMINIO:3478
+  turn:
+    image: coturn/coturn:4.6
+    profiles: ["turn"]
+    command: ["-n", "--log-file=stdout", "--use-auth-secret", "--static-auth-secret=${TURN_SEGREDO:-troque-este-segredo}", "--realm=conecta-pajeu", "--listening-port=3478", "--min-port=49160", "--max-port=49200", "--no-cli", "--no-tls", "--no-dtls", "--fingerprint", "--external-ip=${TURN_IP_EXTERNO:-}"]
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+      - "49160-49200:49160-49200/udp"
+    restart: unless-stopped
+
+  # Central telefônica de código aberto (Asterisk). A configuração fica na pasta telefonia/ e precisa dos dados
+  # da operadora SIP contratada. O Conecta fala com a central pela AMI (porta 5038, só na rede interna do Docker).
+  asterisk:
+    image: andrius/asterisk:20
+    profiles: ["telefonia"]
+    volumes:
+      - ./telefonia:/etc/asterisk
+    ports:
+      - "5060:5060/udp"
+      - "10000-10050:10000-10050/udp"
+    restart: unless-stopped
+
+volumes:
+  conecta-dados:

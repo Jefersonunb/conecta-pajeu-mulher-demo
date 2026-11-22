@@ -1,0 +1,11 @@
+**/dados
+**/node_modules
+**/test
+.git
+*.md
+iniciar.log
+primeiro-acesso.txt
+diagnostico.log
+backups
+endereco-publico.txt
+publicar.log

@@ -1,0 +1,270 @@
+# Conecta Pajeú Mulher — versão demo (v1.7.1)
+
+> [!WARNING]
+> **VERSÃO DE DEMONSTRAÇÃO, SÓ PARA TESTE.**
+> Este repositório é uma demonstração do protótipo. Ele não está validado nem institucionalizado e não atende às exigências legais para uso com a população (LGPD, CFM, Cofen, SUS).
+> - Use **apenas dados fictícios**. Não cadastre pessoas, documentos ou informações de saúde reais.
+> - As contas de teste têm senhas conhecidas e públicas. Elas existem só para a demonstração.
+> - Todas as telas mostram a faixa "Versão de demonstração" (`MODO_DEMO=1`, o padrão).
+> - Integrações com WhatsApp, SMS, telefonia, PEC e RNDS foram testadas apenas com servidores simulados.
+
+Teleinterconsulta regional e **Portal da Mulher** para a saúde da mulher no Pajeú (Tabira e Solidão, PE).
+
+## Como experimentar a demo
+
+Precisa de Docker. Na pasta do projeto:
+
+```sh
+cp configuracao.exemplo .env      # no .env, troque para CONTAS_TESTE=1 (demonstração)
+docker compose up -d --build
+```
+
+No Windows, dê dois cliques em `iniciar.cmd`. Depois abra http://localhost:8080.
+
+| Lado | Onde entrar | Login | Senha |
+|---|---|---|---|
+| Serviço (administrador, acesso total) | "Sou profissional de saúde" | `demo@conecta-pajeu.exemplo` | `demo-servico` |
+| Cidadã | "Entrar no meu Portal" | `demo@conecta-pajeu.exemplo` | `demo-cidada` |
+
+Sem Docker (Node 22 ou mais recente, sem dependências), rode `cd app && CONTAS_TESTE=1 node server.js`. Os testes rodam com `cd app && npm test`.
+
+O logo, no alto de todas as telas, volta à página inicial: o início do Portal para a cidadã e a primeira tela do perfil para a equipe.
+
+## Novidades da v1.7: agenda, pedidos com prazo e perfis da UBS (protótipo)
+
+Regras de funcionamento definidas em 22/11/2026:
+- **Só o serviço agenda e envia mensagens.** O Portal da cidadã virou "Avisos" (só leitura). O que a cidadã escreve no WhatsApp oficial vira pedido direto, não conversa.
+- **A cidadã pede atendimento de dois jeitos:**
+  - escolhendo um horário publicado pela unidade (Agenda > Horários publicados); a unidade **confirma, indefere (com motivo) ou reagenda**, tudo na aplicação;
+  - por **pedido direto, sem horário**, que vai ao **ACS da microárea** dela; o ACS avisa que recebeu, **encaminha à unidade** e a unidade conclui. Pedidos sigilosos (violência) vão só à unidade, nunca ao ACS.
+- **Toda resposta chega à cidadã** no Portal (Avisos, com aviso no celular) e, se ela autorizou e o canal estiver configurado, por WhatsApp ou SMS.
+- **Minha agenda:** a cidadã vê atendimentos previstos e realizados e pode pedir **cancelamento ou remarcação até 24 horas antes** (pode escolher o novo horário).
+- **Prazo de 48 horas** (`PRAZO_RESPOSTA_HORAS`): pedido vencido bloqueia quem responde por ele (a equipe da UBS para a agenda e pedidos sem ACS; o ACS para os pedidos dele) até dar seguimento. Administração, coordenação, secretaria, regulação, especialistas e ACE não são bloqueados.
+- **Perfis do serviço**, na hierarquia da Atenção Primária: administração, secretaria municipal de saúde (vê o município), coordenação do consórcio, supervisão/gerência da UBS, médico(a), enfermeiro(a), cirurgião(ã)-dentista, profissional da eMulti, técnico(a)/auxiliar de enfermagem, técnico(a)/auxiliar de saúde bucal, recepção, ACS (vê a própria microárea) e ACE, além de regulação e especialista. **Só a administração inclui, exclui ou altera funções e códigos** (usuários, unidades, CNES/INE/CBO, microáreas, integrações); os demais incluem e excluem registros.
+- **Contas de teste** (`CONTAS_TESTE=1`): serviço `demo@conecta-pajeu.exemplo` / `demo-servico` (administração, acesso total) e cidadã `demo@conecta-pajeu.exemplo` / `demo-cidada` (entra no Portal pelo e-mail), com horários de exemplo na ESF Centro 01 de Tabira. E-mail e senhas mudam no `.env` (`CONTAS_TESTE_EMAIL`, `CONTAS_TESTE_SENHA_SERVICO`, `CONTAS_TESTE_SENHA_CIDADA`) e voltam a esses valores a cada início. **Desligue antes do uso real.**
+
+## Novidades da v1.6: teleconsulta, reunião virtual, gravação cifrada e canais oficiais (protótipo)
+
+Protótipo para a fase de validação. Antes do uso com a população: validação com a coordenação, RIPD, termo de consentimento revisado pelo jurídico e observância da Lei 14.510/2022, da Resolução CFM 2.314/2022 e da Resolução Cofen 696/2022.
+
+- **Salas próprias de vídeo (no lugar do Jitsi público):** teleconsulta com a mulher, teleinterconsulta (criada sozinha quando a regulação agenda) e reunião virtual entre profissionais, até 4 pessoas. Agenda em **Teleconsultas**, "Teleconsulta agora" na ficha e convite no Portal.
+- **De ponta a ponta:** vídeo, voz e conversa vão direto entre os aparelhos (WebRTC, DTLS-SRTP). O servidor só apresenta um aparelho ao outro. Cada par vê um **código de segurança** de 4 palavras do Sertão, derivado das chaves DTLS dos dois navegadores: se forem iguais, ninguém está no meio.
+- **Convite por link:** a mulher sem Portal entra pelo link enviado (SMS ou WhatsApp) e confirma a data de nascimento.
+- **Gravação cifrada:** só com o consentimento de todas as pessoas na sala (registrado pelo servidor). O vídeo é composto e cifrado **no navegador** da profissional (AES-GCM 256, em partes de 5 s). A chave vai embrulhada (RSA-OAEP 3072) para o **cofre** da profissional e para a **custódia** da coordenação. Os cofres ficam cifrados com uma frase que não sai do aparelho (PBKDF2, 600 mil iterações). O servidor guarda só bytes cifrados.
+- **Retenção de 30 dias:** depois do prazo, a gravação só pode ser baixada (vídeo aberto ou cópia cifrada `.cpmgrav`), e quem gravou não faz nova gravação até baixar e apagar do servidor. Avisos no 25º e no 30º dia. Prazo ajustável em Gestão > Integrações.
+- **Canais oficiais** (Gestão > Integrações), para avisar e chamar, nunca para conteúdo clínico:
+  - **SMS:** SMS Gateway for Android (código aberto), com um celular e chip do consórcio;
+  - **WhatsApp:** API oficial da Meta (Cloud API): modelo aprovado fora da janela de 24 h, texto livre dentro dela, respostas da mulher entram na conversa (webhook com assinatura), pedido de permissão e **ligação de voz** pelo WhatsApp a partir do navegador;
+  - **Ligação telefônica:** Asterisk (código aberto) via AMI: a central liga para a profissional e depois para a mulher, que vê o número da unidade. Modelo de configuração em `telefonia/`.
+- **TURN opcional** (coturn, perfil `turn` no compose) para celulares em redes 4G que bloqueiam a conexão direta.
+- Testes: 37 de API (6 novos, com servidores falsos de SMS, WhatsApp e Asterisk) e um teste de navegador com câmera simulada que faz a chamada, confere o código, grava, decifra e apaga.
+
+## Novidades da v1.5: Saiba mais ampliado (18 folhetos)
+
+- **11 folhetos novos**, em linguagem simples, com as fontes oficiais no rodapé: Vacinas na gravidez (incluindo a do VSR), Sífilis, HIV e hepatites na gravidez, Pressão alta na gravidez (com o cálcio do SUS), Açúcar no sangue na gravidez, Ácido fólico, ferro e cálcio, Dengue na gravidez, Seus direitos na gravidez e no parto (acompanhante, doula, vinculação à maternidade, trabalho), Amamentação, Vacina contra o HPV, PEP (camisinha estourou ou violência sexual) e Menopausa e climatério.
+- **Temas**: o Saiba mais agora agrupa os folhetos em Gravidez, Depois do parto e o bebê, Prevenção e vacinas, Direitos e proteção e Fases da vida, com filtro por tema e "Leia também" no fim de cada folheto.
+- **Fontes consultadas** aparecem no rodapé de cada folheto (só links https). Em Gestão > Conteúdos a coordenação escolhe o tema e edita as fontes (uma por linha: `título | link`).
+- Os folhetos novos chegam como **"Aguardando revisão"**: a coordenação de saúde da mulher deve revisar cada um e ajustar ao fluxo do município antes de marcar como revisado.
+
+## Novidades da v1.4: unidades de saúde de Tabira e Solidão
+
+- **As 33 unidades públicas do SUS** dos dois municípios já vêm no sistema, com dados do CNES (competência out/2026): 14 Unidades de Saúde da Família em Tabira e 3 em Solidão, postos, o Hospital Dr. Luiz José da Silva Neto, a Unidade Mista Maria Jesuíno da Silva, CAPS, especialidades, CEO, fisioterapia, eMulti e Academias da Saúde. Os estabelecimentos privados não entram.
+- **Caixa de seleção:** no pedido de atendimento, a mulher escolhe entre todas as unidades, agrupadas por cidade e tipo. Ao escolher, aparecem o endereço, o horário e os telefones da unidade.
+- **Menu "Unidades de saúde"** (área pública e Portal): busca por nome, bairro ou serviço, filtro por cidade e tipo, e para cada unidade o endereço com "Como chegar", os telefones (toque para ligar), o horário, os serviços, o CNES e as equipes (INE). Quando a unidade não tem telefone no CNES, aparece o contato da Secretaria de Saúde ou da prefeitura. No Portal, a unidade da mulher aparece primeiro.
+- **Cadastro automático:** ao subir, o sistema inclui no cadastro (Gestão > Unidades) as unidades do catálogo que ainda não existem, comparando pelo CNES. Unidades já cadastradas não mudam, e a coordenação pode desativar as que não usar. O INE da equipe de Saúde da Família já vem preenchido para as unidades de Tabira. Os de Solidão precisam ser informados.
+- **Pedidos para unidades sem enfermeira cadastrada** ficam visíveis para a coordenação (Enfermagem > escolher a unidade).
+- Telefones e horários são os declarados ao CNES e podem estar desatualizados. O do hospital de Tabira aparece com DDD 81 no CNES: confirme e corrija em Gestão > Unidades. O catálogo fica em `app/lib/estabelecimentos.js`.
+
+## Novidades da v1.3: a cara do Pajeú
+
+- **Identidade "Platibanda".** As cores e os recortes vêm das fachadas das ruas do sertão: anil, rosa, verde-água, ocre e telha. No Portal, cada serviço é uma "casa", com ícone grande e cor própria, o que ajuda quem lê pouco. As letras são Archivo (títulos) e Atkinson Hyperlegible (texto, feita para baixa visão). O lado da equipe recebe só as novas cores e a marca.
+- **A área pública começa pelo que a mulher pode fazer sem conta:** pedir atendimento, unidade móvel, Saiba mais, Preciso de ajuda e Entrar no meu Portal. No aparelho em que ela já entrou, o formulário de login aparece primeiro.
+- **Conversa com voz.**
+  - A mulher manda **mensagem de voz** (toca no microfone, fala e toca de novo para enviar). A enfermeira ouve na ficha e na caixa de Mensagens e também pode **responder por voz**.
+  - Toda mensagem escrita da equipe tem o botão **Ouvir**, que lê o texto com a voz do próprio celular.
+  - **Resposta em um toque:** "Vou à consulta" ou "Não vou poder ir", na conversa e no cartão da consulta.
+  - A gravação precisa do endereço com https. Os áudios ficam no servidor, com o mesmo controle de acesso dos anexos (só a própria mulher e a equipe dela ouvem), e cada envio é registrado.
+- **Saiba mais em folhetos de cordel.** Cada assunto tem capa colorida com xilogravura. Na revisão (Gestão > Conteúdos) a coordenação pode:
+  - escrever **estrofes em verso** (cada verso começa com "> ");
+  - informar a **autoria**, que aparece na capa;
+  - enviar um **áudio declamado** (MP3, M4A, OGG). Sem áudio, o botão Ouvir lê o texto com a voz do celular.
+  - Sugestão: encomendar os versos a poetisas e poetas do Pajeú, com autorização de uso por escrito.
+- **Celular e computador (v1.3.1).** No celular, a navegação fica embaixo; no computador, fica no cabeçalho, as casas se abrem em 3 ou 4 colunas e os textos ficam numa coluna de leitura. Uma faixa no alto da página traz os telefones de emergência (SAMU 192, Central da Mulher 180) e o atalho **Sou profissional de saúde** (ou, para a mulher logada, **Meus dados e avisos**).
+- **Mais leve e mais legível.** As fontes ficam no próprio sistema (nada é baixado de servidores externos), há o botão **A+** para letra maior, **Sair rápido** fica sempre no topo, e o Portal avisa quando está sem internet mostrando o que foi carregado.
+
+## Novidades da v1.2
+
+- **Endereço público com HTTPS.** O `publicar-na-internet.cmd` abre um túnel seguro (Cloudflare) e mostra um endereço `https://….trycloudflare.com` que funciona em qualquer celular, fora da rede da unidade. O sistema detecta esse endereço sozinho e passa a usá-lo nos links enviados às mulheres.
+- **Avisos no celular (notificações).** A mulher ativa em **Meus dados** (ou no cartão do Início) e recebe aviso de mensagem da equipe, consulta marcada, lembrete e resultado liberado. A equipe ativa na própria conta (clique no nome) e recebe aviso de mensagem, pedido de atendimento, pedido sigiloso e pressão alta da unidade. O texto do aviso nunca leva dado de saúde para a tela bloqueada.
+- **Revisão dos conteúdos educativos.** Em **Gestão > Conteúdos**, a coordenação revisa, corrige, desativa ou cria os textos do "Saiba mais". Cada texto revisado mostra à mulher a data da revisão.
+- **Cópias de segurança.** O sistema copia o banco todo dia (guarda 14 dias dentro do volume). O `backup.cmd` gera, quando você quiser, uma cópia do banco e dos anexos na pasta `backups`.
+
+## Dois lados do sistema
+
+| Lado | Quem usa | O que faz |
+| --- | --- | --- |
+| **Serviço** (equipe de saúde) | Enfermagem da UBS, regulação, especialistas, coordenação | Cadastra as mulheres, pede teleinterconsulta, regula a fila, atende por vídeo, assina, envia a ficha ao e-SUS APS e fala com a paciente |
+| **Cidadã** (Portal da Mulher) | Qualquer mulher, no celular, com ou sem cadastro | Pede atendimento, pede ajuda com sigilo, vê a agenda da unidade móvel e lê conteúdos de saúde. Com acesso: conversa com a equipe, acompanha consultas, exames e prevenção, e envia a pressão |
+
+O endereço do sistema abre na **área da cidadã**. A equipe entra por **Sou profissional de saúde**, no rodapé, ou pelo link direto `/#equipe`.
+
+## Portal da Cidadã
+
+É o "Portal da Cidadã Pajeú" previsto no projeto: resultados de exames, lembretes de consultas, conteúdos em linguagem simples e Botão de Alerta.
+
+**Sem login (área pública)**
+- **Pedir atendimento ou acesso:** a mulher escolhe a unidade mais perto, informa nome, celular e assunto (gravidez, preventivo, mama, planejamento, sofrimento, acesso ao Portal) e a UBS recebe o pedido.
+- **Preciso de ajuda (Botão de Alerta):** telefones 190, 180, 192 e 188, orientação sobre a Lei do Minuto Seguinte e pedido de **contato sigiloso**. Esse pedido só a equipe de saúde da unidade vê, com orientações de abordagem segura. O botão **Sair rápido** troca a página na hora.
+- **Unidade móvel:** próximas datas por município, com serviços e vagas, e inscrição com nome e celular.
+- **Saiba mais:** sinais de alerta na gravidez, pré-natal, depois do parto, prevenção do colo do útero, mamografia, planejamento reprodutivo e violência contra a mulher.
+
+**Com login (Portal da Mulher)**
+- **Início:** próxima consulta (com confirmação), mensagens novas, avisos de prevenção atrasada, unidade móvel no município, pedido de atendimento e emergência.
+- **Mensagens** com a equipe e videochamada.
+- **Meus cuidados:**
+  - gestação: semanas e data provável do parto;
+  - prevenção conforme o Ministério da Saúde: colo do útero de 25 a 64 anos (DNA-HPV a cada 5 anos ou preventivo a cada 3); mamografia de 50 a 74 anos a cada 2 anos (de 40 a 49 anos, decisão com a equipe);
+  - resultados de exames liberados pela equipe, com o laudo;
+  - pressão arterial.
+- **Lembretes automáticos:** a consulta (24 horas antes) e a ação da unidade móvel em que ela se inscreveu (48 horas antes).
+
+**Na equipe**
+- **Mensagens e pedidos (UBS):** os pedidos das mulheres, com o sigiloso em destaque. A enfermeira liga ou chama no WhatsApp, cadastra a mulher a partir do pedido e registra o desfecho.
+- **Ficha da mulher > Exames e prevenção:** registra o exame (DNA-HPV, preventivo, mamografia, colposcopia, ultrassom), com a conclusão, o laudo e a orientação, e **libera no Portal**. Ao liberar, a mulher recebe um aviso.
+- **Gestão > Unidade móvel:** marca as ações (data, município, local, serviços, vagas) e vê as inscritas. A UBS também vê as inscritas do seu município.
+- **Painel:** porcentagem de mulheres com a mamografia e a prevenção do colo em dia, pedidos em aberto e inscrições na unidade móvel.
+
+## Como subir (Windows)
+
+1. Instale e abra o **Docker Desktop**. Espere aparecer "Engine running".
+2. Dê **duplo clique em `iniciar.cmd`**. Para subir também um repositório FHIR local, use **`iniciar-com-fhir.cmd`**.
+3. O navegador abre em **http://localhost:8080**.
+4. Na primeira vez, o script mostra o login `admin` e uma senha provisória. Ela também fica em `primeiro-acesso.txt`, nesta pasta. O sistema pede a troca no primeiro acesso. Depois disso, apague o arquivo.
+5. Para parar, dê duplo clique em `parar.cmd`. Os dados ficam no volume `conecta-dados`.
+6. Se algo não subir, dê duplo clique em `diagnostico.cmd` e veja o `diagnostico.log`.
+
+### Acesso pela internet (HTTPS)
+
+1. Com o sistema rodando, dê duplo clique em **`publicar-na-internet.cmd`**.
+2. Em até 1 minuto aparece o endereço `https://….trycloudflare.com`. Ele também fica em `endereco-publico.txt`.
+3. As mulheres usam esse endereço no celular; a equipe usa o mesmo endereço com `/#equipe`.
+4. Para desligar o acesso pela internet, dê duplo clique em **`parar-internet.cmd`**. A rede local continua funcionando.
+
+O endereço do modo rápido **muda sempre que o túnel ou o computador reinicia**, e o computador precisa ficar ligado. Use para o piloto. Para produção:
+- um **túnel nomeado** do Cloudflare com um domínio do consórcio (ex.: `conecta.consorcio.pe.gov.br`), ou
+- um servidor do consórcio, de preferência no Brasil, com proxy reverso (Nginx, Caddy) e certificado.
+
+Nos dois casos, informe o endereço definitivo em **Gestão > Integrações**. O endereço informado ali tem prioridade sobre o detectado.
+
+### Avisos no celular
+
+- Só funcionam pelo endereço com **HTTPS**. Pelo endereço da rede local (`http://192.168…`) o botão não aparece para a mulher.
+- **Android:** Chrome, Edge ou Firefox. Basta tocar em **Ativar avisos** e permitir.
+- **iPhone (iOS 16.4 ou mais novo):** primeiro instalar o Portal na tela inicial (Compartilhar > Adicionar à Tela de Início), abrir pelo ícone e então ativar.
+- Ao sair do sistema, o aparelho deixa de receber os avisos daquela pessoa. Em computador compartilhado da UBS, sempre saia ao terminar.
+- Defina `VAPID_CONTATO` (ex.: `mailto:ti@consorcio.pe.gov.br`) no arquivo `.env` para identificar o responsável junto aos serviços de notificação.
+
+### Cópias de segurança
+
+- **Automática:** todo dia, dentro do volume (`/dados/backups`), guardando 14 dias.
+- **Sob demanda:** dê duplo clique em **`backup.cmd`**. A cópia (banco + anexos) vai para `backups\conecta-AAAA-MM-DD_HHMM`. Guarde uma cópia fora do computador, em mídia criptografada. Contém dados de saúde.
+- **Restaurar:** pare o sistema, copie o `conecta.db` e a pasta `anexos` da cópia para o volume e suba de novo:
+  ```
+  parar.cmd
+  docker run --rm -v conecta-pajeu-mulher_conecta-dados:/dados -v "%cd%\backups\conecta-AAAA-MM-DD_HHMM":/b alpine sh -c "rm -f /dados/conecta.db-wal /dados/conecta.db-shm && cp /b/conecta.db /dados/ && cp -r /b/anexos /dados/ 2>/dev/null; chown -R 1000:1000 /dados"
+  iniciar.cmd
+  ```
+
+## Primeiros passos da coordenação
+
+O sistema começa vazio. O painel da Gestão mostra o que falta.
+
+1. **Unidades.** Cadastre cada unidade com nome, município, código IBGE (7 dígitos), CNES (7 dígitos) e INE da equipe (10 dígitos).
+2. **Integrações.**
+   - Informe o CNPJ e a razão social do consórcio, que vão como remetente nas fichas do e-SUS APS.
+   - Para cada município, informe a URL do PEC e a credencial de integração criada pelo administrador do PEC daquele município. Depois, use **Testar conexão**.
+   - Informe o **endereço público** do sistema. É o link enviado às mulheres e precisa funcionar fora da rede da unidade, com HTTPS.
+3. **Profissionais.** Cadastre enfermeiras (com unidade), regulação e especialistas (com especialidade e linhas de cuidado).
+   - CNS e CBO são obrigatórios para enfermeiras e especialistas, porque vão nas fichas.
+   - Cada pessoa recebe uma senha provisória e troca no primeiro acesso.
+4. A partir daí, **as enfermeiras cadastram as mulheres** da unidade e dão a elas o acesso ao Portal.
+
+## Contato com a mulher
+
+Na ficha da mulher e na tela **Mensagens** da UBS, a equipe tem:
+
+- **Mensagem pelo Portal.** A mensagem aparece no celular da mulher, a equipe vê quando ela leu e a resposta volta para a caixa de Mensagens da unidade. Há modelos prontos: pedir a pressão, lembrete de consulta, resultado de exame, pedir retorno e faltou à consulta.
+- **Ligar, WhatsApp e SMS.**
+  - Abrem no aparelho do profissional, com o número do cadastro e um texto inicial.
+  - Ao voltar, o sistema pede o desfecho do contato, que fica no histórico da ficha.
+  - Só aparecem os canais que a mulher autorizou no cadastro.
+- **Videochamada.** O sistema cria uma sala e manda o link para a mulher pelo Portal.
+- **Acesso ao Portal.**
+  - A enfermeira gera um código de 8 caracteres, válido por 7 dias e de uso único.
+  - A enfermeira entrega o código pessoalmente ou envia por WhatsApp ou SMS.
+  - A mulher ativa o acesso com CNS ou CPF, data de nascimento e o código, e cria a própria senha.
+  - Se ela esquecer a senha, a enfermeira gera um código novo. A enfermeira também pode bloquear o acesso.
+
+Quando a regulação agenda uma consulta, ou o especialista assina o atendimento, a mulher recebe o aviso no Portal automaticamente. Ela confirma a presença no próprio Portal.
+
+Quando a mulher envia uma pressão alta pelo Portal:
+
+- ela recebe a orientação na hora (maternidade ou 192, se urgente);
+- a UBS recebe um alerta;
+- a enfermeira registra o contato e o desfecho para encerrar o alerta.
+
+## Segurança e LGPD
+
+- **Acesso.**
+  - Cada profissional tem login próprio, com senha guardada em scrypt e sessão por cookie HttpOnly (12 h).
+  - A cidadã tem sessão de 7 dias.
+  - Há limite de tentativas de login e proteção contra CSRF.
+- **Minimização.**
+  - A enfermeira só recebe as mulheres da própria unidade.
+  - O especialista só vê as pacientes dos próprios atendimentos.
+  - A mulher só vê os próprios dados, sem as anotações clínicas internas.
+- **Registro de acessos.** O servidor grava logins, leituras, alterações, mensagens, contatos, downloads e envios, com o nome de quem fez. A coordenação consulta em Gestão > Acessos.
+- **Anexos.** Fotos e PDFs dos exames ficam no servidor, com acesso controlado por paciente.
+- **Termos registrados.** O cadastro registra a ciência da mulher sobre o uso dos dados e os canais de contato que ela autorizou.
+
+## Integrações
+
+| Conexão | Situação |
+| --- | --- |
+| e-SUS APS (PEC de cada município) | Ficha de Atendimento Individual no layout LEDI 8.7.0, em Thrift binário, enviada pela API oficial de recebimento. Exige a credencial de integração de cada município e o PEC com HTTPS. |
+| Repositório FHIR | Opcional. Recebe cada atendimento assinado como transação FHIR R4. |
+| RNDS (Ministério da Saúde) | Não conectada. Exige credenciamento do consórcio no DATASUS e certificado ICP-Brasil. O documento FHIR já é gerado. |
+| Videochamada | Jitsi. Por padrão usa `meet.jit.si`; para manter os dados no Brasil, use um Jitsi do consórcio (`JITSI_URL`). |
+| WhatsApp e SMS | Abrem no aparelho do profissional. O envio automático exige a WhatsApp Business Platform (não contratada). |
+| Assinatura do atendimento | Login individual, data e carimbo SHA-256. O certificado ICP-Brasil não está configurado. |
+
+## Antes de abrir para a população
+
+- Trocar o endereço provisório por um **endereço definitivo com HTTPS** (túnel nomeado ou servidor do consórcio) e definir `COOKIE_SEGURO=1` quando só houver acesso por HTTPS.
+- Levar o sistema para um servidor do consórcio no Brasil, ligado 24 horas, e guardar as cópias de segurança fora dele.
+- **Revisar todos os conteúdos educativos** em Gestão > Conteúdos.
+- Fazer o RIPD (relatório de impacto) e nomear o encarregado de dados.
+- Homologar o envio LEDI com o PEC de cada município.
+- Fazer a validação clínica dos limites de alerta de pressão (atenção a partir de 140/90; urgência a partir de 160/110, ou pressão alta com sintoma).
+
+## Estrutura
+
+```
+app/server.js              API, sessões, permissões, validação, auditoria, portal, contato, anexos, SQLite
+app/lib/auth.js            profissionais e cidadãs, senhas (scrypt) e sessões
+app/lib/dominio.js         CNS, CPF, CNPJ, telefone, linhas de cuidado, classificação da pressão
+app/lib/thrift.js          serialização Thrift binária guiada por esquema
+app/lib/ledi.js            monta, lê e valida a Ficha de Atendimento Individual
+app/lib/ledi-esquemas.json esquemas gerados dos .thrift oficiais (tools/gerar-esquemas-ledi.mjs)
+app/lib/pec.js             cliente da API de recebimento do PEC
+app/lib/fhir.js            documento FHIR -> transação
+app/lib/push.js            avisos no celular: Web Push cifrado (RFC 8291) e VAPID (RFC 8292)
+app/lib/estabelecimentos.js unidades públicas de saúde de Tabira e Solidão (CNES)
+app/lib/conteudos.js       textos padrão do "Saiba mais" (a coordenação revisa no sistema)
+app/tools/backup.mjs       cópia de segurança sob demanda (usada pelo backup.cmd)
+app/public/                app web: index.html e js/ (base, equipe, gestão, portal, ações), PWA
+app/public/fonts/          fontes guardadas no sistema (licença SIL OFL 1.1)
+app/test/                  testes automáticos: cd app && npm test
+```
+
+Para rodar sem Docker, use Node 22.13 ou superior: `cd app && npm start`.
