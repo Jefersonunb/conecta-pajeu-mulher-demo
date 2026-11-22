@@ -1,0 +1,6 @@
+Fontes guardadas no próprio sistema (sem download de servidores externos), todas com a licença SIL Open Font License 1.1:
+- Archivo (títulos) — The Archivo Project Authors
+- Atkinson Hyperlegible (texto) — Braille Institute of America
+- Alfa Slab One (capas dos folhetos do Saiba mais) — JM Solé
+- Source Serif 4 (texto dos folhetos) — Adobe
+Arquivos obtidos dos pacotes @fontsource (subconjunto latino, que inclui os acentos do português).

@@ -265,7 +265,7 @@ function aplicarPerfil() {
   if (!ok.includes(UI.role)) { UI.role = ok[0]; UI.view = viewsDe(UI.role)[0][0]; }
   if (!viewsDe(UI.role).some(v => v[0] === UI.view)) UI.view = viewsDe(UI.role)[0][0];
   if (naUnidadeF()) UI.ubs = u.unidade;
-  else if (!UNIDADES[UI.ubs] || (u.perfil === 'secretario' && UNIDADES[UI.ubs].ibge !== u.municipio)) UI.ubs = Object.keys(UNIDADES).find(k => u.perfil !== 'secretario' || UNIDADES[k].ibge === u.municipio) || '';
+  else if (!UNIDADES[UI.ubs] || (u.perfil === 'secretario' && UNIDADES[UI.ubs].ibge !== u.municipio)) UI.ubs = u.unidade && UNIDADES[u.unidade] && u.perfil !== 'secretario' ? u.unidade : Object.keys(UNIDADES).find(k => u.perfil !== 'secretario' || UNIDADES[k].ibge === u.municipio) || '';
   if (u.perfil === 'especialista') UI.esp = u.esp;
   else if (!ESPEC[UI.esp]) UI.esp = Object.keys(ESPEC)[0] || '';
   saveUI();

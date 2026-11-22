@@ -1,4 +1,4 @@
-# Conecta Pajeú Mulher — versão demo (v1.7.1)
+# Conecta Pajeú Mulher — versão demo (v1.7.2)
 
 > [!WARNING]
 > **VERSÃO DE DEMONSTRAÇÃO, SÓ PARA TESTE.**
@@ -9,6 +9,23 @@
 > - Integrações com WhatsApp, SMS, telefonia, PEC e RNDS foram testadas apenas com servidores simulados.
 
 Teleinterconsulta regional e **Portal da Mulher** para a saúde da mulher no Pajeú (Tabira e Solidão, PE).
+
+## Demo online (sem instalar nada)
+
+**https://jefersonunb.github.io/conecta-pajeu-mulher-demo/**
+
+Na faixa amarela do alto, entre com um toque como **Serviço de saúde** (administração, acesso total) ou como **Cidadã**. Não há cadastro.
+
+O próprio servidor do sistema roda dentro do navegador de quem abre a página, com SQLite em WebAssembly (sql.js). Não existe servidor nem banco de dados externo. O que você fizer fica guardado só no seu navegador, e o botão **Recomeçar** apaga tudo.
+
+Por ser só no navegador, algumas partes não funcionam nesta versão online:
+- vídeo entre dois aparelhos;
+- avisos no celular;
+- WhatsApp, SMS e PEC.
+
+Para experimentar o fluxo completo, entre como cidadã e peça um horário. Depois entre como serviço, confirme em Agenda e volte como cidadã para ver o aviso.
+
+A página é gerada a partir do código do app com `cd demo-web && npm install && node build.mjs`, que grava em `docs/`. O GitHub Pages publica essa pasta.
 
 ## Como experimentar a demo
 

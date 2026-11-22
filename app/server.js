@@ -20,7 +20,7 @@ import { PERFIS_INFO, ESCRITA as ESCRITA_PERFIS, naUnidade, ehAdmin, veTudo, pod
 import { cnsValido, cpfValido, cnpjValido, telefoneBR, LINHAS, classificarPA, SINTOMAS_PA, TIPOS_EXAME, situacaoCuidados, ASSUNTOS, SERVICOS_ACAO } from './lib/dominio.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const VERSAO = '1.7.1';
+const VERSAO = '1.7.2';
 // Versão de demonstração: faixa de aviso em todas as telas (MODO_DEMO=0 desliga)
 const MODO_DEMO = process.env.MODO_DEMO !== '0';
 const PORT = Number(process.env.PORT || 8080);
@@ -1189,10 +1189,12 @@ function contasDeTeste() {
   const senhaServico = process.env.CONTAS_TESTE_SENHA_SERVICO || 'demo-servico', senhaCidada = process.env.CONTAS_TESTE_SENHA_CIDADA || 'demo-cidada';
   let sv = auth.porLogin(email);
   if (!sv) sv = auth.criarUsuario({ login: email, nome: 'Conta de teste do serviço', perfil: 'admin', senha: senhaServico });
-  else { if (sv.perfil !== 'admin') auth.atualizar(sv.id, { perfil: 'admin' }); auth.trocarSenha(sv.id, senhaServico, false); auth.definirAtivo(sv.id, true); }
+  else { if (sv.perfil !== 'admin') auth.atualizar(sv.id, { perfil: 'admin' }); auth.definirAtivo(sv.id, true); if (!auth.conferirLogin(email, senhaServico)) auth.trocarSenha(sv.id, senhaServico, false); }
   const ativas = unidades().filter(x => x.ativo);
   const un = ativas.find(x => x.ibge === '2614600' && /^ESF Centro/i.test(x.nome)) || ativas.find(x => x.ibge === '2614600' && /^(ESF|USF|UBS)\b/i.test(x.nome)) || ativas.find(x => /^(ESF|USF|UBS)\b/i.test(x.nome)) || ativas[0];
   if (!un) { console.log('Contas de teste: cadastre uma unidade para criar a cidadã de teste.'); return; }
+  // a conta de teste do serviço abre na unidade da cidadã de teste (o administrador continua vendo todas)
+  if (sv.unidade !== un.id) auth.atualizar(sv.id, { unidade: un.id });
   const pacId = 'p-teste-cidada';
   if (!doc('pacientes', pacId)) {
     gravar('pacientes', pacId, { nome: 'Cidadã de Teste', nasc: '1990-01-01', cns: cnsDeTeste(4242), cpf: null, un: un.id, tel: null, microarea: '01', email, autoriza: { ligacao: true, whatsapp: false, sms: false }, portal: { status: 'ativo', ativadoEm: Date.now() }, atualizadoPor: 'Sistema (conta de teste)', atualizadoEm: Date.now() });
@@ -1201,7 +1203,7 @@ function contasDeTeste() {
   const login = 'cid:' + email;
   const cid = auth.porLogin(login);
   if (!cid) auth.criarUsuario({ login, nome: 'Cidadã de Teste', perfil: 'cidada', senha: senhaCidada, paciente: pacId });
-  else { auth.trocarSenha(cid.id, senhaCidada, false); auth.definirAtivo(cid.id, true); }
+  else { auth.definirAtivo(cid.id, true); if (!auth.conferirLogin(login, senhaCidada)) auth.trocarSenha(cid.id, senhaCidada, false); }
   // Horários livres de exemplo na unidade da cidadã de teste, se a agenda dela estiver vazia
   const pac = doc('pacientes', pacId);
   const temVagas = db.prepare("SELECT COUNT(*) AS n FROM vagas WHERE un = ? AND inicio > ?").get(pac.un, Date.now()).n;
