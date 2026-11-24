@@ -22,6 +22,7 @@ function viewPublico() {
   else if (m === 'pedir') corpo = col(formPedidoPublico(false));
   else if (m === 'ajuda') corpo = col(viewAjuda(false));
   else if (m === 'movel') corpo = col(viewMovelPublico());
+  else if (m === 'privacidade') corpo = col(viewPrivacidade(P && P.lgpd));
   else if (m === 'unidades') corpo = voltar + viewUnidades(null);
   else if (m === 'saiba') corpo = (UI.artigo ? '' : voltar) + viewSaiba();
   else {
@@ -38,14 +39,14 @@ function viewPublico() {
       + casa({ larga: true, cor: 'telha', forma: 'arc', ico: 'ajuda', titulo: 'Preciso de ajuda', texto: 'Ligar ou pedir contato com sigilo.', act: 'login-modo', v: 'ajuda' })
       + '</div></div>';
   }
-  return '<div class="portal">' + topo + '<main class="main fadein portal-main">' + corpo + '</main></div>';
+  return '<div class="portal">' + topo + '<main class="main fadein portal-main">' + corpo + (m === 'privacidade' ? '' : '<p class="small" style="text-align:center;margin:18px 0 0"><button class="linkbtn" data-act="login-modo" data-v="privacidade">Como usamos seus dados</button></p>') + '</main></div>';
 }
 function formEntrar() {
   return '<section class="card"><h2 style="margin:0">Entrar no meu Portal</h2>'
     + '<form class="stack" id="formportal" autocomplete="on"><label class="f" for="pt-doc">Cartão do SUS (CNS) ou CPF<input id="pt-doc" name="documento" class="in" inputmode="numeric" autocomplete="username" required></label>'
     + '<label class="f" for="pt-senha">Senha<input id="pt-senha" name="senha" type="password" class="in" autocomplete="current-password" required></label>'
     + '<div class="erro" role="alert">' + esc(S.loginErro || '') + '</div><button class="btn primary" type="submit" style="min-height:50px">Entrar</button>'
-    + '<button class="btn outline" type="button" data-act="login-modo" data-v="ativar">Primeiro acesso: tenho um código</button></form></section>';
+    + '<button class="btn outline" type="button" data-act="login-modo" data-v="ativar">Primeiro acesso: tenho um código</button>' + (S.publico && S.publico.govbr ? '<a class="btn outline" href="api/govbr/entrar?lado=portal" style="min-height:48px">Entrar com gov.br</a>' : '') + '</form></section>';
 }
 function formAtivar() {
   return '<form class="card stack" id="formativar" autocomplete="off"><h2 style="margin:0">Primeiro acesso</h2><p class="small muted" style="margin:0">Use o código que a sua unidade de saúde entregou. Ele vale por 7 dias.</p>'
@@ -224,11 +225,11 @@ function viewPortal() {
   const P = S.portal;
   if (!P) return '<div class="login"><div class="loading" role="status">' + (S.online ? 'Carregando…' : 'Sem conexão. Tentando de novo…') + '</div></div>';
   const abas = [['inicio', 'Início', 'inicio'], ['agenda', 'Agenda', 'agenda'], ['mensagens', 'Avisos', 'mensagens'], ['cuidados', 'Cuidados', 'cuidados'], ['saiba', 'Saiba mais', 'saiba'], ['ajuda', 'Ajuda', 'ajuda']];
-  if (!['inicio', 'agenda', 'mensagens', 'cuidados', 'unidades', 'saiba', 'conta', 'pressao', 'ajuda', 'pedir', 'movel'].includes(UI.portalAba)) UI.portalAba = 'inicio';
+  if (!['inicio', 'agenda', 'mensagens', 'cuidados', 'unidades', 'saiba', 'conta', 'pressao', 'ajuda', 'pedir', 'movel', 'privacidade'].includes(UI.portalAba)) UI.portalAba = 'inicio';
   if (UI.portalAba === 'mensagens') lsSet(LS_VISTO, now());
   const nl = naoLidas();
-  const corpo = { inicio: portalInicio, agenda: portalAgenda, mensagens: portalMensagens, cuidados: portalCuidados, unidades: () => viewUnidades(P.unidade.id), pressao: portalPressao, saiba: viewSaiba, conta: portalConta, ajuda: () => viewAjuda(true), pedir: portalPedir, movel: portalMovel }[UI.portalAba](P);
-  const voltar = ['pressao', 'pedir', 'movel', 'conta', 'unidades'].includes(UI.portalAba) && UI.portalAba !== 'unidades' ? '<button class="btn ghost sm" data-act="portal-aba" data-v="inicio" style="align-self:flex-start">‹ Início</button>' : '';
+  const corpo = { inicio: portalInicio, agenda: portalAgenda, mensagens: portalMensagens, cuidados: portalCuidados, unidades: () => viewUnidades(P.unidade.id), pressao: portalPressao, saiba: viewSaiba, conta: portalConta, ajuda: () => viewAjuda(true), pedir: portalPedir, movel: portalMovel, privacidade: () => viewPrivacidade() }[UI.portalAba](P);
+  const voltar = ['pressao', 'pedir', 'movel', 'conta', 'unidades', 'privacidade'].includes(UI.portalAba) && UI.portalAba !== 'unidades' ? '<button class="btn ghost sm" data-act="portal-aba" data-v="inicio" style="align-self:flex-start">‹ Início</button>' : '';
   const a = UI.portalAba;
   const conteudo = a === 'inicio' ? '<div class="inicio">' + corpo + '</div>' : a === 'saiba' || a === 'unidades' ? corpo : '<div class="coluna' + (a === 'mensagens' ? ' larga' : '') + '">' + voltar + corpo + '</div>';
   const botaoAba = ([k, l, i], cls) => '<button data-act="portal-aba" data-v="' + k + '"' + (UI.portalAba === k ? ' aria-current="page"' : '') + (k === 'ajuda' ? ' style="color:var(--urg-fg)"' : '') + '>' + ico(i) + '<span>' + l + '</span>' + (k === 'mensagens' && nl ? '<span class="dot">' + nl + '</span>' : '') + (k === 'cuidados' && P.cuidados.itens.some(x => ['atrasado', 'pendente', 'acompanhar'].includes(x.status)) ? '<span class="dot">!</span>' : '') + '</button>';
@@ -295,11 +296,12 @@ function portalMensagens(P) {
 }
 function portalCuidados(P) {
   const C = P.cuidados;
-  let h = '<h1 style="margin:0">Meus cuidados</h1>';
+  let h = '<h1 style="margin:0">Meus cuidados</h1>' + blocoCartaoGestante(P);
   if (C.gestacao) h += '<section class="card"><span class="eyebrow">Gestação</span><h2 style="margin:0">' + C.gestacao.semanas + ' semanas</h2><p style="margin:0">Data provável do parto: <b>' + fmtD(C.gestacao.dpp) + '</b></p>' + (C.gestacao.coloDeMae ? '<span class="tag t-pec">Inscrita no Colo de Mãe</span>' : '<p class="small" style="margin:0">Ainda não se inscreveu no Colo de Mãe? Pelo app PE.GOV ou pelo 155.</p>') + '<div class="row"><button class="btn outline sm" data-act="artigo-portal" data-v="gravidez-alerta">Sinais de alerta</button><button class="btn outline sm" data-act="artigo-portal" data-v="prenatal">Pré-natal</button>' + (P.monitorarPressao ? '<button class="btn primary sm" data-act="portal-aba" data-v="pressao">Enviar pressão</button>' : '') + '</div></section>';
   if (C.itens.length) h += '<section class="card"><h2>Exames de prevenção</h2><div class="list">' + C.itens.map(i => '<div class="item" style="align-items:flex-start"><div class="grow"><div class="row between"><b>' + esc(i.titulo) + '</b>' + tagCuidado(i.status) + '</div><p class="small" style="margin:4px 0 0">' + esc(i.texto) + '</p>' + (['atrasado', 'pendente'].includes(i.status) ? '<button class="btn primary sm" style="margin-top:8px" data-act="portal-pedir" data-v="' + (i.id === 'mama' ? 'mama' : 'preventivo') + '">Pedir para fazer o exame</button>' : '') + '</div></div>').join('') + '</div><p class="small muted" style="margin:0">Conforme as recomendações do Ministério da Saúde para a sua idade (' + C.idade + ' anos).</p></section>';
   else if (!C.gestacao) h += '<section class="card"><p style="margin:0">Na sua idade não há exame de rastreamento programado. Se tiver algum sintoma, fale com a equipe.</p></section>';
   h += '<section class="card"><h2>Resultados de exames</h2>' + (P.exames.length ? '<div class="list">' + P.exames.map(e => '<div class="item" style="align-items:flex-start"><div class="grow"><div class="row between"><b>' + esc(e.tipo) + '</b><span class="small muted">' + dataBR(e.data) + '</span></div>' + (e.resultado ? '<p class="small" style="margin:4px 0 0">' + esc(e.resultado) + '</p>' : '') + (e.orientacao ? '<p class="small" style="margin:4px 0 0"><b>Orientação da equipe:</b> ' + esc(e.orientacao) + '</p>' : '') + (e.anexo ? '<a class="btn outline sm" style="margin-top:6px" href="api/portal/anexo/' + esc(e.anexo.id) + '" target="_blank" rel="noopener">Ver laudo</a>' : '') + '</div></div>').join('') + '</div>' : '<p class="muted small" style="margin:0">Quando a equipe liberar um resultado, ele aparece aqui e você recebe um aviso.</p>') + '</section>';
+  h += blocoDuvidas(P);
   if (P.medidas.length) h += '<section class="card"><div class="row between"><h2>Pressão</h2><button class="btn ghost sm" data-act="portal-aba" data-v="pressao">Enviar nova</button></div><div class="list">' + P.medidas.slice(0, 5).map(m => '<div class="item"><span class="grow small muted">' + fmtDH(m.at) + '</span><b class="num">' + m.s + '/' + m.d + '</b></div>').join('') + '</div></section>';
   return h;
 }
@@ -372,6 +374,7 @@ function portalAgenda(P) {
   };
   let h = '<div class="row between"><h1 style="margin:0">Minha agenda</h1><button class="btn primary sm" data-act="portal-aba" data-v="pedir">Pedir atendimento</button></div>'
     + '<p class="muted" style="margin:0">Cancelamento e remarcação podem ser pedidos até 24 horas antes. A unidade responde em até ' + (P.prazoHoras || 48) + ' horas.</p>';
+  if ((P.config || {}).agendaModo === 'pec') h += '<div class="banner info small"><span>Consultas presenciais são marcadas na sua unidade ou pelo aplicativo <b>Meu SUS Digital</b>. Por aqui você agenda as teleconsultas e acompanha os pedidos.</span><a class="btn outline sm" href="https://meususdigital.saude.gov.br" target="_blank" rel="noopener">Abrir o Meu SUS Digital</a></div>';
   h += '<h2 class="saiba-h">Previstos</h2>' + (previstos.length || regulados.some(c => c.status === 'agendado') ? '<div class="grid g2">' + previstos.map(cartao).join('') + regulados.filter(c => c.status === 'agendado').map(c => '<article class="card"><span class="eyebrow">' + esc(c.linha) + (c.especialidade ? ' · ' + esc(c.especialidade) : '') + '</span><h2 style="margin:2px 0">' + esc(fmtDH(c.quando)) + '</h2><div class="small muted">Teleinterconsulta na sua unidade, com a enfermeira ao seu lado.</div>' + (c.confirmado ? '<span class="tag t-pec">Presença confirmada</span>' : '<button class="btn outline sm" data-act="portal-confirmar" data-id="' + c.id + '">Vou estar lá</button>') + '</article>').join('') + '</div>' : '<p class="muted">Nenhum atendimento marcado.</p>');
   const sols = (P.solicitacoes || []);
   if (sols.length) h += '<h2 class="saiba-h">Meus pedidos sem horário</h2><div class="list card">' + sols.map(x => '<div class="item"><div class="grow"><div class="t">' + esc(x.assunto) + '</div><div class="small muted">' + esc(fmtDH(x.at)) + (x.acsNome ? ' · com ' + esc(x.acsNome) : '') + (x.desfecho ? ' · ' + esc(x.desfecho) : '') + (x.status === 'nova' && x.prazo ? ' · resposta até ' + esc(fmtDH(x.prazo)) : '') + '</div></div><span class="tag ' + ({ nova: 't-alta', em_contato: 't-agendado', encaminhada: 't-media', resolvida: 't-pec' }[x.status] || 't-baixa') + '">' + esc(x.statusNome || x.status) + '</span></div>').join('') + '</div>';
@@ -409,5 +412,5 @@ function portalMovel(P) {
 }
 function portalConta(P) {
   return blocoAvisos(true) + '<section class="card"><h2>' + esc(P.nome) + '</h2><p class="small muted">Unidade: ' + esc(P.unidade.nome || '') + (P.unidade.municipio ? ', ' + esc(P.unidade.municipio) : '') + (P.unidade.telefone ? ' · ' + esc(P.unidade.telefone) : '') + '</p><p class="small">Seus dados são usados só pela equipe de saúde que cuida de você. Cada acesso fica registrado. Para corrigir algum dado, fale com a sua unidade.</p></section>'
-    + viewSenha(false) + '<button class="btn outline block" data-act="sair">Sair do Portal</button>';
+    + blocoMeusDados(P) + viewSenha(false) + '<button class="btn outline block" data-act="sair">Sair do Portal</button>';
 }

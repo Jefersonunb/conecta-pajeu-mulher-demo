@@ -16,11 +16,19 @@ import { gerarChavesVapid, enviarPush } from './lib/push.js';
 import { CONTEUDOS_PADRAO, TEMAS_CONTEUDO } from './lib/conteudos.js';
 import { criarTelessaude } from './lib/telessaude.js';
 import { criarAgenda } from './lib/agenda.js';
+import { criarFeriados } from './lib/feriados.js';
+import { MENSAGENS_GESTACAO, MENSAGENS_PUERPERIO } from './lib/mensagens-gestacao.js';
+import { criarGovbr } from './lib/govbr.js';
+import { criarRnds } from './lib/rnds.js';
+import zlib from 'node:zlib';
+import './public/js/regras-cuidado.js'; // regras de cuidado compartilhadas com o navegador (globalThis.REGRAS_CUIDADO)
+const RC = globalThis.REGRAS_CUIDADO;
+import { criarConfiancaProxy, criarLimite, criarCofre, cifrarArquivo, CSP, HSTS, conferirTotp, novoSegredoTotp, uriTotp } from './lib/seguranca.js';
 import { PERFIS_INFO, ESCRITA as ESCRITA_PERFIS, naUnidade, ehAdmin, veTudo, podeAgenda, ehClinico, escopo } from './lib/perfis.js';
 import { cnsValido, cpfValido, cnpjValido, telefoneBR, LINHAS, classificarPA, SINTOMAS_PA, TIPOS_EXAME, situacaoCuidados, ASSUNTOS, SERVICOS_ACAO } from './lib/dominio.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const VERSAO = '1.7.2';
+const VERSAO = '1.8.0';
 // Versão de demonstração: faixa de aviso em todas as telas (MODO_DEMO=0 desliga)
 const MODO_DEMO = process.env.MODO_DEMO !== '0';
 const PORT = Number(process.env.PORT || 8080);
@@ -30,7 +38,7 @@ const FHIR_URL_PUBLICA = (process.env.FHIR_URL_PUBLICA || '').replace(/\/+$/, ''
 const COOKIE_SEGURO = process.env.COOKIE_SEGURO === '1';
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const ANEXOS_DIR = path.join(DATA_DIR, 'anexos');
-const COLS = ['pacientes', 'pedidos', 'medidas', 'alertas', 'conversas', 'contatos', 'solicitacoes', 'exames', 'acoes'];
+const COLS = ['pacientes', 'pedidos', 'medidas', 'alertas', 'conversas', 'contatos', 'solicitacoes', 'exames', 'acoes', 'cuidados'];
 const ID_RE = /^[A-Za-z0-9_\-.:]{1,80}$/;
 const MAX_BODY = 2 * 1024 * 1024, MAX_ANEXO = 10 * 1024 * 1024;
 const TIPOS_ANEXO = /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/;
@@ -53,10 +61,9 @@ db.exec(`
 `);
 const stPut = db.prepare('INSERT INTO docs (col, id, body, atualizado) VALUES (?, ?, ?, ?) ON CONFLICT(col, id) DO UPDATE SET body = excluded.body, atualizado = excluded.atualizado');
 const stDel = db.prepare('DELETE FROM docs WHERE col = ? AND id = ?');
-const stGet = db.prepare('SELECT body FROM docs WHERE col = ? AND id = ?');
-const stAll = db.prepare('SELECT col, id, body FROM docs');
-const stCol = db.prepare('SELECT id, body FROM docs WHERE col = ?');
 const stAud = db.prepare('INSERT INTO auditoria (at, usuario, nome, perfil, acao, alvo, paciente, ip) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+const stAudPac = db.prepare('SELECT at, nome, perfil, acao FROM auditoria WHERE paciente = ? ORDER BY id DESC LIMIT 500');
+const stAudLimpar = db.prepare('DELETE FROM auditoria WHERE at < ?');
 const stAudLer = db.prepare('SELECT at, nome, perfil, acao, alvo, paciente FROM auditoria ORDER BY id DESC LIMIT ?');
 const stUnAll = db.prepare('SELECT * FROM unidades ORDER BY municipio, nome');
 const stUnGet = db.prepare('SELECT * FROM unidades WHERE id = ?');
@@ -66,21 +73,48 @@ const stPecGet = db.prepare('SELECT * FROM pec_municipios WHERE ibge = ?');
 const stPecSet = db.prepare('INSERT INTO pec_municipios (ibge, url, usuario, senha, atualizado) VALUES (?, ?, ?, ?, ?) ON CONFLICT(ibge) DO UPDATE SET url = excluded.url, usuario = excluded.usuario, senha = excluded.senha, atualizado = excluded.atualizado');
 const stPecDel = db.prepare('DELETE FROM pec_municipios WHERE ibge = ?');
 const stParGet = db.prepare('SELECT valor FROM parametros WHERE chave = ?');
-const stParSet = db.prepare('INSERT INTO parametros (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor');
+const stParSetBruto = db.prepare('INSERT INTO parametros (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor');
+// Segredos de integração ficam cifrados no banco quando CHAVE_SEGREDOS está definida (lib/seguranca.js)
+const cofre = criarCofre();
+const SEGREDOS = new Set(['sms_senha', 'wa_token', 'wa_segredo', 'wa_verificacao', 'ami_senha', 'turn_segredo', 'rnds_pfx_senha', 'govbr_segredo']);
+const stParSet = { run: (k, v) => stParSetBruto.run(k, SEGREDOS.has(k) ? cofre.cifrar(v) : v) };
 const stConvIns = db.prepare('INSERT INTO convites (hash, paciente, expira, usado, criado, por) VALUES (?, ?, ?, NULL, ?, ?)');
 const stConvGet = db.prepare('SELECT * FROM convites WHERE hash = ?');
 const stConvUsar = db.prepare('UPDATE convites SET usado = ? WHERE hash = ?');
 const stConvAnular = db.prepare('UPDATE convites SET usado = ? WHERE paciente = ? AND usado IS NULL');
 const stAnxIns = db.prepare('INSERT INTO anexos (id, paciente, nome, tipo, tamanho, at, por) VALUES (?, ?, ?, ?, ?, ?, ?)');
 const stAnxGet = db.prepare('SELECT * FROM anexos WHERE id = ?');
-const doc = (col, id) => { const r = stGet.get(col, id); return r ? JSON.parse(r.body) : null; };
-const docs = col => stCol.all(col).map(r => ({ id: r.id, ...JSON.parse(r.body) }));
-const gravar = (col, id, body) => stPut.run(col, id, JSON.stringify(body), Date.now());
-const param = k => (stParGet.get(k) || {}).valor || null;
+/* Documentos em memória: o banco continua sendo a fonte de verdade, mas a leitura não precisa
+   reinterpretar o JSON a cada acesso. Cada documento guarda o instante da última gravação (para a
+   sincronização incremental) e as remoções ficam registradas em "removidos". */
+db.exec(`CREATE TABLE IF NOT EXISTS removidos (col TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL);
+  CREATE INDEX IF NOT EXISTS removidos_at ON removidos (at);`);
+const stRemIns = db.prepare('INSERT INTO removidos (col, id, at) VALUES (?, ?, ?)');
+const stRemDesde = db.prepare('SELECT col, id FROM removidos WHERE at > ?');
+const stRemLimpar = db.prepare('DELETE FROM removidos WHERE at < ?');
+const MEM = new Map();
+const memCol = col => { let m = MEM.get(col); if (!m) { m = new Map(); MEM.set(col, m); } return m; };
+for (const r of db.prepare('SELECT col, id, body, atualizado FROM docs').all()) memCol(r.col).set(r.id, { b: JSON.parse(r.body), at: r.atualizado });
+const docRaw = (col, id) => { const x = MEM.get(col)?.get(id); return x ? x.b : null; }; // só leitura
+const doc = (col, id) => { const x = docRaw(col, id); return x ? structuredClone(x) : null; };
+const docs = col => [...memCol(col)].map(([id, x]) => ({ id, ...structuredClone(x.b) }));
+const gravar = (col, id, body) => { const at = Math.max(Date.now(), ultimaGravacao + 1); ultimaGravacao = at; stPut.run(col, id, JSON.stringify(body), at); memCol(col).set(id, { b: structuredClone(body), at }); };
+const apagarDoc = (col, id) => { stDel.run(col, id); memCol(col).delete(id); stRemIns.run(col, id, Math.max(Date.now(), ++ultimaGravacao)); };
+let ultimaGravacao = 0;
+for (const m of MEM.values()) for (const x of m.values()) if (x.at > ultimaGravacao) ultimaGravacao = x.at;
+setInterval(() => stRemLimpar.run(Date.now() - 60 * 864e5), 24 * 3600e3).unref();
+const param = k => { const v = (stParGet.get(k) || {}).valor || null; return v && SEGREDOS.has(k) ? cofre.decifrar(v) : v; };
+// Migração: segredos gravados antes da chave existir passam a ser cifrados
+if (cofre.ativo) {
+  for (const k of SEGREDOS) { const r = stParGet.get(k); if (r && r.valor && !cofre.cifrado(r.valor)) stParSetBruto.run(k, cofre.cifrar(r.valor)); }
+  for (const r of db.prepare('SELECT ibge, senha FROM pec_municipios').all()) if (r.senha && !cofre.cifrado(r.senha)) db.prepare('UPDATE pec_municipios SET senha = ? WHERE ibge = ?').run(cofre.cifrar(r.senha), r.ibge);
+} else if (process.env.NODE_ENV === 'production') console.warn('Aviso: CHAVE_SEGREDOS não definida; senhas e tokens de integração ficam sem cifra no banco.');
 const novoId = (pref, n = 6) => pref + crypto.randomBytes(n).toString('hex');
 const auth = criarAuth(db);
 if (!param('ledi_uuid_instalacao')) stParSet.run('ledi_uuid_instalacao', crypto.randomUUID());
 if (!param('vapid_publica')) { const v = gerarChavesVapid(); stParSet.run('vapid_publica', v.publica); stParSet.run('vapid_privada', v.privada); }
+if (!param('segredo_cache')) stParSet.run('segredo_cache', crypto.randomBytes(32).toString('base64'));
+const chaveCacheDe = token => token ? crypto.createHmac('sha256', Buffer.from(param('segredo_cache'), 'base64')).update(String(token)).digest('base64') : null;
 const enderecoPublico = () => param('endereco_publico') || param('endereco_detectado') || null;
 
 /* ---------- Notificações no celular (Web Push) ---------- */
@@ -141,16 +175,88 @@ async function salvarAudioPaciente(req, url, pac, porId) {
 
 /* ---------- Cópia de segurança diária do banco (VACUUM INTO) ---------- */
 const BACKUP_DIR = path.join(DATA_DIR, 'backups');
+// Com CHAVE_BACKUP (mín. 16 caracteres) a cópia é cifrada (AES-256-GCM, arquivo .db.cpm).
+// Com BACKUP_EXTERNO (pasta montada de outro disco ou servidor), a cópia também vai para lá.
+// Restaurar: node tools/restaurar-backup.mjs <arquivo.db.cpm> <destino.db>  (pede CHAVE_BACKUP)
+const CHAVE_BACKUP = process.env.CHAVE_BACKUP && process.env.CHAVE_BACKUP.length >= 16 ? process.env.CHAVE_BACKUP : null;
+const BACKUP_EXTERNO = process.env.BACKUP_EXTERNO || null;
 function backupDiario() {
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
   const dia = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
-  const arq = path.join(BACKUP_DIR, `conecta-${dia}.db`);
+  const base = path.join(BACKUP_DIR, `conecta-${dia}.db`), arq = CHAVE_BACKUP ? base + '.cpm' : base;
   if (fs.existsSync(arq)) return;
-  db.exec(`VACUUM INTO '${arq.replace(/'/g, "''")}'`);
-  const todos = fs.readdirSync(BACKUP_DIR).filter(f => /^conecta-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort();
-  for (const f of todos.slice(0, Math.max(0, todos.length - 14))) fs.unlinkSync(path.join(BACKUP_DIR, f));
+  if (fs.existsSync(base)) fs.unlinkSync(base);
+  db.exec(`VACUUM INTO '${base.replace(/'/g, "''")}'`);
+  if (CHAVE_BACKUP) { fs.writeFileSync(arq, cifrarArquivo(fs.readFileSync(base), CHAVE_BACKUP), { mode: 0o600 }); fs.unlinkSync(base); }
+  const manter = dir => { const todos = fs.readdirSync(dir).filter(f => /^conecta-\d{4}-\d{2}-\d{2}\.db(\.cpm)?$/.test(f)).sort(); for (const f of todos.slice(0, Math.max(0, todos.length - 14))) fs.unlinkSync(path.join(dir, f)); };
+  manter(BACKUP_DIR);
+  if (BACKUP_EXTERNO) {
+    try { fs.mkdirSync(BACKUP_EXTERNO, { recursive: true }); fs.copyFileSync(arq, path.join(BACKUP_EXTERNO, path.basename(arq))); manter(BACKUP_EXTERNO); stParSet.run('backup_externo_ultimo', String(Date.now())); }
+    catch (e) { console.error('Falha ao copiar a cópia de segurança para BACKUP_EXTERNO:', e.message); stParSet.run('backup_externo_erro', String(Date.now()) + ' ' + e.message.slice(0, 200)); }
+  }
+  stParSet.run('backup_ultimo', String(Date.now()));
   console.log('Cópia de segurança do banco: ' + arq);
 }
+
+/* ---------- Protocolo de resposta ao alerta de pressão ----------
+   Urgente (≥160/110 ou ≥140/90 com sintoma): contato em até 30 min; o Portal já orientou SAMU 192 ou maternidade.
+   Atenção (≥140/90 sem sintoma): contato no mesmo dia (até 24 h). Prazos configuráveis em Gestão > Integrações.
+   Vencido o prazo sem registro de contato, o alerta é reenviado à equipe e ao supervisor da unidade. */
+const prazoAlertaMs = nivel => nivel === 'urgente' ? Number(param('pa_prazo_urgente_min') || 30) * 60e3 : Number(param('pa_prazo_atencao_h') || 24) * 3600e3;
+function escalarAlertas() {
+  for (const [id, x] of [...memCol('alertas')]) {
+    const a = x.b; if (a.status !== 'aberto' || a.escalado || !a.prazo || a.prazo > Date.now()) continue;
+    const pac = docRaw('pacientes', a.pac); if (!pac) continue;
+    const sup = auth.listarEquipe().filter(y => y.ativo && y.unidade === pac.un && ['supervisor', 'enfermeira', 'medico'].includes(y.perfil)).map(y => y.id);
+    notificar(sup, { titulo: 'Alerta de pressão sem resposta', corpo: (a.nivel === 'urgente' ? 'URGENTE: ' : '') + 'prazo de contato vencido. Abra o Conecta.', url: '/#enfermeira-alertas' }, 'high');
+    salvarEDifundir('alertas', id, { ...a, escalado: Date.now() });
+  }
+}
+setInterval(() => { try { escalarAlertas(); } catch (e) { console.error('alertas', e); } }, 60e3).unref();
+
+const govbr = criarGovbr({ param });
+const govbrAtivo = () => govbr.ativo();
+const retornoGovbr = req => (enderecoPublico() || ((req.seguro ? 'https://' : 'http://') + String(req.headers.host || 'localhost'))) + '/api/govbr/retorno';
+
+/* ---------- Mensagens educativas por semana de gestação (só para quem autorizou) ---------- */
+db.exec('CREATE TABLE IF NOT EXISTS educativas_enviadas (pac TEXT NOT NULL, chave TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (pac, chave))');
+const stEduTem = db.prepare('SELECT 1 FROM educativas_enviadas WHERE pac = ? AND chave = ?'), stEduIns = db.prepare('INSERT OR IGNORE INTO educativas_enviadas (pac, chave, at) VALUES (?, ?, ?)');
+const horaRecifeAgora = () => Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'America/Recife' }).format(Date.now()));
+function enviarEducativas(forcar) {
+  if (param('mensagens_gestacao') === '0') return 0;
+  const h = horaRecifeAgora(); if (!forcar && (h < 9 || h >= 18)) return 0; // só em horário comercial
+  let n = 0;
+  for (const [pid, x] of [...memCol('pacientes')]) {
+    const pac = x.b; if (!pac.gestante || !(pac.autoriza && pac.autoriza.educativas)) continue;
+    const g = RC.gestacao(pac, Date.now()); if (!g || g.fase === 'encerrada' || (g.desfecho && g.desfecho.tipo !== 'parto')) continue;
+    // a mensagem da semana atual (ou da anterior, se a semana virou ontem); nunca mensagens antigas acumuladas
+    const m = g.fase === 'gestacao' ? MENSAGENS_GESTACAO.filter(y => y.semana <= g.semanas && y.semana >= g.semanas - 1).pop() : MENSAGENS_PUERPERIO.filter(y => y.dia <= g.diasPuerperio && y.dia >= g.diasPuerperio - 2).pop();
+    if (!m) continue;
+    const chave = (g.fase === 'gestacao' ? 's' : 'p') + (m.semana || m.dia) + ':' + g.dum;
+    if (stEduTem.get(pid, chave)) continue;
+    stEduIns.run(pid, chave, Date.now());
+    avisarCidada(null, { pac: pid, tel: pac.tel }, m.txt, { educativa: true }); n++;
+  }
+  return n;
+}
+setInterval(() => { try { enviarEducativas(); } catch (e) { console.error('educativas', e); } }, 3600e3).unref();
+setTimeout(() => { try { enviarEducativas(); } catch (e) { console.error('educativas', e); } }, Number(process.env.EDUCATIVAS_ATRASO_MS || 90000)).unref();
+
+/* ---------- LGPD: controlador, encarregado e retenção ---------- */
+const lgpdInfo = () => ({ controlador: param('lgpd_controlador') || 'Secretarias Municipais de Saúde de Tabira e de Solidão (PE)', encarregado: param('lgpd_encarregado') || null, contato: param('lgpd_contato') || null });
+// Prazos de guarda (configuráveis). Pedidos da área pública sem cadastro: apagados 2 anos depois de resolvidos.
+// Registros de acesso (auditoria): 5 anos. Valores a confirmar no RIPD e na tabela de temporalidade do município.
+const SINAIS_ALERTA = ['Sangramento', 'Dor de cabeça forte ou vista embaçada', 'Febre', 'Perda de líquido', 'Bebê mexendo menos', 'Dor forte na barriga', 'Falta de ar', 'Pensamentos de se machucar'];
+const RC_TEMAS_DUVIDA = { gestacao: 'Gravidez', puerperio: 'Depois do parto', amamentacao: 'Amamentação', preventivo: 'Preventivo e exames', planejamento: 'Planejamento reprodutivo', outro: 'Outro assunto' };
+const RETENCAO_PEDIDOS_DIAS = Number(process.env.RETENCAO_PEDIDOS_DIAS || 730), RETENCAO_AUDITORIA_DIAS = Number(process.env.RETENCAO_AUDITORIA_DIAS || 1825);
+function aplicarRetencao() {
+  const lim = Date.now() - RETENCAO_PEDIDOS_DIAS * 864e5; let n = 0;
+  for (const [id, x] of [...memCol('solicitacoes')]) if (!x.b.pac && x.b.status === 'resolvida' && (x.b.statusEm || x.b.at) < lim) { apagarDoc('solicitacoes', id); n++; }
+  const a = stAudLimpar.run(Date.now() - RETENCAO_AUDITORIA_DIAS * 864e5).changes;
+  if (n || a) console.log(`Retenção: ${n} pedido(s) público(s) e ${a} registro(s) de acesso antigos apagados.`);
+}
+setTimeout(() => { try { aplicarRetencao(); } catch (e) { console.error('retenção', e); } }, 20000).unref();
+setInterval(() => { try { aplicarRetencao(); } catch (e) { console.error('retenção', e); } }, 24 * 3600e3).unref();
 
 /* ---------- Primeiro acesso: administrador ---------- */
 if (auth.vazio()) {
@@ -191,7 +297,7 @@ function sincronizarEstabelecimentos() {
 const unidade = id => unidadePub(stUnGet.get(id));
 function configPec(ibge) {
   const r = stPecGet.get(ibge);
-  return r ? { url: r.url, usuario: r.usuario, senha: r.senha, origem: 'cadastro' } : (configPecAmbiente(ibge) ? { ...configPecAmbiente(ibge), origem: 'ambiente' } : null);
+  return r ? { url: r.url, usuario: r.usuario, senha: cofre.decifrar(r.senha), origem: 'cadastro' } : (configPecAmbiente(ibge) ? { ...configPecAmbiente(ibge), origem: 'ambiente' } : null);
 }
 const municipios = () => { const m = new Map(); for (const u of unidades()) if (!m.has(u.ibge)) m.set(u.ibge, u.municipio); return m; };
 const identificacaoLedi = () => instalacao({ contraChave: param('ledi_contra_chave'), uuidInstalacao: param('ledi_uuid_instalacao'), cnpj: param('ledi_cnpj'), razaoSocial: param('ledi_razao_social'), versao: VERSAO });
@@ -231,7 +337,7 @@ function solicitacaoNoEscopo(u, x) {
   if (e === 'microarea') return x.acs === u.id;
   return false;
 }
-const pacDe = (col, id, body) => col === 'pacientes' || col === 'conversas' ? id : (body && body.pac) || (doc(col, id) || {}).pac || null;
+const pacDe = (col, id, body) => col === 'pacientes' || col === 'conversas' ? id : (body && body.pac) || (docRaw(col, id) || {}).pac || null;
 const pacsDoEspecialista = u => new Set(docs('pedidos').filter(p => p.esp === u.esp).map(p => p.pac));
 function podeAcessarPaciente(u, pacId) {
   if (!u || !pacId) return false;
@@ -265,10 +371,15 @@ function filtroDe(u) {
     return !!p && noEscopoPac(u, { ...p, id: pac });
   };
 }
-function estado(u) {
-  const out = {}; for (const c of COLS) out[c] = {};
-  const ok = filtroDe(u);
-  for (const r of stAll.all()) { const b = JSON.parse(r.body); if (out[r.col] && ok(r.col, r.id, b)) out[r.col][r.id] = b; }
+// Carga dos dados do escopo do usuário. Com ?desde=<_sync anterior>, devolve só o que mudou e o que foi removido.
+function estado(u, desde = 0) {
+  const out = {}; const ok = filtroDe(u); const agora = ultimaGravacao;
+  for (const c of COLS) {
+    out[c] = {};
+    for (const [id, x] of memCol(c)) if (x.at > desde && ok(c, id, x.b)) out[c][id] = x.b;
+  }
+  out._sync = agora; out._parcial = desde > 0;
+  if (desde > 0) out._removidos = stRemDesde.all(desde).filter(r => COLS.includes(r.col)).map(r => [r.col, r.id]);
   return out;
 }
 
@@ -290,12 +401,19 @@ function validarPaciente(u, id, b) {
   if (b.cns && !cnsValido(b.cns)) throw erro(400, 'CNS inválido: confira os 15 números.');
   if (b.cpf && !cpfValido(b.cpf)) throw erro(400, 'CPF inválido.');
   if (b.tel) { const t = telefoneBR(b.tel); if (!t) throw erro(400, 'Telefone inválido: use DDD + número.'); b.tel = t; }
-  for (const o of docs('pacientes')) {
-    if (o.id === id) continue;
+  for (const [oid, x] of memCol('pacientes')) {
+    const o = x.b; if (oid === id) continue;
     if (b.cns && o.cns === b.cns) throw erro(409, 'Já existe uma mulher cadastrada com este CNS.');
     if (b.cpf && o.cpf === b.cpf) throw erro(409, 'Já existe uma mulher cadastrada com este CPF.');
   }
   if (b.gestante && !(Number(b.gestante.dum) > 0 && b.gestante.dum <= Date.now())) throw erro(400, 'Informe a data da última menstruação (DUM).');
+  if (b.gestante && b.gestante.desfecho) {
+    const d = b.gestante.desfecho;
+    if (!RC.DESFECHOS_GESTACAO[d.tipo] || !dataISO(d.data) || Date.parse(d.data) > Date.now() + 864e5 || Date.parse(d.data) < b.gestante.dum - 864e5) throw erro(400, 'Informe o tipo e a data do desfecho da gestação.');
+    b.gestante.desfecho = { tipo: d.tipo, data: d.data, local: String(d.local || '').slice(0, 120) };
+  }
+  // gestações encerradas ficam no histórico da mulher
+  if (Array.isArray(b.gestacoesAnteriores)) b.gestacoesAnteriores = b.gestacoesAnteriores.slice(-10);
   b.portal = atual ? atual.portal : undefined; // gerenciado pelo servidor
   b.atualizadoPor = u.nome; b.atualizadoEm = Date.now();
   if (!atual) { b.criadoPor = u.nome; b.criadoEm = Date.now(); } else { b.criadoPor = atual.criadoPor; b.criadoEm = atual.criadoEm; }
@@ -331,7 +449,7 @@ function validarPedido(u, id, b) {
     if (!(Number(b.quando) > 0)) throw erro(400, 'Escolha data e hora.');
     if (muda) { b.agendadoPor = u.nome; b.agendadoEm = Date.now(); }
   }
-  if (b.status === 'concluido' && muda) { b.concluidoEm = Date.now(); b.assinadoPor = u.nome; b.assinadoPorId = u.id; }
+  if (b.status === 'concluido' && muda) { b.concluidoEm = Date.now(); b.assinadoPor = u.nome; b.assinadoPorId = u.id; if (rnds.configurado()) setImmediate(() => { rnds.enfileirar('RATI', id, b.pac); setTimeout(processarRnds, 1500); }); }
   return b;
 }
 const dataISO = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') && !isNaN(Date.parse(v));
@@ -369,6 +487,11 @@ function validarExame(u, id, b) {
   if (!dataISO(b.data) || Date.parse(b.data) > Date.now() + 864e5) throw erro(400, 'Informe a data do exame.');
   if (!['normal', 'alterado', 'inconclusivo', 'aguardando'].includes(b.conclusao)) throw erro(400, 'Informe a conclusão do exame.');
   const out = { pac: b.pac, tipo: b.tipo, data: b.data, conclusao: b.conclusao, resultado: String(b.resultado || '').slice(0, 2000), orientacao: String(b.orientacao || '').slice(0, 1000), liberado: !!b.liberado };
+  // DNA-HPV: o resultado tipificado define a conduta (registros antigos sem ele mantêm só a conclusão)
+  if (b.tipo === 'dnahpv' && b.conclusao !== 'aguardando' && b.hpv) {
+    if (!RC.RESULTADOS_HPV[b.hpv]) throw erro(400, 'Resultado do DNA-HPV inválido.');
+    out.hpv = b.hpv; out.conclusao = b.hpv === 'negativo' ? 'normal' : b.hpv === 'invalido' ? 'inconclusivo' : 'alterado';
+  }
   if (b.anexo && b.anexo.id) { const a = stAnxGet.get(b.anexo.id); if (!a || a.paciente !== b.pac) throw erro(400, 'Anexo inválido.'); out.anexo = { id: a.id, nome: a.nome, tipo: a.tipo }; }
   out.criadoPor = atual ? atual.criadoPor : u.nome; out.criadoEm = atual ? atual.criadoEm : Date.now(); out.atualizadoPor = u.nome;
   if (out.liberado && !(atual && atual.liberado)) {
@@ -388,6 +511,43 @@ function validarAcao(u, id, b) {
   const local = String(b.local || '').trim(); if (local.length < 3) throw erro(400, 'Informe o local.');
   return { data: b.data, hora: b.hora, ibge: b.ibge, municipio: municipios().get(b.ibge), local: local.slice(0, 160), servicos, vagas: Math.max(0, Math.min(2000, parseInt(b.vagas, 10) || 0)), publico: String(b.publico || '').slice(0, 200), obs: String(b.obs || '').slice(0, 500), status: b.status === 'cancelada' ? 'cancelada' : 'agendada', inscritas: atual ? atual.inscritas || [] : [], criadoPor: atual ? atual.criadoPor : u.nome };
 }
+const dataISO2 = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') && !isNaN(Date.parse(v));
+function validarCuidado(u, id, b) {
+  const atual = doc('cuidados', id);
+  const t = RC.TIPOS_CUIDADO[b.tipo]; if (!t) throw erro(400, 'Tipo de registro inválido.');
+  const pac = doc('pacientes', b.pac);
+  if (!pac || (atual && atual.pac !== b.pac)) throw erro(400, 'Paciente não encontrada.');
+  if (!noEscopoPac(u, { ...pac, id: b.pac })) throw proibido();
+  if (!dataISO2(b.data) || Date.parse(b.data) > Date.now() + 864e5) throw erro(400, 'Informe a data do atendimento.');
+  // Quem registra o quê: ACS só visitas; saúde bucal só atendimento odontológico; técnico de enfermagem vacinas e testes
+  const pf = u.perfil, coord = ehCoord(u);
+  if (pf === 'acs' && b.tipo !== 'visita_acs') throw erro(403, 'O ACS registra só as visitas domiciliares.');
+  if (t.quem === 'bucal' && !['dentista', 'saudebucal'].includes(pf) && !coord) throw erro(403, 'Atendimento de saúde bucal é registrado pela equipe de saúde bucal.');
+  if (pf === 'saudebucal' && b.tipo !== 'odonto') throw erro(403, 'Seu perfil registra só o atendimento de saúde bucal.');
+  if (pf === 'tecenf' && !/^(vacina_|teste_)/.test(b.tipo)) throw erro(403, 'O técnico de enfermagem registra vacinas e testes.');
+  if (['consulta_prenatal', 'consulta_puerperal', 'consulta_ssr', 'epds', 'planejamento'].includes(b.tipo) && !['medico', 'enfermeira'].includes(pf) && !coord) throw erro(403, 'Consultas são registradas por médico ou enfermeiro.');
+  const out = { pac: b.pac, tipo: b.tipo, data: b.data, obs: String(b.obs || '').slice(0, 500), por: atual ? atual.por : u.nome, porId: atual ? atual.porId : u.id, perfil: atual ? atual.perfil : pf, criadoEm: atual ? atual.criadoEm : Date.now() };
+  const v = b.valor || {};
+  if (b.tipo === 'consulta_prenatal') {
+    const val = {};
+    if (v.pa) { const m = String(v.pa).match(/^(\d{2,3})\s*[x\/]\s*(\d{2,3})$/); if (!m || +m[1] < 60 || +m[1] > 260 || +m[2] < 30 || +m[2] >= +m[1]) throw erro(400, 'Pressão no formato 120/80.'); val.pa = m[1] + '/' + m[2]; }
+    if (v.peso) { const x = Number(String(v.peso).replace(',', '.')); if (!(x >= 30 && x <= 250)) throw erro(400, 'Peso em kg (ex.: 64,5).'); val.peso = x; }
+    if (v.altura) { let x = Number(String(v.altura).replace(',', '.')); if (x < 3) x = x * 100; if (!(x >= 120 && x <= 210)) throw erro(400, 'Altura em cm (ex.: 158).'); val.altura = Math.round(x); }
+    out.valor = val;
+  }
+  if (b.tipo === 'visita_acs') {
+    const motivos = ['gestante', 'puerperio', 'busca_ativa', 'colo_de_mae', 'rotina', 'outro'], res = ['realizada', 'ausente', 'recusou', 'mudou'];
+    out.valor = { motivo: motivos.includes(v.motivo) ? v.motivo : 'rotina', resultado: res.includes(v.resultado) ? v.resultado : 'realizada' };
+  }
+  if (b.tipo === 'epds') {
+    const e = Math.round(Number(v.escore)), i10 = Math.round(Number(v.item10 || 0));
+    if (!(e >= 0 && e <= 30) || !(i10 >= 0 && i10 <= 3)) throw erro(400, 'Escore da EPDS entre 0 e 30; item 10 entre 0 e 3.');
+    out.valor = { escore: e, item10: i10, nivel: RC.interpretarEpds(e, i10).nivel };
+    if (!atual && out.valor.nivel === 'urgente') setImmediate(() => notificar(enfermeirasDaUnidade(pac.un), { titulo: 'Conecta Pajeú', corpo: 'Triagem pós-parto com sinal de risco: avaliação no mesmo dia.', url: '/#enfermeira-mulheres' }, 'high'));
+  }
+  if (b.tipo === 'planejamento') out.valor = { metodo: RC.METODOS_PLANEJAMENTO[v.metodo] ? v.metodo : 'outro' };
+  return out;
+}
 function validarDoc(u, col, id, b) {
   if (!ESCRITA[u.perfil] || !ESCRITA[u.perfil].has(col)) throw proibido();
   if (col === 'pacientes') return validarPaciente(u, id, b);
@@ -395,6 +555,7 @@ function validarDoc(u, col, id, b) {
   if (col === 'solicitacoes') return validarSolicitacao(u, id, b);
   if (col === 'exames') return validarExame(u, id, b);
   if (col === 'acoes') return validarAcao(u, id, b);
+  if (col === 'cuidados') return validarCuidado(u, id, b);
   const pac = doc('pacientes', b.pac);
   if (!pac || !noEscopoPac(u, { ...pac, id: b.pac })) throw proibido();
   if (col === 'alertas') {
@@ -413,22 +574,33 @@ function validarDoc(u, col, id, b) {
 
 /* ---------- Tempo real (Server-Sent Events) ---------- */
 const clientes = new Set();
+// Fecha o canal ao vivo de um usuário (desativado, senha trocada, perfil mudado) ou de uma sessão (saiu)
+function fecharCanal(c) { clientes.delete(c); try { c.res.end(); } catch {} }
+function encerrarCanais(userId) { for (const c of clientes) if (c.userId === userId) fecharCanal(c); }
+function encerrarCanalToken(token) { for (const c of clientes) if (c.token && c.token === token) fecharCanal(c); }
 function difundir(msg) {
   for (const c of clientes) {
+    if (!auth.sessaoValida(c.token)) { fecharCanal(c); continue; }
     if (msg.col && !c.filtro(msg.col, msg.id, msg.body || doc(msg.col, msg.id))) continue;
     // A cidadã recebe só o aviso de que algo dela mudou; o portal busca o resumo.
     const dado = c.cidada ? { tipo: 'portal' } : msg;
     try { c.res.write('data: ' + JSON.stringify(dado) + '\n\n'); } catch { clientes.delete(c); }
   }
 }
-function difundirPara(userId, msg) { for (const c of clientes) if (c.userId === userId) { try { c.res.write('data: ' + JSON.stringify(msg) + '\n\n'); } catch { clientes.delete(c); } } }
+function difundirPara(userId, msg) { for (const c of clientes) if (c.userId === userId && auth.sessaoValida(c.token)) { try { c.res.write('data: ' + JSON.stringify(msg) + '\n\n'); } catch { clientes.delete(c); } } }
 function salvarEDifundir(col, id, body) { gravar(col, id, body); difundir({ tipo: 'put', col, id, body }); }
-setInterval(() => { for (const c of clientes) { try { c.res.write(': ping\n\n'); } catch { clientes.delete(c); } } }, 25000).unref();
+setInterval(() => { for (const c of clientes) { if (!auth.sessaoValida(c.token)) { fecharCanal(c); continue; } try { c.res.write(': ping\n\n'); } catch { clientes.delete(c); } } }, 25000).unref();
 
 /* ---------- Utilidades HTTP ---------- */
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
 const SEG = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' };
-function json(res, status, obj, extra = {}) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SEG, ...extra }); res.end(JSON.stringify(obj)); }
+function json(res, status, obj, extra = {}) {
+  let corpo = JSON.stringify(obj); const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SEG, ...extra };
+  if (res.req && res.req.seguro) h['Strict-Transport-Security'] = HSTS;
+  // Respostas grandes (carga inicial) vão comprimidas: 6,8 MB de JSON viram algumas centenas de KB
+  if (corpo.length > 2048 && res.req && /\bgzip\b/.test(String(res.req.headers['accept-encoding'] || ''))) { corpo = zlib.gzipSync(corpo, { level: 6 }); h['Content-Encoding'] = 'gzip'; h.Vary = 'Accept-Encoding'; }
+  res.writeHead(status, h); res.end(corpo);
+}
 function lerBruto(req, max) {
   return new Promise((ok, falha) => {
     let tam = 0; const partes = [];
@@ -442,7 +614,8 @@ async function lerCorpo(req) {
   if (!b.length) return null;
   try { return JSON.parse(b.toString('utf8')); } catch { throw erro(400, 'JSON inválido'); }
 }
-const ipDe = req => (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+// IP real: só confia nos cabeçalhos de proxy quando a conexão vem de um proxy conhecido (lib/seguranca.js)
+const { ipDe } = criarConfiancaProxy();
 const cookieSessao = (req, token, maxAge) => `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${COOKIE_SEGURO || req.seguro ? '; Secure' : ''}`;
 function servirArquivo(req, res, urlPath) {
   let rel; try { rel = decodeURIComponent(urlPath).replace(/^\/+/, '') || 'index.html'; } catch { res.writeHead(400); return res.end(); }
@@ -452,14 +625,18 @@ function servirArquivo(req, res, urlPath) {
     const arq = !err && st.isFile() ? alvo : path.join(PUBLIC_DIR, 'index.html');
     const ext = path.extname(arq);
     const semCache = ext === '.html' || ext === '.js' || ext === '.webmanifest';
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': semCache ? 'no-cache' : 'public, max-age=3600', ...SEG });
+    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': semCache ? 'no-cache' : 'public, max-age=3600', ...SEG, 'Content-Security-Policy': CSP, ...(req.seguro ? { 'Strict-Transport-Security': HSTS } : {}) });
     fs.createReadStream(arq).pipe(res);
   });
 }
-// Limite de tentativas de login por IP
-const tentativas = new Map();
-function bloqueado(ip) { const t = tentativas.get(ip); return t && t.n >= 8 && Date.now() - t.ini < 10 * 60e3; }
-function falhou(ip) { const t = tentativas.get(ip); if (!t || Date.now() - t.ini > 10 * 60e3) tentativas.set(ip, { n: 1, ini: Date.now() }); else t.n++; }
+// Limite de tentativas de login: por IP (8 em 10 min) e por conta (10 em 15 min, não depende do IP)
+const limiteIp = criarLimite({ max: 8, janelaMs: 10 * 60e3 });
+const limiteConta = criarLimite({ max: 10, janelaMs: 15 * 60e3 });
+const chaveConta = v => 'c:' + String(v || '').trim().toLowerCase().replace(/[.\-\s]/g, '').slice(0, 80);
+const bloqueado = (ip, conta) => limiteIp.bloqueado(ip) || (conta !== undefined && limiteConta.bloqueado(chaveConta(conta)));
+const falhou = (ip, conta) => { limiteIp.falhou(ip); if (conta !== undefined && String(conta).trim()) limiteConta.falhou(chaveConta(conta)); };
+const liberar = (ip, conta) => { limiteIp.limpar(ip); if (conta !== undefined) limiteConta.limpar(chaveConta(conta)); };
+const MSG_TENTATIVAS = 'Muitas tentativas. Espere 15 minutos e tente de novo.';
 
 /* ---------- FHIR ---------- */
 async function fhirFetch(caminho, opcoes = {}, limiteMs = 20000) {
@@ -534,10 +711,10 @@ const PRAZO_RESPOSTA_MS = () => Number(process.env.PRAZO_RESPOSTA_HORAS || 48) *
 function novaSolicitacao(dados) {
   const id = novoId('s');
   const sol = { at: Date.now(), status: 'nova', ...dados };
-  sol.prazo = sol.at + PRAZO_RESPOSTA_MS();
+  sol.prazo = sol.at + (sol.prazoHoras ? sol.prazoHoras * 3600e3 : PRAZO_RESPOSTA_MS()); delete sol.prazoHoras;
   // Pedido direto de quem tem cadastro: vai para o ACS da microárea. Pedidos sigilosos (violência) vão só para a unidade.
   const pac = sol.pac && doc('pacientes', sol.pac);
-  const acs = pac && !sol.sigiloso ? acsDaMicroarea(pac.un, pac.microarea) : null;
+  const acs = pac && !sol.sigiloso && sol.assunto !== 'lgpd' ? acsDaMicroarea(pac.un, pac.microarea) : null; // pedidos sobre dados pessoais vão à unidade
   if (acs) { sol.acs = acs.id; sol.acsNome = acs.nome; }
   salvarEDifundir('solicitacoes', id, sol);
   notificar(acs ? [acs.id] : enfermeirasDaUnidade(sol.un), { titulo: 'Conecta Pajeú', corpo: sol.sigiloso ? 'Novo pedido de ajuda sigiloso na sua unidade.' : acs ? 'Novo pedido de uma pessoa da sua microárea. Responda em até 48 horas.' : 'Novo pedido de atendimento. Responda em até 48 horas.', url: '/#enfermeira-mensagens' }, sol.sigiloso ? 'high' : 'normal');
@@ -612,7 +789,16 @@ function resumoPortal(u) {
     monitorarPressao: !!(p.gestante || p.monitorarPA),
     unidade: { id: un.id, nome: un.nome, municipio: un.municipio, telefone: unidadeFicha(un).telefone },
     consultas, medidas, mensagens: c.msgs.slice(-100), sintomas: SINTOMAS_PA, salas: tele.salasDaPaciente(u.paciente),
-    agenda: agenda.agendaDaCidada(u.paciente), meuAcs: acs ? { nome: acs.nome, microarea: acs.microarea } : null, prazoHoras: PRAZO_RESPOSTA_MS() / 3600e3
+    agenda: agenda.agendaDaCidada(u.paciente), meuAcs: acs ? { nome: acs.nome, microarea: acs.microarea } : null, prazoHoras: PRAZO_RESPOSTA_MS() / 3600e3,
+    config: { canalDuvidas: param('canal_duvidas') === '1', agendaModo: param('agenda_modo') === 'pec' ? 'pec' : 'conecta', sinaisAlerta: SINAIS_ALERTA, temasDuvida: RC_TEMAS_DUVIDA, lgpd: lgpdInfo() },
+    prenatal: (() => { // cartão da gestante digital: o que já foi feito no pré-natal (sem pontuação)
+      const pc = doc('pacientes', u.paciente); const agora = Date.now();
+      const g = pc && RC.gestacao(pc, agora); if (!g || g.fase === 'encerrada') return null;
+      const cds = docs('cuidados').filter(c => c.pac === u.paciente); const meds = docs('medidas').filter(m => m.pac === u.paciente);
+      const av = RC.avaliarC3({ ...pc, id: u.paciente }, cds, meds, agora);
+      return { fase: g.fase, semanas: g.semanas, dias: g.dias, dpp: g.dpp, diasPuerperio: g.diasPuerperio, proximaConsulta: av ? av.proximaConsulta : null,
+        itens: av ? av.praticas.map(x => ({ titulo: x.titulo, feito: x.feito })) : [], registros: cds.filter(c => /^(vacina_|teste_|consulta_)/.test(c.tipo)).map(c => ({ tipo: RC.TIPOS_CUIDADO[c.tipo].nome, data: c.data })).sort((a, b) => b.data.localeCompare(a.data)) };
+    })()
   };
 }
 function orientacaoPA(nivel, nome, sintomas) {
@@ -623,12 +809,26 @@ function orientacaoPA(nivel, nome, sintomas) {
 
 /* ---------- Telessaúde: salas, gravações cifradas e canais (lib/telessaude.js) ---------- */
 const tele = criarTelessaude({ db, auth, json, lerCorpo, lerBruto, erro, auditar, doc, docs, param, stParSet, notificar, acrescentarMensagem, registrarContato, enderecoPublico, podeAcessarPaciente, ehCoord, ehEquipe, novoId, DATA_DIR, difundir, difundirPara, SEG, unidade, funcao, ID_RE, novaSolicitacao });
-const agenda = criarAgenda({ db, auth, json, lerCorpo, erro, auditar, doc, docs, unidade, unidadeNoEscopo, solicitacaoNoEscopo, avisarCidada, notificar, enfermeirasDaUnidade, difundir, ID_RE, tele });
+const feriados = criarFeriados(db);
+const rnds = criarRnds({ db, param, stParSet, DATA_DIR });
+// Monta, com os dados atuais, o documento de cada item da fila da RNDS
+function montarRnds(e) {
+  if (e.tipo === 'RATI') { const ped = doc('pedidos', e.ref); return ped && ped.interop && ped.interop.fhir ? { bundle: ped.interop.fhir, cnsProfissional: ped.registro && ped.registro.espCns } : null; }
+  if (e.tipo === 'RAC-TC') {
+    const a = agenda.agendamento(e.ref); if (!a) return null; const pac = doc('pacientes', a.pac); const un = unidade(a.un); if (!pac || !un) return null;
+    const prof = a.prof ? auth.porId(a.prof) : null;
+    return { bundle: rnds.montarRacTc({ a, pac, prof, un, motivo: agenda.TIPOS_AGENDA[a.tipo] }), cnsProfissional: prof && prof.cns };
+  }
+  return null;
+}
+const processarRnds = () => rnds.processar(montarRnds).catch(e => console.error('rnds', e.message));
+setInterval(processarRnds, 5 * 60e3).unref();
+const agenda = criarAgenda({ aoRealizar: a => { if (a.modalidade === 'teleconsulta' && rnds.configurado()) { rnds.enfileirar('RAC-TC', a.id, a.pac); setTimeout(processarRnds, 1500); } }, feriados, param, db, auth, json, lerCorpo, erro, auditar, doc, docs, unidade, unidadeNoEscopo, solicitacaoNoEscopo, avisarCidada, notificar, enfermeirasDaUnidade, difundir, ID_RE, tele });
 
 /* ---------- Rotas ---------- */
 async function rotasPortalPublicas(req, res, p, ip) {
   if (p === '/api/publico' && req.method === 'GET') {
-    return json(res, 200, { servico: param('servico_nome') || 'Conecta Pajeú Mulher', conteudos: conteudos(), temasConteudo: TEMAS_CONTEUDO, unidades: unidadesPublicas(), tiposUnidade: TIPOS_ESTABELECIMENTO, contatosMunicipais: contatosMunicipais(), fonteUnidades: FONTE_ESTABELECIMENTOS, acoes: acoesFuturas().slice(0, 12).map(a => acaoPublica(a)), assuntos: ASSUNTOS });
+    return json(res, 200, { lgpd: lgpdInfo(), govbr: govbrAtivo(), servico: param('servico_nome') || 'Conecta Pajeú Mulher', conteudos: conteudos(), temasConteudo: TEMAS_CONTEUDO, unidades: unidadesPublicas(), tiposUnidade: TIPOS_ESTABELECIMENTO, contatosMunicipais: contatosMunicipais(), fonteUnidades: FONTE_ESTABELECIMENTOS, acoes: acoesFuturas().slice(0, 12).map(a => acaoPublica(a)), assuntos: ASSUNTOS });
   }
   const ma0 = p.match(/^\/api\/publico\/audio\/([a-z0-9-]{3,40})$/);
   if (ma0 && req.method === 'GET') {
@@ -668,33 +868,33 @@ async function rotasPortalPublicas(req, res, p, ip) {
     return json(res, 201, { ok: true });
   }
   if (p === '/api/portal/ativar' && req.method === 'POST') {
-    if (bloqueado(ip)) return json(res, 429, { erro: 'Muitas tentativas. Espere 10 minutos e tente de novo.' });
     const c = await lerCorpo(req) || {};
+    if (bloqueado(ip, c.documento)) return json(res, 429, { erro: MSG_TENTATIVAS });
     const pac = pacientePorDocumento(c.documento);
     const conv = stConvGet.get(hashCodigo(c.codigo));
     const ok = pac && conv && conv.paciente === pac.id && !conv.usado && conv.expira > Date.now() && pac.nasc === c.nascimento;
-    if (!ok) { falhou(ip); auditar(null, 'Ativação do Portal recusada', { ip }); return json(res, 400, { erro: 'Os dados não conferem ou o código expirou. Confira o CNS ou CPF, a data de nascimento e o código, ou peça um novo código na sua unidade.' }); }
-    if (!c.senha || String(c.senha).length < 6) return json(res, 400, { erro: 'A senha precisa de pelo menos 6 caracteres.' });
+    if (!ok) { falhou(ip, c.documento); auditar(null, 'Ativação do Portal recusada', { ip }); return json(res, 400, { erro: 'Os dados não conferem ou o código expirou. Confira o CNS ou CPF, a data de nascimento e o código, ou peça um novo código na sua unidade.' }); }
+    if (!c.senha || String(c.senha).length < 8) return json(res, 400, { erro: 'A senha precisa de pelo menos 8 caracteres.' });
     let cid = auth.cidadaDoPaciente(pac.id);
     if (cid) { auth.trocarSenha(cid.id, c.senha, false); auth.definirAtivo(cid.id, true); }
     else cid = auth.criarUsuario({ login: 'cid-' + pac.id.toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 30) + '-' + crypto.randomBytes(2).toString('hex'), nome: pac.nome, perfil: 'cidada', senha: c.senha, paciente: pac.id });
     stConvUsar.run(Date.now(), conv.hash);
     const pc = doc('pacientes', pac.id); pc.portal = { status: 'ativo', ativadoEm: Date.now() }; salvarEDifundir('pacientes', pac.id, pc);
     const conta = auth.conferirCidada(pac.id, c.senha); const s = auth.iniciarSessao(conta);
-    tentativas.delete(ip); auditar(s.usuario, 'Ativou o acesso ao Portal da Mulher', { paciente: pac.id, ip });
+    liberar(ip, c.documento); auditar(s.usuario, 'Ativou o acesso ao Portal da Mulher', { paciente: pac.id, ip });
     acrescentarMensagem(pac.id, { de: 'sistema', txt: 'Acesso ao Portal da Mulher ativado. Por aqui você recebe os avisos da equipe da sua unidade, pede atendimento e acompanha sua agenda' + (pac.gestante ? ', e envia sua pressão' : '') + '.' });
     return json(res, 200, { usuario: s.usuario }, { 'Set-Cookie': cookieSessao(req, s.token, s.maxAge) });
   }
   if (p === '/api/portal/entrar' && req.method === 'POST') {
-    if (bloqueado(ip)) return json(res, 429, { erro: 'Muitas tentativas. Espere 10 minutos e tente de novo.' });
     const c = await lerCorpo(req) || {};
+    if (bloqueado(ip, c.documento)) return json(res, 429, { erro: MSG_TENTATIVAS });
     // CNS, CPF ou e-mail (contas do Portal com e-mail usam o login "cid:e-mail")
     const doc0 = String(c.documento || '').trim().toLowerCase();
     let conta = null;
     if (doc0.includes('@')) { const x = auth.conferirLogin('cid:' + doc0, c.senha); conta = x && x.perfil === 'cidada' && x.paciente && doc('pacientes', x.paciente) ? x : null; }
     else { const pac = pacientePorDocumento(c.documento); conta = pac && auth.conferirCidada(pac.id, c.senha); }
-    if (!conta) { falhou(ip); auditar(null, 'Login no Portal recusado', { ip }); return json(res, 401, { erro: 'CNS, CPF, e-mail ou senha incorretos.' }); }
-    const s = auth.iniciarSessao(conta); tentativas.delete(ip); auditar(s.usuario, 'Entrou no Portal da Mulher', { paciente: conta.paciente, ip });
+    if (!conta) { falhou(ip, c.documento); auditar(null, 'Login no Portal recusado', { ip }); return json(res, 401, { erro: 'CNS, CPF, e-mail ou senha incorretos.' }); }
+    const s = auth.iniciarSessao(conta); liberar(ip, c.documento); auditar(s.usuario, 'Entrou no Portal da Mulher', { paciente: conta.paciente, ip });
     return json(res, 200, { usuario: s.usuario }, { 'Set-Cookie': cookieSessao(req, s.token, s.maxAge) });
   }
   return null;
@@ -743,11 +943,56 @@ async function rotasPortal(req, res, p, u, ip, url) {
     const nivel = classificarPA(s, d, sint.length > 0);
     const mid = novoId('m');
     salvarEDifundir('medidas', mid, { pac: u.paciente, s, d, at: Date.now(), nivel, sintoma: sint.join(', '), origem: 'portal' });
-    if (nivel !== 'ok') { salvarEDifundir('alertas', novoId('a'), { pac: u.paciente, medida: mid, nivel, s, d, sintoma: sint.join(', '), at: Date.now(), status: 'aberto' }); const pc0 = doc('pacientes', u.paciente); notificar(enfermeirasDaUnidade(pc0.un), { titulo: 'Conecta Pajeú Mulher', corpo: nivel === 'urgente' ? 'Alerta URGENTE de pressão na sua unidade.' : 'Alerta de pressão na sua unidade: contato hoje.', url: '/#enfermeira-alertas' }, nivel === 'urgente' ? 'high' : 'normal'); }
+    if (nivel !== 'ok') { salvarEDifundir('alertas', novoId('a'), { pac: u.paciente, medida: mid, nivel, s, d, sintoma: sint.join(', '), at: Date.now(), status: 'aberto', prazo: Date.now() + prazoAlertaMs(nivel) }); const pc0 = doc('pacientes', u.paciente); notificar(enfermeirasDaUnidade(pc0.un), { titulo: 'Conecta Pajeú Mulher', corpo: nivel === 'urgente' ? 'Alerta URGENTE de pressão na sua unidade.' : 'Alerta de pressão na sua unidade: contato hoje.', url: '/#enfermeira-alertas' }, nivel === 'urgente' ? 'high' : 'normal'); }
     const pac = doc('pacientes', u.paciente); const o = orientacaoPA(nivel, pac.nome.split(' ')[0], sint.length > 0);
     acrescentarMensagem(u.paciente, { de: 'sistema', txt: `Pressão enviada: ${s}/${d}.` + (sint.length ? ' Sintomas: ' + sint.join(', ').toLowerCase() + '.' : '') + '\n' + o.txt, urg: o.urg });
     auditar(u, `Enviou pressão ${s}/${d} pelo Portal` + (nivel !== 'ok' ? ` (alerta ${nivel === 'urgente' ? 'urgente' : 'de atenção'})` : ''), { paciente: u.paciente, ip });
     return json(res, 200, { nivel, orientacao: o.txt });
+  }
+  // Canal de dúvidas com triagem (desligado por padrão: depende de decisão das Secretarias, pois a regra da v1.7
+  // é que só o serviço envia mensagens). Sinal de alerta → orientação imediata (192/maternidade) e pedido urgente.
+  if (p === '/api/portal/duvida' && req.method === 'POST') {
+    if (param('canal_duvidas') !== '1') return json(res, 403, { erro: 'O envio de dúvidas não está ativo. Use "Pedir atendimento".' });
+    const c = await lerCorpo(req) || {};
+    const tema = RC_TEMAS_DUVIDA[c.tema] ? c.tema : 'outro';
+    const sinais = (Array.isArray(c.sinais) ? c.sinais : []).filter(x => SINAIS_ALERTA.includes(x));
+    const txt = String(c.texto || '').trim().slice(0, 600);
+    if (!sinais.length && txt.length < 5) return json(res, 400, { erro: 'Escreva a sua dúvida.' });
+    const pac = doc('pacientes', u.paciente); const urgente = sinais.length > 0;
+    const autolesao = sinais.includes('Pensamentos de se machucar');
+    const id = novaSolicitacao({ pac: u.paciente, un: pac.un, nome: pac.nome, tel: pac.tel || null, assunto: 'duvida', obs: (urgente ? 'SINAIS DE ALERTA: ' + sinais.join(', ') + '. ' : '') + RC_TEMAS_DUVIDA[tema] + (txt ? ': ' + txt : ''), origem: 'portal', urgente, prazoHoras: urgente ? 2 : undefined });
+    auditar(u, 'Enviou uma dúvida pelo Portal' + (urgente ? ' com sinal de alerta' : ''), { paciente: u.paciente, ip });
+    const orientacao = urgente ? (autolesao ? 'Você não está sozinha. Ligue agora para o CVV (188, de graça, 24 horas) ou para o SAMU (192). A equipe da sua unidade também vai entrar em contato.' : 'Pelo que você marcou, procure agora a maternidade ou a emergência mais perto, ou ligue 192 (SAMU). Não espere a resposta da equipe.') : 'Sua dúvida foi enviada. A equipe responde aqui no Portal em até ' + Math.round(PRAZO_RESPOSTA_MS() / 3600e3) + ' horas.';
+    acrescentarMensagem(u.paciente, { de: 'sistema', txt: orientacao, urg: urgente });
+    return json(res, 201, { ok: true, urgente, orientacao, id });
+  }
+  // LGPD, art. 18: a titular baixa os seus dados (inclusive quem acessou) e pede correção ou exclusão
+  if (p === '/api/portal/meus-dados' && req.method === 'GET') {
+    const pid = u.paciente; const pac = doc('pacientes', pid) || {};
+    const { portal, atualizadoPor, criadoPor, ...cadastro } = pac;
+    const dados = {
+      geradoEm: new Date().toISOString(), controlador: lgpdInfo().controlador, encarregado: lgpdInfo().encarregado, contatoEncarregado: lgpdInfo().contato,
+      cadastro, exames: docs('exames').filter(e => e.pac === pid && e.liberado).map(({ criadoPor, atualizadoPor, ...e }) => e),
+      pressao: docs('medidas').filter(m => m.pac === pid).map(({ s, d, at, origem }) => ({ s, d, at: new Date(at).toISOString(), origem })),
+      cuidados: docs('cuidados').filter(c => c.pac === pid).map(({ tipo, data }) => ({ tipo, data })),
+      avisos: ((doc('conversas', pid) || {}).msgs || []).map(m => ({ de: m.de, txt: m.txt, at: m.at ? new Date(m.at).toISOString() : null })),
+      pedidos: docs('solicitacoes').filter(x => x.pac === pid).map(x => ({ assunto: x.assunto, status: x.status, at: new Date(x.at).toISOString(), desfecho: x.desfecho || null })),
+      agenda: agenda.agendaDaCidada(pid),
+      acessos: stAudPac.all(pid).map(a => ({ em: new Date(a.at).toISOString(), quem: a.nome || 'Sistema', perfil: a.perfil || null, acao: a.acao })),
+      observacao: 'Resultados de exames ainda não liberados pela equipe não aparecem aqui. Para pedir correção ou exclusão, use o Portal (Meus dados) ou fale com a sua unidade.'
+    };
+    auditar(u, 'Baixou os próprios dados (LGPD)', { paciente: pid, ip });
+    return json(res, 200, dados, { 'Content-Disposition': 'attachment; filename="meus-dados-conecta.json"' });
+  }
+  if (p === '/api/portal/direitos' && req.method === 'POST') {
+    const c = await lerCorpo(req) || {}; const tipos = { correcao: 'Correção de dados', exclusao: 'Exclusão de dados', acesso: 'Informação sobre o uso dos dados', outro: 'Outro pedido sobre os meus dados' };
+    if (!tipos[c.tipo]) return json(res, 400, { erro: 'Escolha o tipo de pedido.' });
+    const txt = String(c.texto || '').trim().slice(0, 800); if (txt.length < 5) return json(res, 400, { erro: 'Conte em poucas palavras o que você precisa.' });
+    const pac = doc('pacientes', u.paciente);
+    novaSolicitacao({ pac: u.paciente, un: pac.un, nome: pac.nome, tel: pac.tel || null, assunto: 'lgpd', obs: tipos[c.tipo] + ': ' + txt, origem: 'portal' });
+    auditar(u, 'Pediu ' + tipos[c.tipo].toLowerCase() + ' (LGPD)', { paciente: u.paciente, ip });
+    acrescentarMensagem(u.paciente, { de: 'sistema', txt: 'Recebemos seu pedido sobre os seus dados (' + tipos[c.tipo].toLowerCase() + '). A unidade responde em até ' + Math.round(PRAZO_RESPOSTA_MS() / 3600e3) + ' horas.' });
+    return json(res, 201, { ok: true });
   }
   const m = p.match(/^\/api\/portal\/confirmar\/([^/]+)$/);
   if (m && req.method === 'POST') {
@@ -772,28 +1017,90 @@ function liberadoNoBloqueio(p, metodo) {
 }
 async function api(req, res, url, u) {
   const p = url.pathname, ip = ipDe(req);
-  if (p === '/api/saude') return json(res, 200, { ok: true, versao: VERSAO, versaoDemo: MODO_DEMO, clientes: clientes.size });
+  if (p === '/api/saude') return json(res, 200, { ok: true, versao: VERSAO, versaoDemo: MODO_DEMO });
   if (await tele.rotasPublicas(req, res, p, url, u, ip)) return;
 
   if (p === '/api/entrar' && req.method === 'POST') {
-    if (bloqueado(ip)) return json(res, 429, { erro: 'Muitas tentativas. Espere 10 minutos e tente de novo.' });
     const c = await lerCorpo(req) || {};
-    const r = auth.entrar(c.login, c.senha);
-    if (!r || r.usuario.perfil === 'cidada') { if (r) auth.sair(r.token); falhou(ip); auditar(null, 'Tentativa de login recusada: ' + String(c.login || '').slice(0, 40), { ip }); return json(res, 401, { erro: 'Login ou senha incorretos.' }); }
-    tentativas.delete(ip); auditar(r.usuario, 'Entrou no sistema', { ip });
+    if (bloqueado(ip, c.login)) return json(res, 429, { erro: MSG_TENTATIVAS });
+    const conta0 = auth.conferirLogin(c.login, c.senha);
+    if (conta0 && conta0.perfil !== 'cidada' && conta0.totp_ativo) {
+      // Segundo fator: a senha confere; falta o código do aplicativo autenticador
+      if (!c.codigo) return json(res, 401, { erro: 'Digite o código de 6 números do aplicativo autenticador.', precisaCodigo: true });
+      const ctr = conferirTotp(conta0.totp_segredo, c.codigo, conta0.totp_ultimo ?? -1);
+      if (ctr === null) { falhou(ip, c.login); auditar(null, 'Código do segundo fator recusado: ' + String(c.login || '').slice(0, 40), { ip }); return json(res, 401, { erro: 'Código incorreto ou vencido. Confira o relógio do celular e tente de novo.', precisaCodigo: true }); }
+      auth.totpUsado(conta0.id, ctr);
+    }
+    const r = conta0 ? auth.iniciarSessaoId(conta0.id) : null;
+    if (!r || r.usuario.perfil === 'cidada') { if (r) auth.sair(r.token); falhou(ip, c.login); auditar(null, 'Tentativa de login recusada: ' + String(c.login || '').slice(0, 40), { ip }); return json(res, 401, { erro: 'Login ou senha incorretos.' }); }
+    liberar(ip, c.login); auditar(r.usuario, 'Entrou no sistema', { ip });
     return json(res, 200, { usuario: r.usuario }, { 'Set-Cookie': cookieSessao(req, r.token, r.maxAge) });
+  }
+  // Login com gov.br (só aparece quando configurado; ver lib/govbr.js)
+  if (p === '/api/govbr/entrar' && req.method === 'GET') {
+    if (!govbr.ativo()) return json(res, 404, { erro: 'Login gov.br não configurado.' });
+    res.writeHead(302, { Location: govbr.urlEntrar(url.searchParams.get('lado'), retornoGovbr(req)), 'Cache-Control': 'no-store', ...SEG }); return res.end();
+  }
+  if (p === '/api/govbr/retorno' && req.method === 'GET') {
+    const ir = destino => { res.writeHead(302, { Location: destino, 'Cache-Control': 'no-store', ...SEG }); res.end(); };
+    let r; try { r = await govbr.retorno(url.searchParams.get('state'), url.searchParams.get('code'), retornoGovbr(req)); }
+    catch (e) { auditar(null, 'Login gov.br recusado: ' + e.message.slice(0, 80), { ip }); return ir('/?govbr=erro#' + (url.searchParams.get('lado') === 'equipe' ? 'equipe' : 'portal-entrar')); }
+    if (r.lado === 'equipe') {
+      const conta = auth.porCpf(r.cpf);
+      if (!conta) { auditar(null, 'Login gov.br sem cadastro na equipe', { ip }); return ir('/?govbr=sem-cadastro-equipe#equipe'); }
+      const s2 = auth.iniciarSessaoId(conta.id); auditar(s2.usuario, 'Entrou no sistema com gov.br', { ip });
+      res.writeHead(302, { Location: '/#equipe', 'Set-Cookie': cookieSessao(req, s2.token, s2.maxAge), 'Cache-Control': 'no-store', ...SEG }); return res.end();
+    }
+    const pac = pacientePorDocumento(r.cpf);
+    if (!pac) { auditar(null, 'Login gov.br no Portal sem cadastro', { ip }); return ir('/?govbr=sem-cadastro#portal-entrar'); }
+    let cid = auth.cidadaDoPaciente(pac.id);
+    if (!cid) cid = auth.criarUsuario({ login: 'cid-gov-' + pac.id.toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 24) + '-' + crypto.randomBytes(2).toString('hex'), nome: pac.nome, perfil: 'cidada', senha: crypto.randomBytes(24).toString('base64url'), paciente: pac.id });
+    else if (!cid.ativo) auth.definirAtivo(cid.id, true);
+    const pc = doc('pacientes', pac.id); if (!pc.portal || pc.portal.status !== 'ativo') { pc.portal = { status: 'ativo', ativadoEm: Date.now(), via: 'govbr' }; salvarEDifundir('pacientes', pac.id, pc); }
+    const s3 = auth.iniciarSessaoId(cid.id); auditar(s3.usuario, 'Entrou no Portal da Mulher com gov.br', { paciente: pac.id, ip });
+    res.writeHead(302, { Location: '/#portal', 'Set-Cookie': cookieSessao(req, s3.token, s3.maxAge), 'Cache-Control': 'no-store', ...SEG }); return res.end();
   }
   const pub = await rotasPortalPublicas(req, res, p, ip); if (pub !== null) return;
   if (!u) return json(res, 401, { erro: 'Faça login.' });
   if (p === '/api/sair' && req.method === 'POST') {
-    auth.sair(lerCookie(req, COOKIE)); auditar(u, 'Saiu do sistema', { ip, paciente: u.paciente });
+    const tk = lerCookie(req, COOKIE); auth.sair(tk); encerrarCanalToken(tk); auditar(u, 'Saiu do sistema', { ip, paciente: u.paciente });
     return json(res, 200, { ok: true }, { 'Set-Cookie': cookieSessao(req, '', 0) });
   }
-  if (p === '/api/eu') return json(res, 200, { usuario: u });
+  // chaveCache: chave da sessão para cifrar a cópia local dos dados no navegador (some quando a sessão acaba)
+  if (p === '/api/eu') return json(res, 200, { usuario: u, chaveCache: chaveCacheDe(lerCookie(req, COOKIE)), exigir2fa: param('exigir_2fa') === '1' });
+  if (p === '/api/eu/2fa' && req.method === 'GET') { const t = auth.totpDe(u.id); return json(res, 200, { ativo: !!(t && t.ativo), exigido: param('exigir_2fa') === '1' }); }
+  if (p === '/api/eu/2fa/preparar' && req.method === 'POST') {
+    if (u.perfil === 'cidada') return json(res, 403, { erro: 'Disponível só para a equipe.' });
+    const seg = novoSegredoTotp(); auth.totpPreparar(u.id, seg);
+    return json(res, 200, { segredo: seg.replace(/(.{4})/g, '$1 ').trim(), uri: uriTotp(seg, u.login) });
+  }
+  if (p === '/api/eu/2fa/ativar' && req.method === 'POST') {
+    const c = await lerCorpo(req) || {}; const t = auth.totpDe(u.id);
+    if (!t || !t.segredo) return json(res, 400, { erro: 'Comece pelo passo 1: gerar a chave.' });
+    const ctr = conferirTotp(t.segredo, c.codigo, -1);
+    if (ctr === null) return json(res, 400, { erro: 'Código incorreto. Confira se o relógio do celular está certo e digite o código atual.' });
+    auth.totpAtivar(u.id, ctr); auditar(u, 'Ativou o segundo fator de login', { ip });
+    return json(res, 200, { ok: true });
+  }
+  if (p === '/api/eu/2fa/desativar' && req.method === 'POST') {
+    const c = await lerCorpo(req) || {};
+    if (!auth.conferir(u.id, c.senha)) return json(res, 400, { erro: 'Senha incorreta.' });
+    if (param('exigir_2fa') === '1') return json(res, 400, { erro: 'A administração exige o segundo fator para toda a equipe.' });
+    auth.totpDesativar(u.id); auditar(u, 'Desativou o segundo fator de login', { ip });
+    return json(res, 200, { ok: true });
+  }
+  // Administração pode tirar o segundo fator de quem perdeu o celular
+  { const m2 = p.match(/^\/api\/usuarios\/([a-z0-9]+)\/2fa$/);
+    if (m2 && req.method === 'DELETE') {
+      if (!ehAdmin(u)) return json(res, 403, { erro: 'Só a administração.' });
+      const alvo = auth.porId(m2[1]); if (!alvo) return json(res, 404, { erro: 'Usuário não encontrado.' });
+      auth.totpDesativar(alvo.id); encerrarCanais(alvo.id); auth.encerrarSessoes(alvo.id); auditar(u, `Removeu o segundo fator de ${alvo.login}`, { ip });
+      return json(res, 200, { ok: true });
+    } }
   if (p === '/api/eu/senha' && req.method === 'POST') {
     const c = await lerCorpo(req) || {};
     if (!auth.conferir(u.id, c.atual)) return json(res, 400, { erro: 'A senha atual não confere.' });
-    auth.trocarSenha(u.id, c.nova); auditar(u, 'Trocou a própria senha', { ip, paciente: u.paciente });
+    auth.trocarSenha(u.id, c.nova); encerrarCanais(u.id); auditar(u, 'Trocou a própria senha', { ip, paciente: u.paciente });
     if (u.login === 'admin') { try { fs.unlinkSync(path.join(DATA_DIR, 'senha-inicial-admin.txt')); } catch {} }
     const s = auth.sessaoPara(u.id);
     return json(res, 200, { ok: true }, { 'Set-Cookie': cookieSessao(req, s.token, s.maxAge) });
@@ -810,10 +1117,12 @@ async function api(req, res, url, u) {
   if (p === '/api/eventos' && req.method === 'GET') {
     if (u.trocarSenha) return json(res, 403, { erro: 'Troque a senha inicial antes de continuar.', trocarSenha: true });
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no', ...SEG });
-    res.write('retry: 3000\n\n'); const c = { res, filtro: filtroDe(u), cidada: u.perfil === 'cidada', userId: u.id }; clientes.add(c);
+    res.write('retry: 3000\n\n'); const c = { res, filtro: filtroDe(u), cidada: u.perfil === 'cidada', userId: u.id, token: lerCookie(req, COOKIE) }; clientes.add(c);
     req.on('close', () => clientes.delete(c));
     return;
   }
+  if (u.perfil !== 'cidada' && !u.trocarSenha && param('exigir_2fa') === '1' && !u.segundoFator && !['/api/config', '/api/estado'].includes(p))
+    return json(res, 403, { erro: 'A administração exige o segundo fator de login. Ative em Minha conta.', precisa2fa: true });
   if (u.perfil !== 'cidada' && !u.trocarSenha) {
     // Prazo de resposta: com demanda vencida, o usuário só consegue responder às demandas
     const venc = agenda.vencidasDe(u);
@@ -825,6 +1134,105 @@ async function api(req, res, url, u) {
   if (u.trocarSenha) return json(res, 403, { erro: 'Troque a senha inicial antes de continuar.', trocarSenha: true });
 
   /* ----- Equipe ----- */
+  /* ----- Programa Colo de Mãe (SES-PE): lista de busca ativa ----- */
+  // Importa a lista que a central do programa envia ao município (CSV). Cada linha vira um pedido de busca ativa
+  // para o ACS da microárea da gestante (ou para a unidade, quando ela não tem cadastro ou microárea).
+  // Colunas reconhecidas pelo nome do cabeçalho: nome, cpf, cns, nascimento, telefone, motivo/observação.
+  if (p === '/api/colodemae/importar' && req.method === 'POST') {
+    const un0 = url.searchParams.get('un');
+    if (!unidade(un0) || !unidadeNoEscopo(u, un0) || !(ehCoord(u) || u.perfil === 'secretario' || (naUnidade(u) && ehClinico(u)))) return json(res, 403, { erro: 'Sem acesso a esta unidade.' });
+    const txt = (await lerBruto(req, 1024 * 1024)).toString('utf8').replace(/^\uFEFF/, '');
+    const linhas = txt.split(/\r?\n/).filter(l => l.trim()); if (linhas.length < 2) return json(res, 400, { erro: 'Arquivo vazio ou sem cabeçalho.' });
+    const sep = (linhas[0].match(/;/g) || []).length >= (linhas[0].match(/,/g) || []).length ? ';' : ',';
+    const cel = l => { const out = []; let cur = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === sep && !q) { out.push(cur.trim()); cur = ''; } else cur += ch; } out.push(cur.trim()); return out; };
+    const cab = cel(linhas[0]).map(h => h.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, ''));
+    const col = (...nomes) => cab.findIndex(h => nomes.some(n => h.includes(n)));
+    const iN = col('nome'), iCpf = col('cpf'), iCns = col('cns', 'cartaosus'), iNasc = col('nasc'), iTel = col('telefone', 'celular', 'fone'), iMot = col('motivo', 'observ', 'pendencia', 'situacao');
+    if (iN < 0 || (iCpf < 0 && iCns < 0)) return json(res, 400, { erro: 'O arquivo precisa das colunas "nome" e "cpf" ou "cns".' });
+    const rel = { linhas: linhas.length - 1, comCadastro: 0, semCadastro: 0, ignoradas: 0 };
+    for (const l of linhas.slice(1, 2001)) {
+      const c = cel(l); const nome = (c[iN] || '').slice(0, 120); const docx = (iCpf >= 0 && c[iCpf]) || (iCns >= 0 && c[iCns]) || '';
+      if (nome.length < 3 || !docx) { rel.ignoradas++; continue; }
+      const pac = pacientePorDocumento(docx);
+      const motivo = 'Busca ativa do programa Colo de Mãe (SES-PE)' + (iMot >= 0 && c[iMot] ? ': ' + c[iMot].slice(0, 200) : '');
+      if (pac) {
+        if (pac.un !== un0 && !unidadeNoEscopo(u, pac.un)) { rel.ignoradas++; continue; }
+        const pc = doc('pacientes', pac.id); if (!pc.coloDeMae) { pc.coloDeMae = true; gravar('pacientes', pac.id, pc); difundir({ tipo: 'put', col: 'pacientes', id: pac.id, body: pc }); }
+        novaSolicitacao({ pac: pac.id, un: pac.un, nome: pac.nome, tel: pac.tel || telefoneBR(c[iTel]) || null, assunto: 'prenatal', obs: motivo, origem: 'colo_de_mae' }); rel.comCadastro++;
+      } else {
+        novaSolicitacao({ pac: null, un: un0, nome, tel: iTel >= 0 ? telefoneBR(c[iTel]) : null, nasc: iNasc >= 0 && /^\d{4}-\d{2}-\d{2}$/.test(c[iNasc] || '') ? c[iNasc] : null, assunto: 'prenatal', obs: motivo + '. Sem cadastro no Conecta: localizar e cadastrar.', origem: 'colo_de_mae' }); rel.semCadastro++;
+      }
+    }
+    auditar(u, `Importou a lista de busca ativa do Colo de Mãe (${rel.comCadastro + rel.semCadastro} pedidos)`, { ip });
+    return json(res, 200, rel);
+  }
+  // Devolutiva para o programa: gestantes e puérperas da unidade, idade gestacional e pendências do pré-natal (C3).
+  // Só compartilhe com a SES-PE dentro do termo de compartilhamento de dados entre município e estado.
+  if (p === '/api/colodemae/exportar' && req.method === 'GET') {
+    const un0 = url.searchParams.get('un');
+    if (!unidade(un0) || !unidadeNoEscopo(u, un0) || !(ehCoord(u) || u.perfil === 'secretario' || (naUnidade(u) && ehClinico(u)))) return json(res, 403, { erro: 'Sem acesso a esta unidade.' });
+    const agora = Date.now(); const cds = docs('cuidados'), meds = docs('medidas');
+    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const linhas = [['nome', 'cpf', 'cns', 'nascimento', 'telefone', 'colo_de_mae', 'fase', 'semanas', 'dpp', 'consultas', 'pontos_c3', 'pendencias'].join(';')];
+    for (const [pid, x] of memCol('pacientes')) {
+      const pc = x.b; if (pc.un !== un0 || !pc.gestante) continue;
+      const av = RC.avaliarC3({ ...pc, id: pid }, cds.filter(c => c.pac === pid), meds.filter(m => m.pac === pid), agora); if (!av) continue;
+      linhas.push([pc.nome, pc.cpf, pc.cns, pc.nasc, pc.tel, pc.coloDeMae ? 'sim' : 'nao', av.gestacao.fase, av.gestacao.semanas, new Date(av.gestacao.dpp).toISOString().slice(0, 10), av.consultas, av.pontos, av.praticas.filter(y => !y.feito).map(y => y.letra + ' ' + y.titulo).join(' | ')].map(q).join(';'));
+    }
+    auditar(u, 'Exportou a devolutiva do Colo de Mãe da unidade', { ip });
+    res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="gestantes-' + un0 + '.csv"', 'Cache-Control': 'no-store', ...SEG });
+    return res.end('\uFEFF' + linhas.join('\r\n'));
+  }
+  /* ----- Pedido sigiloso: rascunho da notificação de violência para a vigilância ----- */
+  { const mn = p.match(/^\/api\/solicitacoes\/([^/]+)\/notificacao$/);
+    if (mn && req.method === 'POST') {
+      const sol = ID_RE.test(mn[1]) && doc('solicitacoes', mn[1]);
+      if (!sol || !sol.sigiloso || !solicitacaoNoEscopo(u, sol)) return json(res, 404, { erro: 'Pedido não encontrado.' });
+      if (!(ehClinico(u) || ehCoord(u))) return json(res, 403, { erro: 'A notificação é preenchida por médico ou enfermeiro.' });
+      const c = await lerCorpo(req) || {};
+      const lista = (v, ok) => (Array.isArray(v) ? v : []).filter(x => ok.includes(x));
+      const TIPOS_V = ['fisica', 'psicologica', 'sexual', 'patrimonial', 'moral', 'negligencia', 'autoprovocada', 'outra'];
+      const VINC = ['parceiro', 'ex_parceiro', 'familiar', 'conhecido', 'desconhecido', 'outro'];
+      sol.notificacao = { tipos: lista(c.tipos, TIPOS_V), vinculo: VINC.includes(c.vinculo) ? c.vinculo : null, local: String(c.local || '').slice(0, 120), dataOcorrencia: dataISO(c.dataOcorrencia) ? c.dataOcorrencia : null,
+        encaminhamentos: String(c.encaminhamentos || '').slice(0, 500), notificadoEm: c.notificado ? (sol.notificacao && sol.notificacao.notificadoEm) || Date.now() : null, por: u.nome, em: Date.now() };
+      salvarEDifundir('solicitacoes', mn[1], sol);
+      auditar(u, c.notificado ? 'Registrou a notificação de violência à vigilância' : 'Preparou o rascunho da notificação de violência', { alvo: 'solicitacoes/' + mn[1], paciente: sol.pac, ip });
+      return json(res, 200, sol.notificacao);
+    } }
+  if (p.startsWith('/api/rnds')) {
+    if (!ehAdmin(u) && !(p.startsWith('/api/rnds/enfileirar/') && ehCoord(u))) return json(res, 403, { erro: 'Só a administração configura a RNDS.' });
+    if (p === '/api/rnds' && req.method === 'GET') return json(res, 200, rnds.status());
+    if (p === '/api/rnds' && req.method === 'PUT') {
+      const c = await lerCorpo(req) || {};
+      if (c.ambiente !== undefined) stParSet.run('rnds_ambiente', c.ambiente === 'producao' ? 'producao' : 'homologacao');
+      if (c.solicitante !== undefined) stParSet.run('rnds_solicitante', String(c.solicitante || '').trim().slice(0, 60));
+      if (c.senha) stParSet.run('rnds_pfx_senha', String(c.senha));
+      if (c.perfilRati !== undefined) stParSet.run('rnds_perfil_rati', String(c.perfilRati || '').trim().slice(0, 300));
+      if (c.perfilRacTc !== undefined) stParSet.run('rnds_perfil_rac_tc', String(c.perfilRacTc || '').trim().slice(0, 300));
+      auditar(u, 'Atualizou a configuração da RNDS', { ip }); return json(res, 200, rnds.status());
+    }
+    if (p === '/api/rnds/certificado' && req.method === 'POST') { rnds.salvarCertificado(await lerBruto(req, 64 * 1024)); auditar(u, 'Instalou o certificado digital da RNDS', { ip }); return json(res, 200, rnds.status()); }
+    if (p === '/api/rnds/testar' && req.method === 'POST') { try { const r = await rnds.testar(); auditar(u, 'Testou a autenticação na RNDS: ok', { ip }); return json(res, 200, r); } catch (e) { auditar(u, 'Testou a autenticação na RNDS: falhou', { ip }); return json(res, 502, { erro: e.message }); } }
+    if (p === '/api/rnds/processar' && req.method === 'POST') return json(res, 200, await rnds.processar(montarRnds));
+    const mr = p.match(/^\/api\/rnds\/reenviar\/(rn[a-f0-9]{12})$/);
+    if (mr && req.method === 'POST') { rnds.reabrir(mr[1]); setTimeout(processarRnds, 500); return json(res, 200, { ok: true }); }
+    const me = p.match(/^\/api\/rnds\/enfileirar\/pedido\/([^/]+)$/);
+    if (me && req.method === 'POST') { const ped = ID_RE.test(me[1]) && doc('pedidos', me[1]); if (!ped || ped.status !== 'concluido') return json(res, 409, { erro: 'Só atendimentos concluídos e assinados.' }); rnds.enfileirar('RATI', me[1], ped.pac); setTimeout(processarRnds, 500); return json(res, 200, { ok: true }); }
+    return json(res, 404, { erro: 'Rota não encontrada.' });
+  }
+  if (p === '/api/feriados' && req.method === 'GET') { const ano = Number(url.searchParams.get('ano')) || new Date().getFullYear(); return json(res, 200, feriados.listar(ano)); }
+  if (p === '/api/feriados' && req.method === 'POST') {
+    if (!(ehAdmin(u) || ['gestao', 'secretario'].includes(u.perfil))) return json(res, 403, { erro: 'Só a gestão cadastra feriados.' });
+    const c = await lerCorpo(req) || {};
+    if (u.perfil === 'secretario') c.ibge = u.municipio; // a secretaria cadastra os do próprio município
+    const id = feriados.cadastrar(c, u.nome, novoId('fe', 4)); auditar(u, `Cadastrou o feriado ${String(c.nome || '').slice(0, 60)} (${c.data})`, { ip });
+    return json(res, 201, { id });
+  }
+  { const mf = p.match(/^\/api\/feriados\/(fe[a-f0-9]{8})$/);
+    if (mf && req.method === 'DELETE') {
+      if (!(ehAdmin(u) || ['gestao', 'secretario'].includes(u.perfil))) return json(res, 403, { erro: 'Só a gestão remove feriados.' });
+      feriados.remover(mf[1]); auditar(u, 'Removeu um feriado cadastrado', { ip }); return json(res, 200, { ok: true });
+    } }
   if (p === '/api/config' && req.method === 'GET') {
     const profissionais = {};
     for (const x of auth.listarEquipe()) if (x.ativo && x.perfil !== 'admin') profissionais[x.id] = { nome: x.nome, perfil: x.perfil, unidade: x.unidade, cns: x.cns, cbo: x.cbo, area: x.area, vinculo: x.vinculo, linhas: x.linhas, microarea: x.microarea, municipio: x.municipio };
@@ -836,7 +1244,7 @@ async function api(req, res, url, u) {
       ledi: { versao: `${v.major}.${v.minor}.${v.revision}`, municipios: lediMun, remetenteOk: cnpjValido(param('ledi_cnpj')) && !!param('ledi_razao_social') }
     });
   }
-  if (p === '/api/estado' && req.method === 'GET') return json(res, 200, estado(u));
+  if (p === '/api/estado' && req.method === 'GET') { const desde = Number(url.searchParams.get('desde')) || 0; return json(res, 200, estado(u, desde > 0 && desde <= ultimaGravacao ? desde : 0)); }
   let m = p.match(/^\/api\/doc\/([a-z]+)\/([^/]+)$/);
   if (m) {
     const [, col, id] = m;
@@ -855,7 +1263,7 @@ async function api(req, res, url, u) {
     if (req.method === 'DELETE') {
       const antes = doc(col, id);
       if (col === 'conversas' || col === 'contatos' || !antes || !(ESCRITA[u.perfil] && ESCRITA[u.perfil].has(col)) || !filtroDe(u)(col, id, antes)) return json(res, 403, { erro: 'Seu perfil não pode apagar este registro.' });
-      stDel.run(col, id); auditar(u, `Apagou ${col}`, { alvo: `${col}/${id}`, paciente: pacDe(col, id, antes), ip });
+      apagarDoc(col, id); auditar(u, `Apagou ${col}`, { alvo: `${col}/${id}`, paciente: pacDe(col, id, antes), ip });
       difundir({ tipo: 'del', col, id, body: antes, origem: req.headers['x-cliente'] || '' });
       return json(res, 200, { ok: true });
     }
@@ -919,7 +1327,7 @@ async function api(req, res, url, u) {
     }
     // portal: desativar o acesso
     const conta = auth.cidadaDoPaciente(pac);
-    if (conta) auth.definirAtivo(conta.id, false);
+    if (conta) { auth.definirAtivo(conta.id, false); encerrarCanais(conta.id); }
     stConvAnular.run(Date.now(), pac);
     pc.portal = { status: 'bloqueado', em: Date.now() }; salvarEDifundir('pacientes', pac, pc);
     auditar(u, 'Bloqueou o acesso da paciente ao Portal', { paciente: pac, ip });
@@ -1021,6 +1429,9 @@ async function api(req, res, url, u) {
       if (naUnidade({ perfil: perfilFinal }) && c.dados.unidade !== undefined && !unidade(c.dados.unidade)) return json(res, 400, { erro: 'Unidade inválida.' });
       auth.atualizar(alvo.id, c.dados); auditar(u, `Atualizou o cadastro de ${alvo.login}`, { ip });
     }
+    // Conta desativada, senha redefinida ou perfil/unidade mudados: o canal ao vivo antigo é fechado
+    // (o filtro de escopo dele foi calculado com os dados antigos)
+    if (c.ativo === false || c.senha || c.dados) encerrarCanais(alvo.id);
     difundir({ tipo: 'config' });
     return json(res, 200, auth.porId(alvo.id));
   }
@@ -1040,13 +1451,23 @@ async function api(req, res, url, u) {
   }
   if (p === '/api/integracoes' && req.method === 'GET') {
     const pec = [...municipios()].map(([ibge, nome]) => { const c = configPec(ibge); return { ibge, municipio: nome, configurado: !!c, origem: c ? c.origem : null, url: c ? c.url : null, usuario: c ? c.usuario : null }; });
-    return json(res, 200, { pec, ledi: { contraChave: param('ledi_contra_chave') || 'CONECTA-PAJEU-MULHER', uuidInstalacao: param('ledi_uuid_instalacao'), cnpj: param('ledi_cnpj') || '', razaoSocial: param('ledi_razao_social') || '' }, servico: param('servico_nome') || '', enderecoPublico: param('endereco_publico') || '', enderecoDetectado: param('endereco_detectado') || '', fhir: { configurado: !!FHIR_URL, url: FHIR_URL_PUBLICA || FHIR_URL || null }, canais: tele.resumoCanais() });
+    const cuidado = { agendaModo: param('agenda_modo') === 'pec' ? 'pec' : 'conecta', canalDuvidas: param('canal_duvidas') === '1', mensagensGestacao: param('mensagens_gestacao') !== '0', paPrazoUrgenteMin: Number(param('pa_prazo_urgente_min') || 30), paPrazoAtencaoH: Number(param('pa_prazo_atencao_h') || 24), lgpd: lgpdInfo() };
+    const seguranca = { segredosCifrados: cofre.ativo, backupCifrado: !!CHAVE_BACKUP, backupExterno: !!BACKUP_EXTERNO, backupUltimo: Number(param('backup_ultimo')) || null, backupExternoUltimo: Number(param('backup_externo_ultimo')) || null, backupExternoErro: param('backup_externo_erro'), exigir2fa: param('exigir_2fa') === '1', versaoLedi: `${versaoLedi().major}.${versaoLedi().minor}.${versaoLedi().revision}` };
+    return json(res, 200, { cuidado, seguranca, govbr: { ativo: govbrAtivo(), ambiente: process.env.GOVBR_AMBIENTE || 'homologacao' }, pec, ledi: { contraChave: param('ledi_contra_chave') || 'CONECTA-PAJEU-MULHER', uuidInstalacao: param('ledi_uuid_instalacao'), cnpj: param('ledi_cnpj') || '', razaoSocial: param('ledi_razao_social') || '' }, servico: param('servico_nome') || '', enderecoPublico: param('endereco_publico') || '', enderecoDetectado: param('endereco_detectado') || '', fhir: { configurado: !!FHIR_URL, url: FHIR_URL_PUBLICA || FHIR_URL || null }, canais: tele.resumoCanais() });
   }
   if (p === '/api/integracoes/geral' && req.method === 'PUT') {
     const c = await lerCorpo(req) || {};
     const end = String(c.enderecoPublico || '').trim().replace(/\/+$/, '');
     if (end && !/^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(end)) return json(res, 400, { erro: 'Endereço público inválido. Ex.: https://conecta.consorcio.pe.gov.br' });
-    stParSet.run('servico_nome', String(c.servico || '').trim().slice(0, 80)); stParSet.run('endereco_publico', end);
+    if (c.servico !== undefined) stParSet.run('servico_nome', String(c.servico || '').trim().slice(0, 80));
+    if (c.enderecoPublico !== undefined) stParSet.run('endereco_publico', end);
+    for (const [k, v] of [['lgpd_controlador', c.lgpdControlador], ['lgpd_encarregado', c.lgpdEncarregado], ['lgpd_contato', c.lgpdContato]]) if (v !== undefined) stParSet.run(k, String(v || '').trim().slice(0, 200));
+    if (c.paPrazoUrgenteMin !== undefined) { const n = Math.round(Number(c.paPrazoUrgenteMin)); if (!(n >= 5 && n <= 240)) return json(res, 400, { erro: 'Prazo do alerta urgente entre 5 e 240 minutos.' }); stParSet.run('pa_prazo_urgente_min', String(n)); }
+    if (c.paPrazoAtencaoH !== undefined) { const n = Math.round(Number(c.paPrazoAtencaoH)); if (!(n >= 1 && n <= 72)) return json(res, 400, { erro: 'Prazo do alerta de atenção entre 1 e 72 horas.' }); stParSet.run('pa_prazo_atencao_h', String(n)); }
+    if (c.agendaModo !== undefined) stParSet.run('agenda_modo', c.agendaModo === 'pec' ? 'pec' : 'conecta');
+    if (typeof c.canalDuvidas === 'boolean') { stParSet.run('canal_duvidas', c.canalDuvidas ? '1' : '0'); auditar(u, (c.canalDuvidas ? 'Ativou' : 'Desativou') + ' o canal de dúvidas do Portal', { ip }); }
+    if (typeof c.mensagensGestacao === 'boolean') stParSet.run('mensagens_gestacao', c.mensagensGestacao ? '1' : '0');
+    if (typeof c.exigir2fa === 'boolean') { stParSet.run('exigir_2fa', c.exigir2fa ? '1' : '0'); auditar(u, (c.exigir2fa ? 'Passou a exigir' : 'Deixou de exigir') + ' o segundo fator da equipe', { ip }); }
     auditar(u, 'Atualizou os dados do serviço', { ip }); difundir({ tipo: 'config' });
     return json(res, 200, { ok: true });
   }
@@ -1078,7 +1499,7 @@ async function api(req, res, url, u) {
       const atual = stPecGet.get(ibge);
       const senha = c.senha || (atual && atual.senha);
       if (!senha) return json(res, 400, { erro: 'Informe a senha da credencial de integração.' });
-      stPecSet.run(ibge, url2, String(c.usuario).trim(), senha, Date.now());
+      stPecSet.run(ibge, url2, String(c.usuario).trim(), cofre.cifrar(senha), Date.now());
       auditar(u, `Configurou o PEC do município ${ibge}`, { ip }); difundir({ tipo: 'config' });
       return json(res, 200, { ok: true, aviso: url2.startsWith('http://') ? 'Atenção: o PEC exige HTTPS em produção.' : null });
     }

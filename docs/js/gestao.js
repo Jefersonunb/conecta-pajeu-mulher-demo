@@ -120,6 +120,7 @@ function camposProfissional(d, p) {
       + '<label class="f">Vínculo<input class="in" data-bind="' + p + '.vinculo" value="' + esc(d.vinculo || '') + '" placeholder="UPE, consórcio, município"></label>'
       + '<fieldset style="grid-column:1/-1"><legend>Linhas de cuidado que atende</legend><div class="chips">' + Object.entries(LINHAS).map(([k, l]) => '<button type="button" class="chipbtn" data-act="usr-linha" data-p="' + p + '" data-v="' + k + '" aria-pressed="' + (d.linhas || []).includes(k) + '">' + esc(l.nome) + '</button>').join('') + '</div></fieldset>';
   }
+  if (pf !== 'cidada') { const cpf = String(d.cpf || '').replace(/\D/g, ''); h += '<label class="f">CPF (para entrar com gov.br)<input class="in num" inputmode="numeric" data-bind="' + p + '.cpf" value="' + esc(d.cpf || '') + '">' + (cpf ? '<span class="hint">' + (cpfValido(cpf) ? 'CPF válido' : '<span class="err">CPF inválido</span>') + '</span>' : '<span class="hint">Opcional. Com o CPF, a pessoa pode entrar pela conta gov.br.</span>') + '</label>'; }
   h += '<label class="f">Telefone<input class="in" inputmode="tel" data-bind="' + p + '.telefone" value="' + esc(d.telefone || '') + '"></label>';
   return h;
 }
@@ -136,7 +137,7 @@ function gUsuarios() {
     const eu = u.id === S.eu.id, bloq = u.perfil === 'admin' && S.eu.perfil !== 'admin';
     const pend = ['enfermeira', 'especialista', 'medico', 'dentista'].includes(u.perfil) && !(u.cns && u.cbo);
     return '<tr><td><b>' + esc(u.nome) + '</b>' + (eu ? ' <span class="small muted">(você)</span>' : '') + '</td><td class="num">' + esc(u.login) + '</td><td>' + esc(PERFIL_NOME[u.perfil] || u.perfil) + (onde ? '<div class="small muted">' + esc(onde) + '</div>' : '') + '</td><td class="num small">' + (u.cns ? esc(fmtCns(u.cns)) : '—') + (u.cbo ? ' · ' + esc(u.cbo) : '') + (pend ? ' <span class="tag t-alta">Completar</span>' : '') + '</td><td>' + (u.ativo ? '<span class="tag t-pec">Ativo</span>' : '<span class="tag t-baixa">Desativado</span>') + (u.trocarSenha ? '<div class="small muted">senha provisória</div>' : u.ultimoAcesso ? '<div class="small muted">último acesso ' + ago(u.ultimoAcesso) + '</div>' : '') + '</td><td style="white-space:nowrap">'
-      + (bloq ? '' : '<button class="btn ghost sm" data-act="editar-usr" data-id="' + u.id + '">Editar</button>') + (eu || bloq ? '' : '<button class="btn ghost sm" data-act="usr-ativo" data-id="' + u.id + '" data-v="' + (u.ativo ? '0' : '1') + '">' + (u.ativo ? 'Desativar' : 'Reativar') + '</button><button class="btn ghost sm" data-act="usr-senha" data-id="' + u.id + '">Nova senha</button>') + '</td></tr>';
+      + (bloq ? '' : '<button class="btn ghost sm" data-act="editar-usr" data-id="' + u.id + '">Editar</button>') + (eu || bloq ? '' : '<button class="btn ghost sm" data-act="usr-ativo" data-id="' + u.id + '" data-v="' + (u.ativo ? '0' : '1') + '">' + (u.ativo ? 'Desativar' : 'Reativar') + '</button><button class="btn ghost sm" data-act="usr-senha" data-id="' + u.id + '">Nova senha</button>') + (u.segundoFator && !eu && !bloq ? '<button class="btn ghost sm" data-act="usr-2fa-off" data-id="' + u.id + '">Remover 2º fator</button>' : '') + '</td></tr>';
   }).join('') + '</tbody></table></div>';
   const opt = (v, l, sel) => '<option value="' + v + '"' + (v === sel ? ' selected' : '') + '>' + esc(l) + '</option>';
   const perfis = ['admin', 'secretario', 'gestao', 'supervisor', 'medico', 'enfermeira', 'dentista', 'emulti', 'tecenf', 'saudebucal', 'recepcao', 'acs', 'ace', 'regulacao', 'especialista'];
@@ -183,11 +184,11 @@ function gIntegracoes() {
   const linha = (titulo, sub, tag, cls, txt) => '<div class="conn"><div class="row between"><div><b>' + esc(titulo) + '</b><div class="small muted">' + esc(sub) + '</div></div><span class="tag ' + cls + '">' + esc(tag) + '</span></div><p class="small">' + txt + '</p></div>';
   h += '<section class="card"><h2>Outras conexões</h2>'
     + linha('Repositório FHIR', 'FHIR R4 · Registro de Atendimento Clínico', !fh ? 'Verificando' : !fh.configurado ? 'Não configurado' : fh.online ? 'Online' : 'Fora do ar', fh && fh.online ? 't-pec' : 't-baixa', fh && fh.configurado ? esc(fh.publico || fh.url) + (fh.software ? ' · ' + esc(fh.software) : '') + '. Os especialistas enviam cada atendimento assinado como transação FHIR.' : 'Definido no servidor pela variável FHIR_URL. Pode ser um repositório do estado ou do consórcio.')
-    + linha('RNDS · Ministério da Saúde', 'Rede Nacional de Dados em Saúde', 'Não conectada', 't-baixa', 'Exige credenciamento do consórcio no Portal de Serviços do DATASUS, certificado digital ICP-Brasil e homologação dos perfis oficiais. O documento FHIR de cada atendimento já é gerado.')
     + linha('Contato com as mulheres', 'Portal da Mulher, WhatsApp, SMS e ligação', 'Em uso', 't-pec', 'Mensagens pelo Portal da Mulher (dentro do sistema). Com os canais abaixo configurados, SMS, WhatsApp oficial e ligação saem pelo servidor e ficam registrados; sem eles, abrem no aparelho do profissional.')
     + linha('Assinatura do atendimento', 'Login individual + carimbo SHA-256', 'Em uso', 't-pec', 'Certificado ICP-Brasil do profissional não está configurado.')
     + '<div><button class="btn outline sm" data-act="checar-fhir">Verificar repositório FHIR</button></div></section>';
   h += tlIntegracoes(I.canais);
+  h += blocoRnds() + blocoGovbr(I) + blocoCuidadoCfg(I) + blocoFeriados();
   return h;
 }
 const pecTag = p => { const e = p.envios && p.envios.pec; return e && e.status === 'enviado' ? '<span class="tag t-pec">Recebida</span>' : e && e.status === 'recusado' ? '<span class="tag t-alta">Recusada</span>' : '<span class="tag t-baixa">A enviar</span>'; };
@@ -362,7 +363,7 @@ function conteudoModal() {
 const janela = (titulo, sub, corpo) => '<div class="modalwrap" data-act="fechar-fundo"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="row between"><div><h2 id="mt">' + titulo + '</h2>' + (sub ? '<div class="small muted">' + sub + '</div>' : '') + '</div><button class="btn ghost sm" data-act="fechar" aria-label="Fechar">Fechar</button></div>' + corpo + '</div></div>';
 function viewModal() {
   const m = UI.modal;
-  if (m.tipo === 'conta') return janela(esc(S.eu.nome), esc(S.eu.perfil === 'cidada' ? 'Portal da Mulher' : S.eu.login + ' · ' + PERFIL_NOME[S.eu.perfil]), (S.eu.perfil !== 'cidada' ? blocoAvisos(false) : '') + viewSenha(false) + '<div class="row"><button class="btn outline" data-act="sair">Sair</button></div>');
+  if (m.tipo === 'conta') return janela(esc(S.eu.nome), esc(S.eu.perfil === 'cidada' ? 'Portal da Mulher' : S.eu.login + ' · ' + PERFIL_NOME[S.eu.perfil]), (S.eu.perfil !== 'cidada' ? '<section class="card"><h2>Segundo fator de login</h2>' + blocoSegundoFator() + '</section>' + blocoCacheLocal() + blocoAvisos(false) : '') + viewSenha(false) + '<div class="row"><button class="btn outline" data-act="sair">Sair</button></div>');
   if (m.tipo === 'registro') {
     const p = S.data.pacientes[m.pac]; const r = UI.draft.reg;
     return janela('Registrar contato', esc(p ? p.nome : ''), '<form id="formreg" class="stack"><div class="grid g2" style="gap:10px"><label class="f">Canal<select class="in" data-bind="reg.canal">' + Object.entries(CANAIS).filter(([k]) => k !== 'portal' && k !== 'video').map(([k, l]) => '<option value="' + k + '"' + (r.canal === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>'
@@ -418,4 +419,26 @@ async function audioConteudo(arquivo) {
     S.conteudosEq = null; carregarPublico && carregarPublico();
   } catch (e) { toast(e.status ? msgErro(e) : e.message); }
   render();
+}
+
+/* ---------- Minha conta: segundo fator (TOTP) e cópia local ---------- */
+function blocoSegundoFator() {
+  const t = S.tfa;
+  if (!t) { carregarTfa(); return '<p class="small muted">Carregando…</p>'; }
+  if (t.ativo) return '<p class="small" style="margin:0"><span class="tag t-pec">Ativo</span> Além da senha, o login pede o código do aplicativo autenticador do seu celular.</p>'
+    + (t.exigido ? '<p class="small muted">A administração exige o segundo fator para toda a equipe.</p>' : '<form id="formtfaoff" class="row" style="gap:8px;align-items:flex-end"><label class="f" style="flex:1;min-width:160px">Senha para desativar<input class="in" type="password" name="senha" autocomplete="current-password" required></label><button class="btn ghost sm" type="submit">Desativar</button></form>')
+    + '<div class="erro" role="alert">' + esc(t.erro || '') + '</div>';
+  if (!t.prep) return '<p class="small" style="margin:0">Protege a conta mesmo se alguém descobrir a sua senha. Você vai precisar de um aplicativo autenticador no celular (Google Authenticator, Microsoft Authenticator ou FreeOTP, todos gratuitos).</p><div class="row"><button class="btn primary sm" data-act="tfa-preparar">Ativar o segundo fator</button></div><div class="erro" role="alert">' + esc(t.erro || '') + '</div>';
+  return '<ol class="small" style="margin:0;padding-left:18px"><li>No aplicativo autenticador, escolha <b>adicionar conta</b> e depois <b>inserir chave manualmente</b>.</li><li>Nome da conta: <b>' + esc(S.eu.login) + '</b>. Chave: <code style="font-size:15px;user-select:all">' + esc(t.prep.segredo) + '</code> (tipo: baseado em tempo).</li><li>Digite abaixo o código de 6 números que o aplicativo mostrar.</li></ol>'
+    + '<p class="small muted" style="margin:0">No celular, você também pode tocar em <a href="' + esc(t.prep.uri) + '">abrir no aplicativo</a>.</p>'
+    + '<form id="formtfa" class="row" style="gap:8px;align-items:flex-end"><label class="f" style="flex:1;min-width:140px">Código<input class="in num" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label><button class="btn primary sm" type="submit">Confirmar e ativar</button></form>'
+    + '<div class="erro" role="alert">' + esc(t.erro || '') + '</div>';
+}
+async function carregarTfa() { try { S.tfa = await api('GET', 'eu/2fa'); } catch (e) { S.tfa = { ativo: false, erro: msgErro(e) }; } scheduleRender(); }
+function blocoCacheLocal() {
+  const seguro = !!(window.crypto && crypto.subtle);
+  return '<section class="card"><h2>Uso sem internet neste aparelho</h2>'
+    + (seguro ? '<p class="small" style="margin:0">Os dados ficam guardados neste aparelho de forma cifrada e só enquanto esta aba estiver aberta. Em um celular ou computador <b>só seu</b>, você pode mantê-los para usar sem internet depois de fechar o navegador. Nunca ative em computador compartilhado da unidade.</p>'
+      + '<label class="check"><input type="checkbox" data-act="cache-pessoal"' + (cachePessoalAtivo() ? ' checked' : '') + '>Este aparelho é só meu: manter os dados cifrados para uso sem internet</label>'
+      : '<p class="small" style="margin:0">Este endereço não usa HTTPS, então nenhum dado fica guardado neste aparelho.</p>') + '</section>';
 }

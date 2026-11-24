@@ -55,14 +55,14 @@ const podeAgendaF = () => !!S.eu && AGENDA.includes(S.eu.perfil);
 function viewsDe(r) {
   const vs = ROLES[r].views, pf = S.eu ? S.eu.perfil : '';
   if (r !== 'enfermeira') return r === 'gestao' && !ehAdminF() ? vs.filter(([v]) => !['usuarios', 'unidades', 'integracoes'].includes(v) && (pf !== 'secretario' || !['acessos'].includes(v))) : vs;
-  if (pf === 'acs') return vs.filter(([v]) => ['inicio', 'mensagens', 'mulheres', 'agenda', 'teleconsultas'].includes(v)).map(([v, l]) => [v, v === 'mensagens' ? 'Pedidos da área' : v === 'mulheres' ? 'Minha microárea' : l]);
+  if (pf === 'acs') return vs.filter(([v]) => ['dia', 'inicio', 'mensagens', 'mulheres', 'agenda', 'teleconsultas'].includes(v)).map(([v, l]) => [v, v === 'mensagens' ? 'Pedidos da área' : v === 'mulheres' ? 'Minha microárea' : l]);
   if (pf === 'ace') return vs.filter(([v]) => ['inicio', 'mulheres', 'agenda', 'teleconsultas'].includes(v));
-  if (!ehClinicoF()) return vs.filter(([v]) => v !== 'novo');
-  return vs;
+  if (!ehClinicoF()) return vs.filter(([v]) => v !== 'novo' && v !== 'dia' && (v !== 'indicadores' || ehCoord() || pf === 'secretario' || pf === 'supervisor'));
+  return vs.filter(([v]) => v !== 'dia');
 }
 
 const ROLES = {
-  enfermeira:   { label: 'Unidade de saúde', curto: 'Unidade', views: [['inicio', 'Início'], ['agenda', 'Agenda'], ['mensagens', 'Pedidos'], ['mulheres', 'Mulheres'], ['alertas', 'Alertas'], ['novo', 'Teleinterconsulta'], ['teleconsultas', 'Teleconsultas']] },
+  enfermeira:   { label: 'Unidade de saúde', curto: 'Unidade', views: [['inicio', 'Início'], ['agenda', 'Agenda'], ['mensagens', 'Pedidos'], ['mulheres', 'Mulheres'], ['dia', 'Lista do dia'], ['indicadores', 'Indicadores'], ['alertas', 'Alertas'], ['novo', 'Teleinterconsulta'], ['teleconsultas', 'Teleconsultas']] },
   regulacao:    { label: 'Regulação', curto: 'Regulação', views: [['fila', 'Fila regional'], ['agenda', 'Agenda'], ['teleconsultas', 'Teleconsultas']] },
   especialista: { label: 'Especialista', curto: 'Especialista', views: [['consultas', 'Consultas'], ['atendimento', 'Atendimento'], ['teleconsultas', 'Teleconsultas']] },
   gestao:       { label: 'Gestão', curto: 'Gestão', views: [['painel', 'Painel'], ['movel', 'Unidade móvel'], ['teleconsultas', 'Teleconsultas'], ['conteudos', 'Conteúdos'], ['unidades', 'Unidades'], ['usuarios', 'Usuários'], ['integracoes', 'Integrações'], ['registros', 'Registros'], ['acessos', 'Acessos (LGPD)']] }
@@ -93,6 +93,8 @@ const ICONS = {
   chave: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/>',
   movel: '<path d="M2 7h11v9H2zM13 10h4l3 3v3h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/><path d="M7.5 9.5v4M5.5 11.5h4"/>',
   cuidados: '<path d="M9 3h6v4H9zM6 5H4v16h16V5h-2"/><path d="M8 13l3 3 5-6"/>',
+  dia: '<path d="M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h7"/>',
+  indicadores: '<path d="M4 19h16M6 16l4-5 3 3 5-7"/><circle cx="18" cy="7" r="1.5"/>',
   saiba: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 7h6"/>',
   ajuda: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 8v5M12 16v.5"/>'
 };
@@ -179,7 +181,8 @@ function sairRapido() {
 }
 
 /* ====================== Armazenamento: servidor + fila de envio sem conexão ====================== */
-const COLS = ['pacientes', 'pedidos', 'medidas', 'alertas', 'conversas', 'contatos', 'solicitacoes', 'exames', 'acoes'];
+const COLS = ['pacientes', 'pedidos', 'medidas', 'alertas', 'conversas', 'contatos', 'solicitacoes', 'exames', 'acoes', 'cuidados'];
+const RC = globalThis.REGRAS_CUIDADO;
 const S = { mode: 'conectando', online: false, data: {}, loaded: {}, fhir: null, eu: null, precisaLogin: false, semServidor: false, lediPrev: {}, aud: null, usuarios: null, integ: null, portal: null, publico: null, loginModo: (() => { try { return localStorage.getItem('cpm-modo') === '"equipe"' ? 'equipe' : 'paciente'; } catch (e) { return 'paciente'; } })() };
 COLS.forEach(c => { S.data[c] = {}; });
 const LS_KEY = 'cpm-cache-v4', LS_OUT = 'cpm-saida-v4', LS_UI = 'cpm-ui-v4', LS_EU = 'cpm-eu-v4', LS_CFG = 'cpm-cfg-v4', LS_VISTO = 'cpm-visto-v4';
@@ -188,7 +191,50 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
 const CLIENTE = uid();
 let saida = lsGet(LS_OUT, []);
-const salvarCache = () => { if (S.eu && S.eu.perfil !== 'cidada') lsSet(LS_KEY, Object.assign({ _dono: S.eu.id }, S.data)); };
+/* Cópia local dos dados da equipe: cifrada (AES-GCM) com a chave da sessão e guardada no IndexedDB.
+   A chave vem do servidor (/api/eu) e fica só nesta aba (sessionStorage). Em aparelho de uso pessoal,
+   a pessoa pode guardar a chave no aparelho para usar sem internet (Minha conta). Ao sair ou quando a
+   sessão expira, a cópia e a chave são apagadas. Sem HTTPS (sem crypto.subtle), não há cópia local. */
+const CH_SESSAO = 'cpm-chave', CH_PESSOAL = 'cpm-chave-pessoal', CH_PESSOAL_ATIVO = 'cpm-chave-pessoal-ativo';
+let chaveCache = null, cacheT = null;
+lsDel(LS_KEY); // versões antigas guardavam a cópia sem cifra no localStorage
+const idbAbrir = () => new Promise((ok, falha) => { if (!window.indexedDB) return falha(new Error('sem IndexedDB')); const r = indexedDB.open('conecta-cache', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => falha(r.error); });
+const idbOp = (modo, f) => idbAbrir().then(d => new Promise(ok => { const t = d.transaction('kv', modo); const st = t.objectStore('kv'); const q = f(st); t.oncomplete = () => ok(q && q.result); t.onerror = () => ok(undefined); }));
+const b64bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const cachePessoalAtivo = () => { try { return localStorage.getItem(CH_PESSOAL_ATIVO) === '1'; } catch (e) { return false; } };
+async function prepararChave(txt) {
+  chaveCache = null;
+  if (!txt || !(window.crypto && crypto.subtle)) return;
+  try { chaveCache = await crypto.subtle.importKey('raw', b64bytes(txt), 'AES-GCM', false, ['encrypt', 'decrypt']); } catch (e) { chaveCache = null; }
+}
+function guardarChave(txt) { try { sessionStorage.setItem(CH_SESSAO, txt); if (cachePessoalAtivo()) localStorage.setItem(CH_PESSOAL, txt); } catch (e) {} }
+const chaveGuardada = () => { try { return sessionStorage.getItem(CH_SESSAO) || (cachePessoalAtivo() ? localStorage.getItem(CH_PESSOAL) : null); } catch (e) { return null; } };
+const salvarCache = () => { if (!S.eu || S.eu.perfil === 'cidada' || !chaveCache) return; clearTimeout(cacheT); cacheT = setTimeout(gravarCache, 1200); };
+async function gravarCache() {
+  try {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const dados = new TextEncoder().encode(JSON.stringify({ _dono: S.eu.id, _sync: S.sync || 0, data: S.data }));
+    const c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, chaveCache, dados);
+    await idbOp('readwrite', st => st.put({ iv, c }, 'cache'));
+  } catch (e) {}
+}
+async function lerCache() {
+  try {
+    if (!chaveCache) await prepararChave(chaveGuardada());
+    if (!chaveCache) return null;
+    const x = await idbOp('readonly', st => st.get('cache')); if (!x) return null;
+    const d = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: x.iv }, chaveCache, x.c);
+    return JSON.parse(new TextDecoder().decode(d));
+  } catch (e) { return null; }
+}
+async function apagarCache() {
+  clearTimeout(cacheT); chaveCache = null;
+  try { sessionStorage.removeItem(CH_SESSAO); localStorage.removeItem(CH_PESSOAL); } catch (e) {}
+  try { await idbOp('readwrite', st => st.delete('cache')); } catch (e) {}
+}
+function definirCachePessoal(ativo) {
+  try { if (ativo) { localStorage.setItem(CH_PESSOAL_ATIVO, '1'); const k = sessionStorage.getItem(CH_SESSAO); if (k) localStorage.setItem(CH_PESSOAL, k); } else { localStorage.removeItem(CH_PESSOAL_ATIVO); localStorage.removeItem(CH_PESSOAL); } } catch (e) {}
+}
 const minhas = () => saida.filter(o => S.eu && o.dono === S.eu.id);
 
 async function api(metodo, caminho, corpo, extra) {
@@ -207,9 +253,15 @@ function aplicarSaida() {
     else { const x = Object.assign({}, S.data[o.col]); delete x[o.id]; S.data[o.col] = x; }
   }
 }
-async function carregarEstado() {
-  const d = await api('GET', 'estado');
-  COLS.forEach(c => { S.data[c] = d[c] || {}; S.loaded[c] = true; });
+// Sincronização: a primeira carga traz tudo; as seguintes, só o que mudou desde a anterior (_sync)
+async function carregarEstado(completo) {
+  const inc = !completo && S.sync && COLS.every(c => S.loaded[c]);
+  const d = await api('GET', 'estado' + (inc ? '?desde=' + S.sync : ''));
+  if (d._parcial) {
+    COLS.forEach(c => { if (d[c] && Object.keys(d[c]).length) S.data[c] = Object.assign({}, S.data[c], d[c]); });
+    (d._removidos || []).forEach(([c, id]) => { if (S.data[c] && S.data[c][id]) { const x = Object.assign({}, S.data[c]); delete x[id]; S.data[c] = x; } });
+  } else COLS.forEach(c => { S.data[c] = d[c] || {}; S.loaded[c] = true; });
+  S.sync = d._sync || 0;
   aplicarSaida(); salvarCache();
 }
 function aplicarConfig(c) {
@@ -231,8 +283,8 @@ function abrirEventos() {
   es.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
     if (m.tipo === 'portal') { clearTimeout(portalT); portalT = setTimeout(() => carregarPortal().then(scheduleRender).catch(() => {}), 250); return; }
-    if (m.tipo === 'config') { carregarConfig().then(scheduleRender).catch(() => {}); return; }
-    if (m.tipo === 'recarregar') { carregarEstado().then(scheduleRender).catch(() => {}); return; }
+    if (m.tipo === 'config') { carregarConfig().then(() => carregarEstado(true)).then(scheduleRender).catch(() => {}); return; }
+    if (m.tipo === 'recarregar') { carregarEstado(true).then(scheduleRender).catch(() => {}); return; }
     if (m.tipo === 'salas') { if (S.salas) carregarSalas(); return; }
     if (m.tipo === 'agenda') { if (S.agenda) carregarAgenda(); carregarPendencias(); return; }
     if (m.tipo === 'gravacoes') { if (S.grav) carregarGravacoes(); return; }
@@ -248,7 +300,7 @@ function abrirEventos() {
 }
 function sessaoEncerrada() {
   if (S.precisaLogin) return;
-  S.precisaLogin = true; S.eu = null; if (es) { es.close(); es = null; } S.online = false; UI.modal = null; scheduleRender();
+  S.precisaLogin = true; S.eu = null; if (es) { es.close(); es = null; } S.online = false; UI.modal = null; apagarCache(); scheduleRender();
 }
 const ehCoord = () => !!S.eu && (S.eu.perfil === 'gestao' || S.eu.perfil === 'admin');
 function rolesPermitidos() {
@@ -273,7 +325,8 @@ function aplicarPerfil() {
 async function initStore() {
   clearTimeout(tentativa);
   try {
-    const r = await api('GET', 'eu'); S.eu = r.usuario; S.precisaLogin = false; S.semServidor = false; lsSet(LS_EU, S.eu);
+    const r = await api('GET', 'eu'); S.eu = r.usuario; S.exigir2fa = !!r.exigir2fa; S.precisaLogin = false; S.semServidor = false; lsSet(LS_EU, S.eu);
+    if (r.chaveCache) { guardarChave(r.chaveCache); await prepararChave(r.chaveCache); }
   } catch (e) {
     if (e.status === 401) { S.precisaLogin = true; S.eu = null; S.semServidor = false; modoPeloHash(); carregarPublico(); render(); return; }
     const euCache = lsGet(LS_EU, null);
@@ -284,8 +337,8 @@ async function initStore() {
   if (S.eu.perfil === 'cidada') return initPortal();
   try { await carregarConfig(); } catch (e) { if (e.status === 401) return; }
   aplicarPerfil(); carregarCanais(); carregarPendencias();
-  const cache = lsGet(LS_KEY, null);
-  if (cache && cache._dono === S.eu.id && !S.online) { COLS.forEach(c => { S.data[c] = cache[c] || {}; S.loaded[c] = true; }); aplicarSaida(); }
+  const cache = await lerCache();
+  if (cache && cache._dono === S.eu.id && !S.online) { COLS.forEach(c => { S.data[c] = (cache.data || {})[c] || {}; S.loaded[c] = true; }); S.sync = cache._sync || 0; aplicarSaida(); }
   try {
     await carregarEstado(); S.mode = 'servidor'; S.online = true; abrirEventos(); await enviarSaida();
   } catch (e) {
@@ -306,7 +359,7 @@ async function verificarFhir() { try { S.fhir = await api('GET', 'fhir/status');
 function limparSessaoLocal() {
   COLS.forEach(c => { S.data[c] = {}; S.loaded[c] = false; });
   S.lediPrev = {}; S.aud = null; S.usuarios = null; S.integ = null; S.usrMsg = null; S.portal = null; S.publico = null; S.salas = null; S.grav = null; S.cofre = null; S.canais = null; S.agenda = null; S.pend = null; carregarPublico();
-  lsDel(LS_KEY); lsDel(LS_CFG);
+  apagarCache(); S.sync = 0; lsDel(LS_CFG);
   UI.sel = {}; UI.draft = freshDraft(); UI.modal = null; saveUI();
 }
 async function aposEntrar(usuario) {
@@ -316,10 +369,15 @@ async function aposEntrar(usuario) {
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
   await initStore();
 }
-async function entrar(login, senha) {
+async function entrar(login, senha, codigo) {
   S.loginErro = '';
-  try { const r = await api('POST', 'entrar', { login, senha }); await aposEntrar(r.usuario); }
-  catch (e) { S.loginErro = msgErro(e); render(); }
+  try { const r = await api('POST', 'entrar', { login, senha, codigo: codigo || undefined }); S.loginCodigo = null; await aposEntrar(r.usuario); }
+  catch (e) {
+    // Segundo fator: a senha conferiu; pede o código do aplicativo autenticador
+    if (e.corpo && e.corpo.precisaCodigo) { S.loginCodigo = { login, senha }; S.loginErro = codigo ? msgErro(e) : ''; }
+    else { S.loginCodigo = null; S.loginErro = msgErro(e); }
+    render();
+  }
 }
 async function sair() {
   if (minhas().length) { toast('Há alterações guardadas no aparelho ainda não enviadas. Conecte-se à rede antes de sair.'); return; }

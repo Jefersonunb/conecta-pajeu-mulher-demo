@@ -8,7 +8,7 @@ const aqui = path.dirname(fileURLToPath(import.meta.url));
 const app = path.join(aqui, '..', 'app');
 const saida = path.join(aqui, '..', 'docs');
 const shim = n => path.join(aqui, 'shims', n);
-const ALIAS = { 'node:sqlite': 'sqlite.js', 'node:http': 'http.js', 'node:net': 'net.js', 'node:fs': 'fs.js', 'node:crypto': 'crypto.js', 'node:url': 'url.js' };
+const ALIAS = { 'node:sqlite': 'sqlite.js', 'node:http': 'http.js', 'node:net': 'net.js', 'node:fs': 'fs.js', 'node:crypto': 'crypto.js', 'node:url': 'url.js', 'node:zlib': 'indisponivel.js', 'node:https': 'indisponivel.js', 'node:tls': 'indisponivel.js' };
 
 fs.rmSync(saida, { recursive: true, force: true });
 fs.cpSync(path.join(app, 'public'), saida, { recursive: true });
@@ -20,7 +20,7 @@ await esbuild.build({
   inject: [shim('globais.js')],
   plugins: [{
     name: 'demo', setup(b) {
-      b.onResolve({ filter: /^node:(sqlite|http|net|fs|crypto|url)$/ }, a => ({ path: shim(ALIAS[a.path]) }));
+      b.onResolve({ filter: /^node:(sqlite|http|net|fs|crypto|url|zlib|https|tls)$/ }, a => ({ path: shim(ALIAS[a.path]) }));
       b.onResolve({ filter: /^node:path$/ }, () => ({ path: path.join(aqui, 'node_modules', 'path-browserify', 'index.js') }));
       b.onResolve({ filter: /(^|\/)push\.js$/ }, a => a.importer.startsWith(app) ? { path: shim('push.js') } : undefined);
     }

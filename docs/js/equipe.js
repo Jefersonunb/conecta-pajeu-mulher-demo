@@ -5,15 +5,20 @@
 function viewLogin() {
   if (S.loginModo !== 'equipe') return viewPublico();
   return '<div class="login-wrap">' + faixaTopo('<button class="linkbtn" data-act="login-modo" data-v="paciente">Sou paciente: Portal da Mulher</button>') + '<div class="login"><div class="card">' + marca('<div><b>Conecta Pajeú Mulher</b><div class="small muted">Acesso da equipe de saúde</div></div>', '', 'display:flex;gap:10px;align-items:center')
-    + '<form class="stack" id="formlogin" autocomplete="on">'
+    + (S.loginCodigo ? '<form class="stack" id="formlogin2fa" autocomplete="off"><p style="margin:0"><b>Segundo fator</b></p><p class="small muted" style="margin:0">Abra o aplicativo autenticador do seu celular e digite o código de 6 números de <b>' + esc(S.loginCodigo.login) + '</b>.</p>'
+      + '<label class="f" for="lg-codigo">Código<input id="lg-codigo" name="codigo" class="in num" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required autofocus></label>'
+      + '<div class="erro" role="alert">' + esc(S.loginErro || '') + '</div><div class="row"><button class="btn primary" type="submit" style="min-height:48px">Confirmar</button><button class="btn ghost" type="button" data-act="login-cancelar-2fa">Voltar</button></div>'
+      + '<p class="small muted">Perdeu o celular? A administração pode remover o segundo fator da sua conta.</p></form>' : '')
+    + (S.loginCodigo ? '' : '<form class="stack" id="formlogin" autocomplete="on">'
     + '<label class="f" for="lg-login">Login<input id="lg-login" name="login" class="in" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>'
     + '<label class="f" for="lg-senha">Senha<input id="lg-senha" name="senha" type="password" class="in" autocomplete="current-password" required></label>'
     + '<div class="erro" role="alert">' + esc(S.loginErro || '') + '</div><button class="btn primary" type="submit" style="min-height:48px">Entrar</button>'
-    + '<p class="small muted">Cada profissional entra com o próprio login. O sistema registra quem acessou os dados de cada mulher (LGPD). Esqueceu a senha? Fale com a coordenação.</p></form>'
+    + '<p class="small muted">Cada profissional entra com o próprio login. O sistema registra quem acessou os dados de cada mulher (LGPD). Esqueceu a senha? Fale com a coordenação.</p></form>')
+    + (S.publico && S.publico.govbr ? '<div class="stack" style="margin-top:12px"><a class="btn outline" href="api/govbr/entrar?lado=equipe" style="min-height:48px">Entrar com gov.br</a><p class="small muted" style="margin:0">Use o CPF cadastrado no seu perfil.</p></div>' : '')
     + '</div></div></div>';
 }
 function viewSenha(obrigatoria) {
-  const min = S.eu && S.eu.perfil === 'cidada' ? 6 : 8;
+  const min = 8;
   return (obrigatoria ? '<div class="login">' : '') + '<form class="card" id="formsenha"><h1 style="font-size:22px;margin:0">' + (obrigatoria ? 'Crie sua senha' : 'Trocar senha') + '</h1>'
     + (obrigatoria ? '<p class="muted">Olá, ' + esc(S.eu.nome) + '. Sua senha é provisória: troque antes de continuar.</p>' : '')
     + '<label class="f" for="sn-atual">Senha atual<input id="sn-atual" name="atual" type="password" class="in" autocomplete="current-password" required></label>'
@@ -39,6 +44,7 @@ function render() {
   if (S.semServidor) { app.innerHTML = '<div class="login"><div class="card"><h1 style="font-size:22px;margin:0">Servidor não encontrado</h1><p>O aparelho não conseguiu falar com o servidor do Conecta Pajeú. Verifique a internet ou a rede. Tentando de novo a cada 10 segundos…</p><div><button class="btn outline" data-act="tentar">Tentar agora</button></div></div></div>'; return; }
   if (!S.eu) { app.innerHTML = '<div class="login"><div class="loading" role="status">Conectando…</div></div>'; return; }
   if (S.eu.trocarSenha) { app.innerHTML = viewSenha(true); return; }
+  if (S.eu.perfil !== 'cidada' && S.exigir2fa && !S.eu.segundoFator) { app.innerHTML = '<div class="login"><div class="card stack"><h1 style="font-size:22px;margin:0">Ative o segundo fator</h1><p class="muted" style="margin:0">A administração exige um código do celular, além da senha, para entrar no Conecta.</p>' + blocoSegundoFator() + '<button class="btn ghost" data-act="sair">Sair</button></div></div>'; return; }
   if (S.eu.perfil === 'cidada') { app.innerHTML = viewPortal() + (UI.modal ? viewModal() : ''); const cb = document.getElementById('chatbody'); if (cb) cb.scrollTop = cb.scrollHeight; return; }
   const b = badges();
   const role = ROLES[UI.role];
@@ -81,10 +87,10 @@ const primeiroNome = n => String(n || '').split(' ')[0];
 function viewEnfermeira() {
   if (!UNIDADES[UI.ubs]) return ehCoord() ? vazio('Nenhuma unidade cadastrada', 'Cadastre as unidades de saúde (CNES e INE) em Gestão &gt; Unidades.', '<button class="btn primary" data-act="ir" data-v="gestao-unidades">Cadastrar unidade</button>') : vazio('Unidade não encontrada', 'Sua unidade não está ativa no sistema. Fale com a coordenação.');
   const un = UNIDADES[UI.ubs];
-  const titulos = { inicio: saudacao() + ', ' + esc(primeiroNome(naUnidadeF() ? S.eu.nome : 'equipe')), agenda: 'Agenda da unidade', novo: 'Novo pedido de teleinterconsulta', mulheres: S.eu.perfil === 'acs' ? 'Pessoas da minha microárea' : 'Mulheres acompanhadas', mensagens: S.eu.perfil === 'acs' ? 'Pedidos diretos da minha área' : 'Pedidos das cidadãs e mensagens', alertas: 'Alertas de pressão' };
+  const titulos = { inicio: saudacao() + ', ' + esc(primeiroNome(naUnidadeF() ? S.eu.nome : 'equipe')), agenda: 'Agenda da unidade', novo: 'Novo pedido de teleinterconsulta', mulheres: S.eu.perfil === 'acs' ? 'Pessoas da minha microárea' : 'Mulheres acompanhadas', mensagens: S.eu.perfil === 'acs' ? 'Pedidos diretos da minha área' : 'Pedidos das cidadãs e mensagens', alertas: 'Alertas de pressão', dia: 'Lista do dia', indicadores: 'Indicadores do cuidado' };
   const head = '<div class="pagehead"><div class="stack" style="gap:4px"><span class="eyebrow">' + esc(un.ubs) + ' · ' + esc(un.municipio) + '</span><h1>' + titulos[UI.view] + '</h1></div>'
     + (naUnidadeF() ? '' : '<label class="f" style="flex-direction:row;align-items:center;gap:8px;max-width:100%;min-width:0" for="ubssel"><span class="small muted">Unidade</span><select id="ubssel" class="in" style="width:auto;max-width:100%;min-width:0;min-height:40px" data-act="ubs">' + Object.entries(UNIDADES).filter(([, x]) => S.eu.perfil !== 'secretario' || x.ibge === S.eu.municipio).map(([k, u]) => '<option value="' + k + '"' + (k === UI.ubs ? ' selected' : '') + '>' + esc(u.ubs + ', ' + u.municipio) + '</option>').join('') + '</select></label>') + '</div>';
-  return head + ({ inicio: enfInicio, agenda: viewAgenda, novo: enfNovo, mulheres: enfMulheres, mensagens: enfMensagens, alertas: enfAlertas }[UI.view] || enfInicio)();
+  return head + ({ inicio: enfInicio, agenda: viewAgenda, novo: enfNovo, mulheres: enfMulheres, mensagens: enfMensagens, alertas: enfAlertas, dia: viewListaDia, indicadores: viewIndicadores }[UI.view] || enfInicio)();
 }
 function enfInicio() {
   const pacIds = new Set(pacsDaUnidade().map(p => p.id));
@@ -153,8 +159,8 @@ function enfMulheres() {
   return '<div class="split"><div class="narrow">' + lista + '</div><div class="wide">' + fichaPaciente(sel) + '</div></div>';
 }
 function rascunhoPaciente(p) {
-  return p ? { id: p.id, nome: p.nome, nasc: p.nasc, cns: p.cns || '', cpf: p.cpf || '', tel: fmtTel(p.tel), local: p.local || '', gestante: !!p.gestante, dum: p.gestante ? dataInput(p.gestante.dum) : '', risco: p.gestante ? p.gestante.risco : 'medio', motivo: p.gestante ? p.gestante.motivo || '' : '', monitorarPA: !!p.monitorarPA, coloDeMae: !!p.coloDeMae, autoriza: Object.assign({ whatsapp: false, sms: false, ligacao: true }, p.autoriza || {}), lgpd: !!p.lgpd, microarea: p.microarea || '', erro: '' }
-    : { id: null, nome: '', nasc: '', cns: '', cpf: '', tel: '', local: '', gestante: false, dum: '', risco: 'medio', motivo: '', monitorarPA: false, coloDeMae: false, autoriza: { whatsapp: true, sms: true, ligacao: true }, lgpd: false, microarea: '', erro: '' };
+  return p ? { id: p.id, nome: p.nome, nasc: p.nasc, cns: p.cns || '', cpf: p.cpf || '', tel: fmtTel(p.tel), local: p.local || '', gestante: !!p.gestante, dum: p.gestante ? dataInput(p.gestante.dum) : '', risco: p.gestante ? p.gestante.risco : 'medio', motivo: p.gestante ? p.gestante.motivo || '' : '', monitorarPA: !!p.monitorarPA, coloDeMae: !!p.coloDeMae, autoriza: Object.assign({ whatsapp: false, sms: false, ligacao: true, educativas: false }, p.autoriza || {}), lgpd: !!p.lgpd, microarea: p.microarea || '', erro: '' }
+    : { id: null, nome: '', nasc: '', cns: '', cpf: '', tel: '', local: '', gestante: false, dum: '', risco: 'medio', motivo: '', monitorarPA: false, coloDeMae: false, autoriza: { whatsapp: true, sms: true, ligacao: true, educativas: false }, lgpd: false, microarea: '', erro: '' };
 }
 function formPaciente(d) {
   const cb = (k, l) => '<label class="check"><input type="checkbox" data-bind="pac.' + k + '"' + (k.split('.').reduce((o, x) => o && o[x], d) ? ' checked' : '') + '>' + l + '</label>';
@@ -170,7 +176,7 @@ function formPaciente(d) {
     + '<fieldset><legend>Acompanhamento</legend>' + cb('gestante', 'Gestante')
     + (d.gestante ? '<div class="grid g2" style="gap:10px"><label class="f" for="pc-dum">Data da última menstruação (DUM)<input id="pc-dum" type="date" class="in" data-bind="pac.dum" value="' + esc(d.dum) + '" max="' + dataInput(now()) + '"></label><label class="f" for="pc-risco">Risco gestacional<select id="pc-risco" class="in" data-bind="pac.risco">' + [['baixo', 'Habitual'], ['medio', 'Médio'], ['alto', 'Alto']].map(([k, l]) => '<option value="' + k + '"' + (d.risco === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div><label class="f" for="pc-mot">Motivo do risco<input id="pc-mot" class="in" data-bind="pac.motivo" value="' + esc(d.motivo) + '" placeholder="Ex.: hipertensão, diabetes, idade"></label>' + cb('coloDeMae', 'Inscrita no programa Colo de Mãe (SES-PE)') : '')
     + cb('monitorarPA', 'Acompanhar pressão arterial pelo Portal') + '</fieldset>'
-    + '<fieldset><legend>A mulher autorizou contato por</legend>' + cb('autoriza.ligacao', 'Ligação') + cb('autoriza.whatsapp', 'WhatsApp') + cb('autoriza.sms', 'SMS') + '</fieldset>'
+    + '<fieldset><legend>A mulher autorizou contato por</legend>' + cb('autoriza.ligacao', 'Ligação') + cb('autoriza.whatsapp', 'WhatsApp') + cb('autoriza.sms', 'SMS') + (d.gestante ? cb('autoriza.educativas', 'Mensagens semanais de orientação da gestação e do pós-parto') : '') + '</fieldset>'
     + cb('lgpd', 'A mulher foi informada sobre o uso dos seus dados pela equipe de saúde (LGPD)')
     + '<div class="erro" role="alert">' + esc(d.erro || '') + '</div>'
     + '<div class="row"><button class="btn primary" type="submit">Salvar cadastro</button><button class="btn ghost" type="button" data-act="cancelar-pac">Cancelar</button></div></form>';
@@ -197,6 +203,7 @@ function fichaPaciente(id) {
   if (!p.lgpd) h += '<p class="small"><span class="tag t-alta">Pendente</span> Registrar que a mulher foi informada sobre o uso dos dados (LGPD).</p>';
   h += '</section>';
   h += painelContato(p);
+  h += blocoAcompanhamento(p);
   h += examesPaciente(p);
   if (p.gestante || p.monitorarPA || meds.length) h += '<section class="card"><h2>Pressão arterial</h2>' + bpChart(meds) + '</section>';
   h += '<section class="card"><h2>Pedidos de teleinterconsulta</h2>' + (peds.length ? '<div class="list">' + peds.map(x => '<div class="item"><div class="grow"><div class="t">' + esc(LINHAS[x.linha].nome) + '</div><div class="small muted">' + fmtD(x.criadoEm) + (x.quando && x.status === 'agendado' ? ' · marcado ' + fmtDH(x.quando) + (x.confirmado ? ' · confirmado pela mulher' : '') : '') + '</div>' + anexosHtml(x.anexos) + '</div>' + (pendente('pedidos', x.id) ? statusTag('offline') : statusTag(x.status)) + (x.status === 'concluido' ? '<button class="btn ghost sm" data-act="ver-interop" data-id="' + x.id + '">Registro</button>' : '') + '</div>').join('') + '</div>' : '<p class="muted">Sem pedidos.</p>') + '</section>';
@@ -223,6 +230,7 @@ function cartaoSolicitacao(id, x) {
     + (x.sigiloso ? '<div class="banner warn small">Ligue só no horário indicado. Comece perguntando se ela pode falar agora. Não deixe recado nem mande mensagem de texto. Se houver violência sexual recente, oriente atendimento imediato (até 72 horas).</div>' : '')
     + '<div class="small"><b>Celular:</b> ' + (x.tel ? '<a href="' + esc(telLink(x.tel)) + '" data-act="sol-ligou" data-id="' + id + '">' + esc(fmtTel(x.tel)) + '</a>' : '—') + (x.horario ? ' · <b>Horário:</b> ' + esc(x.horario) : '') + '</div>'
     + (x.obs ? '<p style="background:var(--surface-2);border-radius:10px;padding:8px 10px;margin:0">' + esc(x.obs) + '</p>' : '')
+    + (x.sigiloso ? blocoNotificacao(id, x) : '')
     + (x.desfecho ? '<div class="small muted">Desfecho: ' + esc(x.desfecho) + (x.porNome ? ' · ' + esc(x.porNome) : '') + '</div>' : '')
     + (x.status !== 'resolvida' ? '<div class="row" style="gap:6px">' + (x.tel ? '<a class="btn outline sm" href="' + esc(telLink(x.tel)) + '" data-act="sol-ligou" data-id="' + id + '">' + ico('telefone', 16) + ' Ligar</a>' + (x.sigiloso ? '' : '<a class="btn outline sm" target="_blank" rel="noopener" href="' + esc(waLink(x.tel, 'Olá, ' + primeiroNome(x.nome) + '. Aqui é ' + S.eu.nome + ', da equipe de saúde da ' + ((UNIDADES[x.un] || {}).ubs || 'unidade') + '. Recebemos seu pedido pelo Portal da Mulher.')) + '" data-act="sol-ligou" data-id="' + id + '">' + ico('whatsapp', 16) + ' WhatsApp</a>') : '')
       + (pac ? '<button class="btn ghost sm" data-act="abrir-ficha" data-id="' + x.pac + '">Abrir ficha</button>' : '<button class="btn ghost sm" data-act="sol-cadastrar" data-id="' + id + '">Cadastrar</button>') + '</div>'
@@ -246,12 +254,14 @@ function examesPaciente(p) {
       + '<label class="f">Data da coleta ou do exame<input class="in" type="date" data-bind="ex.data" value="' + esc(d.data) + '" max="' + dataInput(now()) + '"></label>'
       + '<label class="f">Conclusão<select class="in" data-bind="ex.conclusao" data-act="rerender">' + [['aguardando', 'Aguardando resultado'], ['normal', 'Normal'], ['alterado', 'Alterado'], ['inconclusivo', 'Inconclusivo / repetir']].map(([k, l]) => opt(k, l, d.conclusao)).join('') + '</select></label>'
       + '<div class="f"><span>Laudo (foto ou PDF)</span>' + (d.anexo ? '<span class="chip l-gin">' + esc(d.anexo.nome) + ' <button type="button" class="linkbtn" data-act="ex-tirar-anexo">×</button></span>' : '<input class="in" type="file" accept="image/*,application/pdf" data-act="ex-anexo" style="padding:9px">') + '</div></div>'
+      + (d.tipo === 'dnahpv' ? '<label class="f">Resultado do DNA-HPV<select class="in" data-bind="ex.hpv" data-act="rerender"><option value="">Aguardando / não informado</option>' + Object.entries(RC.RESULTADOS_HPV).map(([k, l]) => opt(k, l, d.hpv)).join('') + '</select><span class="hint">Define a conclusão e a conduta (Diretrizes INCA/MS 2025).</span></label>' : '')
       + '<label class="f">Resultado (para a ficha e para a mulher)<textarea class="in" rows="2" data-bind="ex.resultado" placeholder="Ex.: DNA-HPV oncogênico não detectado">' + esc(d.resultado) + '</textarea></label>'
       + '<label class="f">Orientação para a mulher<textarea class="in" rows="2" data-bind="ex.orientacao" placeholder="Ex.: repetir o exame em 5 anos">' + esc(d.orientacao) + '</textarea></label>'
       + (d.conclusao !== 'aguardando' ? '<label class="check"><input type="checkbox" data-bind="ex.liberado"' + (d.liberado ? ' checked' : '') + '>Liberar o resultado no Portal da Mulher (ela recebe um aviso)</label>' : '')
       + (d.conclusao === 'alterado' ? '<div class="banner warn small">Resultado alterado: prefira conversar com a mulher antes de liberar no Portal, e registre o encaminhamento.</div>' : '')
       + '<div class="erro" role="alert">' + esc(d.erro || '') + '</div><div class="row"><button class="btn primary sm" type="submit">Salvar exame</button><button class="btn ghost sm" type="button" data-act="cancelar-exame">Cancelar</button></div></form>';
   }
+  const cd = RC.condutaHpv(exs, now()); if (cd) h += '<div class="banner ' + (cd.pendente ? 'warn' : 'info') + ' small"><span><b>Conduta do rastreamento:</b> ' + esc(cd.texto) + (cd.proximo ? ' Próximo: ' + fmtMesAno(cd.proximo) + '.' : '') + '</span></div>';
   h += exs.length ? '<div class="list">' + exs.map(e => '<div class="item" style="align-items:flex-start"><div class="grow"><div class="t">' + esc(T[e.tipo] || e.tipo) + ' · ' + dataBR(e.data) + '</div><div class="small muted">' + esc(e.resultado || '') + (e.orientacao ? ' · Orientação: ' + esc(e.orientacao) : '') + '</div>' + (e.anexo ? anexosHtml([e.anexo]) : '') + '</div>'
     + '<span class="tag ' + ({ normal: 't-pec', alterado: 't-urg', inconclusivo: 't-alta', aguardando: 't-agendado' }[e.conclusao]) + '">' + ({ normal: 'Normal', alterado: 'Alterado', inconclusivo: 'Inconclusivo', aguardando: 'Aguardando' }[e.conclusao]) + '</span>'
     + (e.liberado ? '<span class="tag t-pec" title="' + esc('Liberado por ' + (e.liberadoPor || '') + ' em ' + (e.liberadoEm ? fmtDH(e.liberadoEm) : '')) + '">No Portal</span>' : '') + (pode ? '<button class="btn ghost sm" data-act="editar-exame" data-id="' + e.id + '">Editar</button>' : '') + '</div>').join('') + '</div>' : (d ? '' : '<p class="muted small" style="margin:0">Nenhum exame registrado.</p>');
@@ -349,7 +359,7 @@ function enfAlertas() {
   let h = ab.length ? '' : '<div class="empty">Nenhum alerta aberto nesta unidade. Os alertas aparecem quando uma mulher envia pelo Portal uma pressão acima do limite.</div>';
   h += '<div class="grid g2">' + ab.map(a => { const p = pacById(a.pac);
     const ds = UI.draft.desf[a.id] || {};
-    return '<article class="alert ' + a.nivel + '"><div class="hd"><span>' + (a.nivel === 'urgente' ? 'Urgente · agir agora' : 'Atenção · contato hoje') + '</span><span>' + ago(a.at) + '</span></div><div class="bd">'
+    return '<article class="alert ' + a.nivel + '"><div class="hd"><span>' + (a.nivel === 'urgente' ? 'Urgente · agir agora' : 'Atenção · contato hoje') + '</span><span>' + ago(a.at) + '</span></div><div class="bd">' + prazoAlertaHtml(a)
       + '<div class="row between"><div><div class="t" style="font-size:17px;font-weight:700">' + esc(p.nome) + '</div><div class="small muted">' + (p.gestante ? igSem(p.gestante.dum) + ' semanas · ' : '') + esc(fmtTel(p.tel) || 'sem celular') + '</div></div><span class="bp ' + (a.nivel === 'urgente' ? 'urgent-ink' : 'warn-ink') + '">' + a.s + '/' + a.d + '</span></div>'
       + '<p class="small">' + (a.sintoma ? 'Relatou: ' + esc(a.sintoma.toLowerCase()) + '. ' : 'Sem sintomas relatados. ') + (a.nivel === 'urgente' ? 'O Portal orientou procurar a maternidade ou ligar 192.' : 'O Portal avisou que a equipe vai entrar em contato hoje.') + '</p>'
       + botoesContato(p, a.id)

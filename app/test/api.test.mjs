@@ -22,6 +22,7 @@ const BASE = `http://127.0.0.1:${PORTA}`;
 const SENHA_ADMIN = 'admin-inicial-123';
 let proc, pec, fhirFalso, recebido = null, dir;
 const IDS = {};
+const rndsRecebidos = [];
 
 const esperar = async url => { for (let i = 0; i < 80; i++) { try { const r = await fetch(url); if (r.ok) return; } catch {} await new Promise(r => setTimeout(r, 100)); } throw new Error('Não subiu: ' + url); };
 
@@ -43,6 +44,9 @@ const ok = (r, st = 200) => { assert.equal(r.status, st, JSON.stringify(r.corpo)
 before(async () => {
   fhirFalso = http.createServer((req, res) => {
     let b = ''; req.on('data', c => b += c); req.on('end', () => {
+      // RNDS falsa: autenticação e recepção de documentos
+      if (req.url === '/rnds/token') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ access_token: 'tk-rnds', expires_in: 1800 })); }
+      if (req.url === '/rnds/ehr/fhir/r4/Bundle') { rndsRecebidos.push({ h: req.headers, b: JSON.parse(b) }); res.writeHead(201, { Location: 'Bundle/rnds-' + rndsRecebidos.length }); return res.end(); }
       if (req.url.startsWith('/fhir/metadata')) { res.writeHead(200, { 'Content-Type': 'application/fhir+json' }); return res.end(JSON.stringify({ resourceType: 'CapabilityStatement', fhirVersion: '4.0.1' })); }
       recebido = JSON.parse(b);
       res.writeHead(200, { 'Content-Type': 'application/fhir+json' });
@@ -52,7 +56,7 @@ before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpm-'));
   const op = ['--disable-warning=ExperimentalWarning'];
   pec = spawn(process.execPath, [...op, 'test/pec-teste.js'], { cwd: raiz, env: { ...process.env, PORT: String(PORTA_PEC), DATA_DIR: path.join(dir, 'pec') }, stdio: 'pipe' });
-  proc = spawn(process.execPath, [...op, 'server.js'], { cwd: raiz, stdio: 'pipe', env: { ...process.env, PORT: String(PORTA), DATA_DIR: dir, ADMIN_SENHA: SENHA_ADMIN, FHIR_URL: `http://127.0.0.1:${PORTA_FHIR}/fhir`, LEMBRETES_INTERVALO_MS: '400', BACKUP_ATRASO_MS: '300', SINCRONIZAR_UNIDADES: '0', NODE_TLS_REJECT_UNAUTHORIZED: '0' } });
+  proc = spawn(process.execPath, [...op, 'server.js'], { cwd: raiz, stdio: 'pipe', env: { ...process.env, PORT: String(PORTA), DATA_DIR: dir, ADMIN_SENHA: SENHA_ADMIN, FHIR_URL: `http://127.0.0.1:${PORTA_FHIR}/fhir`, LEMBRETES_INTERVALO_MS: '400', BACKUP_ATRASO_MS: '300', SINCRONIZAR_UNIDADES: '0', NODE_TLS_REJECT_UNAUTHORIZED: '0', RNDS_TESTE_SEM_CERTIFICADO: '1', RNDS_SOLICITANTE: '1234-teste', RNDS_AUTH_URL: `http://127.0.0.1:${PORTA_FHIR}/rnds/token`, RNDS_EHR_URL: `http://127.0.0.1:${PORTA_FHIR}/rnds/ehr` } });
   await esperar(BASE + '/api/saude'); await esperar(`http://127.0.0.1:${PORTA_PEC}/`);
   SENHAS.admin = SENHA_ADMIN;
 });
@@ -71,7 +75,7 @@ async function criarProfissional(admin, dados) {
 
 test('sem login não há dados; escrita exige o cabeçalho X-Cliente', async () => {
   const c = new Cliente();
-  const s = ok(await c.req('GET', '/api/saude')); assert.equal(s.versao, '1.7.2'); assert.equal(s.demo, undefined); assert.equal(s.versaoDemo, true);
+  const s = ok(await c.req('GET', '/api/saude')); assert.equal(s.versao, '1.8.0'); assert.equal(s.demo, undefined); assert.equal(s.versaoDemo, true);
   assert.equal((await c.req('GET', '/api/estado')).status, 401);
   assert.equal((await c.req('POST', '/api/entrar', { login: 'admin', senha: SENHA_ADMIN }, { semCabecalho: true })).status, 400);
   assert.equal((await c.req('POST', '/api/entrar', { login: 'admin', senha: 'errada' })).status, 401);
@@ -143,6 +147,18 @@ test('pedido: UBS cria, regulação agenda, especialista assina', async () => {
   const fim = ok(await renata.req('PUT', '/api/doc/pedidos/r1', { ...ag.doc, status: 'concluido', registro: { s: 'Cefaleia leve', o: 'PA 150/96', cid: 'O13', p: 'Encaminhar à maternidade de referência se PA ≥ 160/110.', ids: { ficha: IDS.ficha } }, interop: { fhir } }));
   assert.equal(fim.doc.assinadoPor, 'Renata Almeida'); assert.ok(fim.doc.concluidoEm);
   assert.equal((await renata.req('PUT', '/api/doc/pedidos/r1', { ...fim.doc, registro: { ...fim.doc.registro, p: 'mudou' } })).status, 409, 'assinado não muda');
+  // Atendimento assinado entra na fila da RNDS (RATI) e é enviado com o token e o CNS do profissional
+  for (let i = 0; i < 60 && !rndsRecebidos.length; i++) await new Promise(r => setTimeout(r, 100));
+  assert.equal(rndsRecebidos.length, 1, 'enviado à RNDS');
+  assert.equal(rndsRecebidos[0].h['x-authorization-server'], 'Bearer tk-rnds');
+  assert.equal(rndsRecebidos[0].b.identifier.system, 'http://www.saude.gov.br/fhir/r4/NamingSystem/BRRNDS-1234-teste');
+  const comp = rndsRecebidos[0].b.entry.find(e => e.resource.resourceType === 'Composition');
+  assert.equal(comp.resource.type.coding[0].code, 'RATI');
+  const adm = await como('admin');
+  for (let i = 0; i < 30; i++) { const st = ok(await adm.req('GET', '/api/rnds')); if (st.fila[0] && st.fila[0].status === 'enviado') break; await new Promise(r => setTimeout(r, 100)); }
+  const st = ok(await adm.req('GET', '/api/rnds'));
+  assert.equal(st.configurado, true); assert.equal(st.fila[0].tipo, 'RATI'); assert.equal(st.fila[0].status, 'enviado'); assert.equal(st.fila[0].resposta, 'Bundle/rnds-1');
+  assert.equal((await renata.req('GET', '/api/rnds')).status, 403, 'só a administração vê a RNDS');
 });
 
 test('LEDI: ficha Thrift, arquivo .esus e envio ao PEC do município', async () => {

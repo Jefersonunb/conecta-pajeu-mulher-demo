@@ -1,4 +1,4 @@
-# Conecta Pajeú Mulher — versão demo (v1.7.2)
+# Conecta Pajeú Mulher — versão demo (v1.8.0)
 
 > [!WARNING]
 > **VERSÃO DE DEMONSTRAÇÃO, SÓ PARA TESTE.**
@@ -46,6 +46,36 @@ No Windows, dê dois cliques em `iniciar.cmd`. Depois abra http://localhost:8080
 Sem Docker (Node 22 ou mais recente, sem dependências), rode `cd app && CONTAS_TESTE=1 node server.js`. Os testes rodam com `cd app && npm test`.
 
 O logo, no alto de todas as telas, volta à página inicial: o início do Portal para a cidadã e a primeira tela do perfil para a equipe.
+
+## Novidades da v1.8: correções do diagnóstico, cuidado da mulher e integrações (protótipo)
+
+Implementa as recomendações do diagnóstico de 24/11/2026 (hospedagem e gestão pelas Secretarias de Saúde de Tabira e Solidão).
+
+**Segurança e LGPD**
+- Bloqueio de login por endereço e por conta que não pode ser burlado trocando o cabeçalho `X-Forwarded-For` (só proxies em `PROXIES_CONFIAVEIS` informam o IP real).
+- **Segundo fator** (código do celular, TOTP), opcional ou exigido de toda a equipe; **login gov.br** (OpenID Connect com PKCE) para equipe e cidadãs, quando o município tiver a adesão.
+- Senha mínima de 8 caracteres; conta desativada ou com senha trocada perde na hora as sessões e o canal ao vivo.
+- Segredos das integrações cifrados no banco (`CHAVE_SEGREDOS`); cópias de segurança cifradas (`CHAVE_BACKUP`) e copiadas para fora do servidor (`BACKUP_EXTERNO`); `tools/restaurar-backup.mjs` para restaurar.
+- Cabeçalhos CSP e HSTS, compressão das respostas, sincronização incremental e cache do aparelho cifrado.
+- Portal: **aviso de privacidade**, **baixar meus dados** e pedido de correção, informação ou exclusão. Prazos de guarda configuráveis.
+
+**Cuidado da mulher**
+- Ficha com **acompanhamento da gestação e do puerpério**: idade gestacional, próxima consulta pelo calendário do MS, registro de consultas (PA, peso, altura), vacinas, testes, visitas do ACS, saúde bucal, **parto ou desfecho**, **EPDS** (triagem de depressão pós-parto) e planejamento reprodutivo, com o papel de cada perfil.
+- **Indicadores C3 e C7** (espelho do cofinanciamento federal da APS), mulher por mulher e por equipe.
+- **DNA-HPV** com o resultado e a conduta das Diretrizes do INCA/MS (2025).
+- **Lista do dia do ACS** com visitas prioritárias, registrável sem internet.
+- Alertas de pressão com **prazo do protocolo** e aviso à supervisão quando vence; feriados na agenda.
+- Portal: **cartão da gestante**, **dúvidas com sinais de alerta** (opcional) e **mensagens semanais** da gestação para quem autorizou.
+- Pedido sigiloso com **rascunho da notificação de violência** (ficha do Sinan).
+
+**Integrações**
+- **RNDS**: envio do RATI (teleinterconsulta assinada) e do RAC-TC (teleconsulta realizada), com certificado digital, fila e nova tentativa (precisa de credenciamento e homologação — ver `documentos/roteiro-rnds.md`).
+- **Colo de Mãe (SES-PE)**: importação da lista de busca ativa (CSV) e devolutiva da unidade.
+- Agenda presencial no PEC (o Conecta fica com as teleconsultas) quando o município preferir.
+
+Os modelos de ofício à SES-PE, RIPD, plano de incidentes e guia de hospedagem estão em [`documentos/`](documentos/).
+
+> Antes de qualquer uso real: `CONTAS_TESTE=0`, `MODO_DEMO=0`, chaves `CHAVE_SEGREDOS` e `CHAVE_BACKUP` definidas e guardadas fora do servidor.
 
 ## Novidades da v1.7: agenda, pedidos com prazo e perfis da UBS (protótipo)
 

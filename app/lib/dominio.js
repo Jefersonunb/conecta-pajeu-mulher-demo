@@ -95,6 +95,8 @@ export const ASSUNTOS = {
   mental: 'Tristeza, ansiedade ou sofrimento',
   violencia: 'Violência: quero ajuda com sigilo',
   cadastro: 'Quero acesso ao Portal da Mulher',
+  lgpd: 'Meus dados (LGPD): acesso, correção ou exclusão',
+  duvida: 'Dúvida de saúde',
   outro: 'Outro assunto'
 };
 export const SERVICOS_ACAO = { mamografia: 'Mamografia', preventivo: 'Preventivo / DNA-HPV', colposcopia: 'Colposcopia', ultrassom: 'Ultrassom', consulta: 'Consulta de enfermagem', educacao: 'Roda de conversa' };

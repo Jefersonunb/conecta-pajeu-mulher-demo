@@ -10,7 +10,7 @@ name: conecta-pajeu-mulher
 services:
   app:
     build: .
-    image: conecta-pajeu-mulher:1.7.2
+    image: conecta-pajeu-mulher:1.8.0
     ports:
       - "${PORTA:-8080}:8080"
     environment:
@@ -41,6 +41,31 @@ services:
       CONTAS_TESTE_SENHA_CIDADA: ${CONTAS_TESTE_SENHA_CIDADA:-demo-cidada}
       # 1 (padrão) mostra a faixa "Versão de demonstração" em todas as telas
       MODO_DEMO: ${MODO_DEMO:-1}
+      # --- Segurança (v1.8) ---
+      # Chave que cifra no banco as senhas e tokens das integrações (AES-256-GCM). Gere com 40+ caracteres
+      # aleatórios e guarde fora do servidor: sem ela, os segredos gravados não podem ser lidos.
+      CHAVE_SEGREDOS: ${CHAVE_SEGREDOS:-}
+      # Chave das cópias de segurança cifradas (.cpm). Restaure com: node tools/restaurar-backup.mjs
+      CHAVE_BACKUP: ${CHAVE_BACKUP:-}
+      # Pasta (montada no contêiner) que recebe uma cópia diária fora do volume de dados. Ex.: /copia-externa
+      BACKUP_EXTERNO: ${BACKUP_EXTERNO:-}
+      # Endereços dos proxies/túneis confiáveis: só deles o servidor aceita o IP real do visitante (X-Forwarded-For)
+      PROXIES_CONFIAVEIS: ${PROXIES_CONFIAVEIS:-127.0.0.1,::1,172.16.0.0/12}
+      # Guarda dos dados (dias): pedidos sem cadastro depois de resolvidos e registros de acesso (auditoria)
+      RETENCAO_PEDIDOS_DIAS: ${RETENCAO_PEDIDOS_DIAS:-730}
+      RETENCAO_AUDITORIA_DIAS: ${RETENCAO_AUDITORIA_DIAS:-1825}
+      # --- Login gov.br (adesão do município ao Login Único) ---
+      GOVBR_CLIENT_ID: ${GOVBR_CLIENT_ID:-}
+      GOVBR_CLIENT_SECRET: ${GOVBR_CLIENT_SECRET:-}
+      GOVBR_AMBIENTE: ${GOVBR_AMBIENTE:-homologacao}
+      # --- RNDS (credenciamento no DATASUS). O certificado e o identificador também podem ser
+      # informados em Gestão > Integrações. Comece sempre pela homologação. ---
+      RNDS_AMBIENTE: ${RNDS_AMBIENTE:-}
+      RNDS_SOLICITANTE: ${RNDS_SOLICITANTE:-}
+      RNDS_AUTH_URL: ${RNDS_AUTH_URL:-}
+      RNDS_EHR_URL: ${RNDS_EHR_URL:-}
+      RNDS_PERFIL_RATI: ${RNDS_PERFIL_RATI:-}
+      RNDS_PERFIL_RAC_TC: ${RNDS_PERFIL_RAC_TC:-}
       # O PEC de cada município, o CNPJ do consórcio e o endereço público são configurados
       # pela coordenação no próprio sistema (Gestão > Integrações).
     volumes:

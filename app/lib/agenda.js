@@ -19,7 +19,11 @@ export const MODALIDADES = { presencial: 'Na unidade', teleconsulta: 'Teleconsul
 const ANTECEDENCIA_MINIMA = 24 * 3600e3;
 
 export function criarAgenda(d) {
-  const { db, auth, json, lerCorpo, erro, auditar, doc, docs, unidade, unidadeNoEscopo, solicitacaoNoEscopo, avisarCidada, notificar, enfermeirasDaUnidade, difundir, ID_RE, tele } = d;
+  const { db, auth, json, lerCorpo, erro, auditar, doc, docs, unidade, unidadeNoEscopo, solicitacaoNoEscopo, avisarCidada, notificar, enfermeirasDaUnidade, difundir, ID_RE, tele, feriados, param, aoRealizar } = d;
+  // Modo da agenda: 'conecta' (padrão) ou 'pec'. No modo 'pec', as consultas presenciais da UBS são marcadas pelo
+  // agendamento online do PEC e-SUS APS e do Meu SUS Digital (NT Conjunta 48/2026); pelo Portal do Conecta a cidadã
+  // pede só teleconsultas, e a unidade móvel e os pedidos ao ACS seguem no Conecta.
+  const modoPec = () => param && param('agenda_modo') === 'pec';
   const PRAZO = () => Number(process.env.PRAZO_RESPOSTA_HORAS || 48) * 3600e3;
   db.exec(`
     CREATE TABLE IF NOT EXISTS vagas (id TEXT PRIMARY KEY, un TEXT NOT NULL, prof TEXT, tipo TEXT NOT NULL, modalidade TEXT NOT NULL, inicio INTEGER NOT NULL, duracao INTEGER NOT NULL, status TEXT NOT NULL, agendamento TEXT, criado_por TEXT, criado INTEGER NOT NULL);
@@ -104,23 +108,34 @@ export function criarAgenda(d) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(c.data || '') || !/^\d{2}:\d{2}$/.test(c.inicio || '') || !/^\d{2}:\d{2}$/.test(c.fim || c.inicio)) throw erro(400, 'Informe a data e o horário.');
     const passo = Math.max(base.duracao, Math.round(Number(c.intervalo) || base.duracao));
     const dias = Math.max(1, Math.min(30, Math.round(Number(c.dias) || 1)));
-    const criadas = []; let dia = new Date(c.data + 'T12:00:00-03:00');
+    const ibge = (unidade(base.un) || {}).ibge;
+    // 1) Calcula todos os horários e valida antes de gravar (nada é gravado se houver erro)
+    const novos = [], pulados = []; let dia = new Date(c.data + 'T12:00:00-03:00');
     for (let n = 0; n < dias; ) {
       const iso = dia.toISOString().slice(0, 10); const sem = new Date(iso + 'T12:00:00-03:00').getUTCDay();
-      if (dias === 1 || (sem !== 0 && sem !== 6)) {
+      const fer = feriados ? feriados.feriado(ibge, iso) : null;
+      if (fer && dias === 1) throw erro(400, `${iso.split('-').reverse().join('/')} é feriado (${fer}). Escolha outro dia.`);
+      if (fer) pulados.push({ data: iso, nome: fer });
+      if (!fer && (dias === 1 || (sem !== 0 && sem !== 6))) {
         const ini = horaRecife(iso, c.inicio), fim = c.fim ? horaRecife(iso, c.fim) : ini + base.duracao * 60e3;
         for (let t = ini; t + base.duracao * 60e3 <= Math.max(fim, ini + base.duracao * 60e3); t += passo * 60e3) {
           if (t < Date.now()) continue;
           if (st.choque.get(base.un, base.prof || '', t + base.duracao * 60e3, t).n) continue;
-          const id = 'v' + crypto.randomBytes(7).toString('hex');
-          st.vagaIns.run(id, base.un, base.prof, base.tipo, base.modalidade, t, base.duracao, 'livre', u.id, Date.now());
-          criadas.push(id);
-          if (criadas.length > 400) throw erro(400, 'Muitos horários de uma vez (máximo 400).');
+          novos.push(t);
+          if (novos.length > 400) throw erro(400, 'Muitos horários de uma vez (máximo 400). Diminua o período ou aumente a duração.');
         }
         n++;
-      }
+      } else if (fer) n++;
       dia = new Date(dia.getTime() + 864e5);
     }
+    // 2) Grava tudo numa transação
+    const criadas = [];
+    db.exec('BEGIN');
+    try {
+      for (const t of novos) { const id = 'v' + crypto.randomBytes(7).toString('hex'); st.vagaIns.run(id, base.un, base.prof, base.tipo, base.modalidade, t, base.duracao, 'livre', u.id, Date.now()); criadas.push(id); }
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
+    criadas.pulados = pulados;
     return criadas;
   }
   function reservarVaga(vagaId, agId) {
@@ -166,7 +181,7 @@ export function criarAgenda(d) {
       const ids = criarVagas(u, c);
       auditar(u, `Publicou ${ids.length} horário(s) na agenda da unidade`, { ip });
       difundir({ tipo: 'agenda' });
-      json(res, 201, { criadas: ids.length }); return true;
+      json(res, 201, { criadas: ids.length, feriadosPulados: ids.pulados || [] }); return true;
     }
     let m = p.match(/^\/api\/agenda\/vagas\/(v[a-f0-9]{14})$/);
     if (m && req.method === 'DELETE') {
@@ -249,6 +264,7 @@ export function criarAgenda(d) {
         if (a.status !== 'confirmado' || a.inicio > Date.now()) { json(res, 409, { erro: 'Registre o desfecho depois do horário do atendimento.' }); return true; }
         if (!['realizado', 'faltou'].includes(c.status)) { json(res, 400, { erro: 'Desfecho inválido.' }); return true; }
         a.status = c.status; hist(a, u, c.status === 'realizado' ? 'atendimento realizado' : 'a cidadã não compareceu'); salvar(a);
+        if (c.status === 'realizado' && aoRealizar) setImmediate(() => aoRealizar(a)); // teleconsulta realizada: envio à RNDS (RAC-TC)
         if (c.status === 'faltou') aviso(u, a, `${pacNome(a)}, sentimos sua falta no atendimento de ${fmt(a.inicio)}. Se ainda precisar, peça um novo horário no Portal.`);
       }
       auditar(u, 'Agenda: ' + acao + ' (' + a.id + ')', { paciente: a.pac, ip });
@@ -262,7 +278,7 @@ export function criarAgenda(d) {
     if (!p.startsWith('/api/portal/agenda') && !p.startsWith('/api/portal/vagas')) return false;
     const pac = doc('pacientes', u.paciente);
     if (p === '/api/portal/vagas' && req.method === 'GET') {
-      json(res, 200, { vagas: st.vagasLivres.all(pac.un, Date.now() + 2 * 3600e3, Date.now() + 45 * 864e5).map(vagaPublica).map(v => ({ ...v, prof: undefined })), tipos: TIPOS_AGENDA }); return true;
+      json(res, 200, { vagas: st.vagasLivres.all(pac.un, Date.now() + 2 * 3600e3, Date.now() + 45 * 864e5).filter(v => !modoPec() || v.modalidade === 'teleconsulta').map(vagaPublica).map(v => ({ ...v, prof: undefined })), tipos: TIPOS_AGENDA, modo: modoPec() ? 'pec' : 'conecta' }); return true;
     }
     if (p === '/api/portal/agenda' && req.method === 'POST') {
       const c = await lerCorpo(req) || {};
@@ -271,6 +287,7 @@ export function criarAgenda(d) {
       const id = 'ag' + crypto.randomBytes(7).toString('hex');
       const v = st.vagaGet.get(String(c.vaga || ''));
       if (!v || v.un !== pac.un) { json(res, 404, { erro: 'Horário não encontrado.' }); return true; }
+      if (modoPec() && v.modalidade !== 'teleconsulta') { json(res, 409, { erro: 'Consultas na unidade são marcadas pelo aplicativo Meu SUS Digital ou na recepção da unidade.' }); return true; }
       reservarVaga(v.id, id);
       const a = { id, pac: u.paciente, un: v.un, prof: v.prof, tipo: v.tipo, modalidade: v.modalidade, inicio: v.inicio, duracao: v.duracao, vaga: v.id, status: 'solicitado', origem: 'portal', historico: [], pedido: null, prazo: Date.now() + PRAZO() };
       hist(a, u, 'pedido pela cidadã no Portal', String(c.obs || '').slice(0, 300));
@@ -309,5 +326,5 @@ export function criarAgenda(d) {
     return false;
   }
   const agendaDaCidada = pac => st.agPac.all(pac).map(r => agPublico(agObj(r), true));
-  return { rotas, rotasPortal, pendencias, vencidasDe, agendaDaCidada, criarVagas, TIPOS_AGENDA };
+  return { rotas, rotasPortal, pendencias, vencidasDe, agendaDaCidada, criarVagas, TIPOS_AGENDA, agendamento: id => st.agGet.get(id) };
 }

@@ -71,7 +71,7 @@ async function salvarPaciente() {
   if (d.erro) { render(); return; }
   const id = d.id || 'p' + sid();
   const atual = d.id ? get('pacientes', d.id) || {} : {};
-  const doc = Object.assign({}, atual, { nome: d.nome.trim(), nasc: d.nasc, cns, cpf, tel: telDig(d.tel), local: d.local.trim(), un: d.id ? atual.un : UI.ubs, gestante: d.gestante ? { dum: new Date(d.dum + 'T12:00:00').getTime(), risco: d.risco, motivo: d.motivo.trim() } : null, monitorarPA: d.monitorarPA, coloDeMae: d.gestante && d.coloDeMae, autoriza: d.autoriza, lgpd: d.lgpd, microarea: d.microarea || null });
+  const doc = Object.assign({}, atual, { nome: d.nome.trim(), nasc: d.nasc, cns, cpf, tel: telDig(d.tel), local: d.local.trim(), un: d.id ? atual.un : UI.ubs, gestante: d.gestante ? Object.assign({}, atual.gestante && atual.gestante.desfecho ? { desfecho: atual.gestante.desfecho } : {}, { dum: new Date(d.dum + 'T12:00:00').getTime(), risco: d.risco, motivo: d.motivo.trim() }) : null, monitorarPA: d.monitorarPA, coloDeMae: d.gestante && d.coloDeMae, autoriza: d.autoriza, lgpd: d.lgpd, microarea: d.microarea || null });
   try { await put('pacientes', id, doc, { exigirServidor: true }); }
   catch (e) { d.erro = msgErro(e); render(); return; }
   if (d.solicitacao) { const x = get('solicitacoes', d.solicitacao); if (x) put('solicitacoes', d.solicitacao, Object.assign(x, { pac: id, status: x.status === 'nova' ? 'em_contato' : x.status }), { exigirServidor: true }).catch(() => {}); }
@@ -114,7 +114,8 @@ async function salvarExame() {
   if (!d.data) { d.erro = 'Informe a data do exame.'; render(); return; }
   if (S.enviandoAnexo) { d.erro = 'Espere o envio do laudo terminar.'; render(); return; }
   const id = d.id || 'e' + sid();
-  try { await put('exames', id, { pac: d.pac, tipo: d.tipo, data: d.data, conclusao: d.conclusao, resultado: d.resultado, orientacao: d.orientacao, liberado: d.conclusao !== 'aguardando' && !!d.liberado, anexo: d.anexo }, { exigirServidor: true }); }
+  if (d.tipo === 'dnahpv' && d.hpv) { d.conclusao = d.hpv === 'negativo' ? 'normal' : d.hpv === 'invalido' ? 'inconclusivo' : 'alterado'; } else d.hpv = null;
+  try { await put('exames', id, { pac: d.pac, tipo: d.tipo, data: d.data, conclusao: d.conclusao, hpv: d.hpv || null, resultado: d.resultado, orientacao: d.orientacao, liberado: d.conclusao !== 'aguardando' && !!d.liberado, anexo: d.anexo }, { exigirServidor: true }); }
   catch (e) { d.erro = msgErro(e); render(); return; }
   toast(d.liberado && d.conclusao !== 'aguardando' ? 'Exame salvo e liberado no Portal da Mulher.' : 'Exame salvo.');
   UI.draft.ex = null; render();
@@ -159,7 +160,7 @@ async function inscreverPublico(f) {
 /* ---------- Gestão ---------- */
 async function criarUsuario() {
   const d = UI.draft.usr; S.usrErro = '';
-  const corpo = { nome: d.nome.trim(), login: d.login.trim().toLowerCase(), perfil: d.perfil, senha: d.senha, cns: d.cns, cbo: d.cbo, area: d.area, vinculo: d.vinculo, linhas: d.linhas, telefone: d.telefone, unidade: ['supervisor', 'medico', 'enfermeira', 'dentista', 'emulti', 'tecenf', 'saudebucal', 'recepcao', 'acs', 'ace'].includes(d.perfil) ? d.unidade : null, microarea: d.microarea, municipio: d.municipio };
+  const corpo = { nome: d.nome.trim(), login: d.login.trim().toLowerCase(), perfil: d.perfil, senha: d.senha, cns: d.cns, cpf: d.cpf, cbo: d.cbo, area: d.area, vinculo: d.vinculo, linhas: d.linhas, telefone: d.telefone, unidade: ['supervisor', 'medico', 'enfermeira', 'dentista', 'emulti', 'tecenf', 'saudebucal', 'recepcao', 'acs', 'ace'].includes(d.perfil) ? d.unidade : null, microarea: d.microarea, municipio: d.municipio };
   try {
     const u = await api('POST', 'usuarios', corpo);
     S.usrMsg = '<b>Profissional cadastrado: ' + esc(u.login) + '</b><span>Senha provisória: <b class="num">' + esc(d.senha) + '</b>. Entregue à pessoa por um canal seguro; ela troca no primeiro acesso.</span>';
@@ -174,7 +175,7 @@ async function usuarioAcao(id, corpo, txtOk) {
 }
 async function salvarUsuarioEd() {
   const d = UI.draft.usrEd; d.erro = '';
-  try { await api('PUT', 'usuarios/' + d.id, { dados: { nome: d.nome, perfil: d.perfil, unidade: ['supervisor', 'medico', 'enfermeira', 'dentista', 'emulti', 'tecenf', 'saudebucal', 'recepcao', 'acs', 'ace'].includes(d.perfil) ? d.unidade : null, cns: d.cns, cbo: d.cbo, area: d.area, vinculo: d.vinculo, linhas: d.linhas, telefone: d.telefone, microarea: d.microarea, municipio: d.municipio } }); UI.modal = null; S.usuarios = null; toast('Cadastro atualizado.'); }
+  try { await api('PUT', 'usuarios/' + d.id, { dados: { nome: d.nome, perfil: d.perfil, unidade: ['supervisor', 'medico', 'enfermeira', 'dentista', 'emulti', 'tecenf', 'saudebucal', 'recepcao', 'acs', 'ace'].includes(d.perfil) ? d.unidade : null, cns: d.cns, cpf: d.cpf, cbo: d.cbo, area: d.area, vinculo: d.vinculo, linhas: d.linhas, telefone: d.telefone, microarea: d.microarea, municipio: d.municipio } }); UI.modal = null; S.usuarios = null; toast('Cadastro atualizado.'); }
   catch (e) { d.erro = msgErro(e); }
   render();
 }
@@ -285,6 +286,7 @@ document.addEventListener('change', async e => {
   else if (act === 'ct-audio') { await audioConteudo(t.files && t.files[0]); t.value = ''; }
   else if (act === 'filtro') { UI[t.dataset.k] = t.value; UI.sel.fila = null; saveUI(); render(); }
   else if (act === 'modelo') { const p = pacById(t.dataset.id); const m = modelosMsg(p).find(x => x[0] === t.value); if (m) { UI.draft.msg[p.id] = m[2]; render(); const ta = document.getElementById('msg-' + p.id); if (ta) ta.focus(); } }
+  else if (act === 'cache-pessoal') { definirCachePessoal(t.checked); if (t.checked) salvarCache(); toast(t.checked ? 'Os dados ficam cifrados neste aparelho para uso sem internet.' : 'Os dados não ficam mais guardados depois de fechar o navegador.'); }
   else if (act === 'pa-sint') { const d = UI.draft.pa; d.sint = t.checked ? Array.from(new Set(d.sint.concat(t.dataset.v))) : d.sint.filter(x => x !== t.dataset.v); }
 });
 document.addEventListener('submit', async e => {
@@ -293,6 +295,9 @@ document.addEventListener('submit', async e => {
   if (b) { b.disabled = true; b.textContent = 'Aguarde…'; }
   try {
     if (f.id === 'formlogin') await entrar(f.elements.login.value, f.elements.senha.value);
+    else if (f.id === 'formlogin2fa') await entrar(S.loginCodigo.login, S.loginCodigo.senha, f.elements.codigo.value);
+    else if (f.id === 'formtfa') { try { await api('POST', 'eu/2fa/ativar', { codigo: f.elements.codigo.value }); S.tfa = null; const r = await api('GET', 'eu'); S.eu = r.usuario; lsSet(LS_EU, S.eu); toast('Segundo fator ativado.'); } catch (er) { S.tfa.erro = msgErro(er); } render(); }
+    else if (f.id === 'formtfaoff') { try { await api('POST', 'eu/2fa/desativar', { senha: f.elements.senha.value }); S.tfa = null; const r = await api('GET', 'eu'); S.eu = r.usuario; lsSet(LS_EU, S.eu); toast('Segundo fator desativado.'); } catch (er) { S.tfa.erro = msgErro(er); } render(); }
     else if (f.id === 'formportal') await entrarPortal(f);
     else if (f.id === 'formativar') await ativarPortal(f);
     else if (f.id === 'formsenha') await trocarSenha(f);
@@ -383,8 +388,10 @@ document.addEventListener('click', async e => {
     case 'role': go(v); break;
     case 'view': go(UI.role, v); break;
     case 'ir': { const [r, vw] = v.split('-'); go(r, vw); break; }
-    case 'conta': S.senhaErro = ''; UI.modal = { tipo: 'conta' }; render(); break;
+    case 'conta': S.senhaErro = ''; S.tfa = null; UI.modal = { tipo: 'conta' }; render(); break;
     case 'sair': await sair(); break;
+    case 'login-cancelar-2fa': S.loginCodigo = null; S.loginErro = ''; render(); break;
+    case 'tfa-preparar': try { const r = await api('POST', 'eu/2fa/preparar', {}); S.tfa = Object.assign({}, S.tfa, { prep: r, erro: '' }); } catch (er) { S.tfa = Object.assign({}, S.tfa, { erro: msgErro(er) }); } render(); break;
     case 'fechar': UI.modal = null; render(); break;
     case 'fechar-fundo': if (e.target === t) { UI.modal = null; render(); } break;
     case 'set-novo': UI.draft.novo[t.dataset.k] = v; saveSoon(); render(); break;
@@ -436,7 +443,7 @@ document.addEventListener('click', async e => {
     case 'ct-audio-remover': await audioConteudo(null); break;
     case 'usr-msg-ok': S.usrMsg = null; render(); break;
     case 'usr-linha': { const d = UI.draft[t.dataset.p]; d.linhas = (d.linhas || []).includes(v) ? d.linhas.filter(x => x !== v) : (d.linhas || []).concat(v); render(); break; }
-    case 'editar-usr': { const u = (S.usuarios || []).find(x => x.id === id); if (u) { UI.draft.usrEd = { id: u.id, login: u.login, perfil: u.perfil, nome: u.nome, unidade: u.unidade || '', cns: u.cns || '', cbo: u.cbo || '', area: u.area || '', vinculo: u.vinculo || '', linhas: u.linhas || [], telefone: u.telefone || '', microarea: u.microarea || '', municipio: u.municipio || '', erro: '' }; UI.modal = { tipo: 'usuario' }; render(); } break; }
+    case 'editar-usr': { const u = (S.usuarios || []).find(x => x.id === id); if (u) { UI.draft.usrEd = { id: u.id, login: u.login, perfil: u.perfil, nome: u.nome, unidade: u.unidade || '', cns: u.cns || '', cpf: u.cpf || '', segundoFator: !!u.segundoFator, cbo: u.cbo || '', area: u.area || '', vinculo: u.vinculo || '', linhas: u.linhas || [], telefone: u.telefone || '', microarea: u.microarea || '', municipio: u.municipio || '', erro: '' }; UI.modal = { tipo: 'usuario' }; render(); } break; }
     case 'usr-ativo': await usuarioAcao(id, { ativo: v === '1' }, u => '<b>' + esc(u.login) + (v === '1' ? ' reativado.' : ' desativado. As sessões abertas foram encerradas.') + '</b>'); break;
     case 'usr-senha': { const sn = senhaTemp(); await usuarioAcao(id, { senha: sn }, u => '<b>Nova senha provisória de ' + esc(u.login) + ': <span class="num">' + esc(sn) + '</span></b><span>As sessões abertas foram encerradas; a pessoa troca a senha no próximo acesso.</span>'); break; }
     case 'editar-un': { const u = CFG.unidades[id]; UI.draft.unEd = Object.assign({}, u, { erro: '' }); UI.modal = { tipo: 'unidade' }; render(); break; }

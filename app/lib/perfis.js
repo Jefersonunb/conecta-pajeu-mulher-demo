@@ -37,16 +37,16 @@ export const podeAgenda = u => !!info(u).agenda;
 export const ehClinico = u => !!info(u).clinico;
 
 // O que cada perfil pode gravar pelo cadastro genérico (/api/doc). Excluir segue a mesma regra.
-const UBS_CLINICO = ['pacientes', 'pedidos', 'medidas', 'alertas', 'solicitacoes', 'exames'];
+const UBS_CLINICO = ['pacientes', 'pedidos', 'medidas', 'alertas', 'solicitacoes', 'exames', 'cuidados'];
 export const ESCRITA = {
   admin: new Set([...UBS_CLINICO, 'acoes']),
   gestao: new Set([...UBS_CLINICO, 'acoes']),
   secretario: new Set(['pacientes', 'solicitacoes', 'acoes']),
   supervisor: new Set(UBS_CLINICO), medico: new Set(UBS_CLINICO), enfermeira: new Set(UBS_CLINICO), dentista: new Set(UBS_CLINICO), emulti: new Set(UBS_CLINICO),
-  tecenf: new Set(['pacientes', 'medidas', 'alertas', 'solicitacoes']),
-  saudebucal: new Set(['pacientes', 'medidas', 'solicitacoes']),
+  tecenf: new Set(['pacientes', 'medidas', 'alertas', 'solicitacoes', 'cuidados']),
+  saudebucal: new Set(['pacientes', 'medidas', 'solicitacoes', 'cuidados']),
   recepcao: new Set(['pacientes', 'solicitacoes']),
-  acs: new Set(['pacientes', 'solicitacoes']),
+  acs: new Set(['pacientes', 'solicitacoes', 'cuidados']),
   ace: new Set([]),
   regulacao: new Set(['pedidos']),
   especialista: new Set(['pedidos'])
