@@ -26,6 +26,9 @@ CONTAS_TESTE_SENHA_SERVICO=demo-servico
 CONTAS_TESTE_SENHA_CIDADA=demo-cidada
 # 1 mostra a faixa "Versão de demonstração" em todas as telas
 MODO_DEMO=1
+# 1 (padrão): o Conecta não tem Portal da cidadã, agenda da APS nem registro clínico (ficam no Meu SUS Digital,
+# no Colo de Mãe e no PEC). 0: volta ao protótipo da v1.8.
+MODO_INTEGRADO=1
 # --- Segurança (v1.8) ---
 # Chaves longas e aleatórias (40+ caracteres). Guarde uma cópia FORA deste computador:
 # sem CHAVE_SEGREDOS as senhas das integrações não podem ser lidas; sem CHAVE_BACKUP as cópias não abrem.

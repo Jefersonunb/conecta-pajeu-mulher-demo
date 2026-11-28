@@ -28,7 +28,19 @@ import { PERFIS_INFO, ESCRITA as ESCRITA_PERFIS, naUnidade, ehAdmin, veTudo, pod
 import { cnsValido, cpfValido, cnpjValido, telefoneBR, LINHAS, classificarPA, SINTOMAS_PA, TIPOS_EXAME, situacaoCuidados, ASSUNTOS, SERVICOS_ACAO } from './lib/dominio.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const VERSAO = '1.8.0';
+const VERSAO = '1.9.0';
+// Modo integrado (padrão desde a v1.9): o Conecta não é aplicativo da cidadã. Agenda, avisos, exames e cartão da gestante
+// ficam no Meu SUS Digital; o acompanhamento da gestante, no Colo de Mãe (SES-PE); o registro clínico, no PEC e no e-SUS
+// Território. O Conecta faz a teleinterconsulta regional, a lista de pendências e a página pública de ajuda.
+// MODO_INTEGRADO=0 volta ao comportamento da v1.8 (protótipo com Portal próprio).
+const INTEGRADO = process.env.MODO_INTEGRADO !== '0';
+const CANAIS_OFICIAIS = {
+  meuSus: { nome: 'Meu SUS Digital', url: 'https://meususdigital.saude.gov.br', para: 'marcar consultas na sua unidade, ver exames, vacinas e a Caderneta da Gestante' },
+  coloDeMae: { nome: 'Colo de Mãe', telefone: '155', app: 'PE.GOV', para: 'acompanhamento da gestação, do pós-parto e do bebê até 2 anos, com as madrinhas da SES-PE' },
+  violencia: { nome: 'Teleatendimento para mulheres em situação de violência', onde: 'Meu SUS Digital', para: 'apoio psicológico gratuito, a distância' }
+};
+const MSG_INTEGRADO = 'Este serviço agora fica no Meu SUS Digital (marcar consultas, ver exames e vacinas) e, para gestantes, no Colo de Mãe (ligue 155 ou use o app PE.GOV). Em caso de dúvida, procure a sua unidade de saúde.';
+const desligado = res => json(res, 410, { erro: MSG_INTEGRADO, canais: CANAIS_OFICIAIS });
 // Versão de demonstração: faixa de aviso em todas as telas (MODO_DEMO=0 desliga)
 const MODO_DEMO = process.env.MODO_DEMO !== '0';
 const PORT = Number(process.env.PORT || 8080);
@@ -223,7 +235,7 @@ db.exec('CREATE TABLE IF NOT EXISTS educativas_enviadas (pac TEXT NOT NULL, chav
 const stEduTem = db.prepare('SELECT 1 FROM educativas_enviadas WHERE pac = ? AND chave = ?'), stEduIns = db.prepare('INSERT OR IGNORE INTO educativas_enviadas (pac, chave, at) VALUES (?, ?, ?)');
 const horaRecifeAgora = () => Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: 'America/Recife' }).format(Date.now()));
 function enviarEducativas(forcar) {
-  if (param('mensagens_gestacao') === '0') return 0;
+  if (INTEGRADO || param('mensagens_gestacao') === '0') return 0; // orientações da gestação: Caderneta digital e Colo de Mãe
   const h = horaRecifeAgora(); if (!forcar && (h < 9 || h >= 18)) return 0; // só em horário comercial
   let n = 0;
   for (const [pid, x] of [...memCol('pacientes')]) {
@@ -513,6 +525,7 @@ function validarAcao(u, id, b) {
 }
 const dataISO2 = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') && !isNaN(Date.parse(v));
 function validarCuidado(u, id, b) {
+  if (INTEGRADO) throw erro(410, 'Registre no PEC (e-SUS APS) ou no e-SUS Território: só esses registros contam para o C3 e o C7. O Conecta mostra os dados lidos do PEC.');
   const atual = doc('cuidados', id);
   const t = RC.TIPOS_CUIDADO[b.tipo]; if (!t) throw erro(400, 'Tipo de registro inválido.');
   const pac = doc('pacientes', b.pac);
@@ -723,7 +736,7 @@ function novaSolicitacao(dados) {
 // Informa a cidadã no Portal (com aviso no celular) e, quando há canal configurado e ela autorizou, por WhatsApp ou SMS.
 function avisarCidada(u, { pac, tel, sigiloso }, txt, extra) {
   if (pac && doc('pacientes', pac)) acrescentarMensagem(pac, u ? { de: 'equipe', quem: u.nome, funcao: funcao(u), quemId: u.id, txt, ...(extra || {}) } : { de: 'sistema', txt, ...(extra || {}) });
-  if (sigiloso) return; // nada fora do Portal em pedidos sigilosos
+  if (sigiloso || INTEGRADO) return; // nada fora do Portal em pedidos sigilosos; no modo integrado a unidade avisa por telefone
   tele.avisarExterno(u, pac, tel, txt).catch(() => {});
 }
 function inscrever(a, pessoa) {
@@ -738,6 +751,7 @@ function inscrever(a, pessoa) {
 
 /* ---------- Lembretes automáticos no Portal ---------- */
 function lembretes() {
+  if (INTEGRADO) return; // lembretes: Meu SUS Digital
   const t = Date.now();
   for (const p of docs('pedidos')) {
     if (p.status !== 'agendado' || p.lembrete || !(p.quando - t > 0 && p.quando - t < 26 * 3600e3)) continue;
@@ -828,7 +842,7 @@ const agenda = criarAgenda({ aoRealizar: a => { if (a.modalidade === 'teleconsul
 /* ---------- Rotas ---------- */
 async function rotasPortalPublicas(req, res, p, ip) {
   if (p === '/api/publico' && req.method === 'GET') {
-    return json(res, 200, { lgpd: lgpdInfo(), govbr: govbrAtivo(), servico: param('servico_nome') || 'Conecta Pajeú Mulher', conteudos: conteudos(), temasConteudo: TEMAS_CONTEUDO, unidades: unidadesPublicas(), tiposUnidade: TIPOS_ESTABELECIMENTO, contatosMunicipais: contatosMunicipais(), fonteUnidades: FONTE_ESTABELECIMENTOS, acoes: acoesFuturas().slice(0, 12).map(a => acaoPublica(a)), assuntos: ASSUNTOS });
+    return json(res, 200, { integrado: INTEGRADO, canais: CANAIS_OFICIAIS, lgpd: lgpdInfo(), govbr: govbrAtivo(), servico: param('servico_nome') || 'Conecta Pajeú Mulher', conteudos: conteudos(), temasConteudo: TEMAS_CONTEUDO, unidades: unidadesPublicas(), tiposUnidade: TIPOS_ESTABELECIMENTO, contatosMunicipais: contatosMunicipais(), fonteUnidades: FONTE_ESTABELECIMENTOS, acoes: acoesFuturas().slice(0, 12).map(a => acaoPublica(a)), assuntos: ASSUNTOS });
   }
   const ma0 = p.match(/^\/api\/publico\/audio\/([a-z0-9-]{3,40})$/);
   if (ma0 && req.method === 'GET') {
@@ -849,12 +863,14 @@ async function rotasPortalPublicas(req, res, p, ip) {
     if (!ASSUNTOS[c.assunto]) return json(res, 400, { erro: 'Escolha o assunto.' });
     if (!c.lgpd) return json(res, 400, { erro: 'Para a equipe entrar em contato, é preciso concordar com o uso dos seus dados para este atendimento.' });
     const sig = !!c.sigiloso || c.assunto === 'violencia';
+    if (INTEGRADO && !sig) return desligado(res); // pedir consulta: Agendamento Online do Meu SUS Digital ou a unidade
     novaSolicitacao({ un: c.un, nome: nome.slice(0, 120), nasc: dataISO(c.nasc) ? c.nasc : null, tel, assunto: sig ? 'violencia' : c.assunto, obs: String(c.obs || '').slice(0, 1000), horario: String(c.horario || '').slice(0, 120), sigiloso: sig, origem: 'publico', pac: null });
     auditar(null, sig ? 'Pedido de ajuda sigiloso recebido (área pública)' : 'Pedido de atendimento recebido (área pública)', { ip });
     return json(res, 201, { ok: true });
   }
   let mp = p.match(/^\/api\/publico\/acao\/([^/]+)\/inscrever$/);
   if (mp && req.method === 'POST') {
+    if (INTEGRADO) return desligado(res); // inscrição: pela unidade de saúde
     const c = await lerCorpo(req) || {};
     if (c.site) return json(res, 200, { ok: true });
     if (limitado(ip + ':inscricao', 10)) return json(res, 429, { erro: 'Muitos pedidos deste aparelho. Tente mais tarde.' });
@@ -867,6 +883,7 @@ async function rotasPortalPublicas(req, res, p, ip) {
     auditar(null, 'Inscrição pública na ação da unidade móvel ' + mp[1], { ip });
     return json(res, 201, { ok: true });
   }
+  if (INTEGRADO && (p === '/api/portal/ativar' || p === '/api/portal/entrar')) return desligado(res);
   if (p === '/api/portal/ativar' && req.method === 'POST') {
     const c = await lerCorpo(req) || {};
     if (bloqueado(ip, c.documento)) return json(res, 429, { erro: MSG_TENTATIVAS });
@@ -901,6 +918,7 @@ async function rotasPortalPublicas(req, res, p, ip) {
 }
 
 async function rotasPortal(req, res, p, u, ip, url) {
+  if (INTEGRADO && p !== '/api/portal/meus-dados') return desligado(res); // a cidadã ainda baixa os dados guardados aqui
   if (p === '/api/portal' && req.method === 'GET') return json(res, 200, resumoPortal(u));
   if (await agenda.rotasPortal(req, res, p, u, ip)) return;
   if (p === '/api/portal/solicitacao' && req.method === 'POST') {
@@ -1051,6 +1069,7 @@ async function api(req, res, url, u) {
       const s2 = auth.iniciarSessaoId(conta.id); auditar(s2.usuario, 'Entrou no sistema com gov.br', { ip });
       res.writeHead(302, { Location: '/#equipe', 'Set-Cookie': cookieSessao(req, s2.token, s2.maxAge), 'Cache-Control': 'no-store', ...SEG }); return res.end();
     }
+    if (INTEGRADO) return ir('/?govbr=portal-desligado#portal');
     const pac = pacientePorDocumento(r.cpf);
     if (!pac) { auditar(null, 'Login gov.br no Portal sem cadastro', { ip }); return ir('/?govbr=sem-cadastro#portal-entrar'); }
     let cid = auth.cidadaDoPaciente(pac.id);
@@ -1067,7 +1086,7 @@ async function api(req, res, url, u) {
     return json(res, 200, { ok: true }, { 'Set-Cookie': cookieSessao(req, '', 0) });
   }
   // chaveCache: chave da sessão para cifrar a cópia local dos dados no navegador (some quando a sessão acaba)
-  if (p === '/api/eu') return json(res, 200, { usuario: u, chaveCache: chaveCacheDe(lerCookie(req, COOKIE)), exigir2fa: param('exigir_2fa') === '1' });
+  if (p === '/api/eu') return json(res, 200, { usuario: u, chaveCache: chaveCacheDe(lerCookie(req, COOKIE)), exigir2fa: param('exigir_2fa') === '1', integrado: INTEGRADO });
   if (p === '/api/eu/2fa' && req.method === 'GET') { const t = auth.totpDe(u.id); return json(res, 200, { ativo: !!(t && t.ativo), exigido: param('exigir_2fa') === '1' }); }
   if (p === '/api/eu/2fa/preparar' && req.method === 'POST') {
     if (u.perfil === 'cidada') return json(res, 403, { erro: 'Disponível só para a equipe.' });
@@ -1127,6 +1146,7 @@ async function api(req, res, url, u) {
     // Prazo de resposta: com demanda vencida, o usuário só consegue responder às demandas
     const venc = agenda.vencidasDe(u);
     if (venc.length && !liberadoNoBloqueio(p, req.method)) return json(res, 423, { erro: `Há ${venc.length} pedido(s) de cidadãs sem resposta há mais de ${PRAZO_RESPOSTA_MS() / 3600e3} horas. Responda antes de continuar.`, bloqueio: true, vencidas: venc.length });
+    if (INTEGRADO && p.startsWith('/api/agenda')) return desligado(res); // agenda da APS: PEC e Meu SUS Digital
     if (await agenda.rotas(req, res, p, u, ip, url)) return;
   }
   if (!u.trocarSenha && await tele.rotas(req, res, p, u, ip, url)) return;
@@ -1186,6 +1206,7 @@ async function api(req, res, url, u) {
   /* ----- Pedido sigiloso: rascunho da notificação de violência para a vigilância ----- */
   { const mn = p.match(/^\/api\/solicitacoes\/([^/]+)\/notificacao$/);
     if (mn && req.method === 'POST') {
+      if (INTEGRADO) return json(res, 410, { erro: 'A notificação de violência é feita na ficha do Sinan, pela unidade ou pela vigilância epidemiológica do município.' });
       const sol = ID_RE.test(mn[1]) && doc('solicitacoes', mn[1]);
       if (!sol || !sol.sigiloso || !solicitacaoNoEscopo(u, sol)) return json(res, 404, { erro: 'Pedido não encontrado.' });
       if (!(ehClinico(u) || ehCoord(u))) return json(res, 403, { erro: 'A notificação é preenchida por médico ou enfermeiro.' });
@@ -1315,6 +1336,7 @@ async function api(req, res, url, u) {
     const [, pac, acao] = m;
     if (!ID_RE.test(pac) || !podeAcessarPaciente(u, pac) || !servicoLocal(u)) return json(res, 403, { erro: 'Sem permissão.' });
     const pc = doc('pacientes', pac);
+    if (acao === 'convite' && INTEGRADO) return desligado(res); // acesso digital da cidadã: Meu SUS Digital (gov.br)
     if (acao === 'convite') {
       if (!pc.nasc || (!pc.cns && !pc.cpf)) return json(res, 400, { erro: 'Complete o cadastro (CNS ou CPF e data de nascimento) antes de convidar.' });
       stConvAnular.run(Date.now(), pac);
@@ -1451,9 +1473,9 @@ async function api(req, res, url, u) {
   }
   if (p === '/api/integracoes' && req.method === 'GET') {
     const pec = [...municipios()].map(([ibge, nome]) => { const c = configPec(ibge); return { ibge, municipio: nome, configurado: !!c, origem: c ? c.origem : null, url: c ? c.url : null, usuario: c ? c.usuario : null }; });
-    const cuidado = { agendaModo: param('agenda_modo') === 'pec' ? 'pec' : 'conecta', canalDuvidas: param('canal_duvidas') === '1', mensagensGestacao: param('mensagens_gestacao') !== '0', paPrazoUrgenteMin: Number(param('pa_prazo_urgente_min') || 30), paPrazoAtencaoH: Number(param('pa_prazo_atencao_h') || 24), lgpd: lgpdInfo() };
+    const cuidado = { gravacaoPermitida: param('gravacao_permitida') ? param('gravacao_permitida') === '1' : !INTEGRADO, agendaModo: param('agenda_modo') === 'pec' ? 'pec' : 'conecta', canalDuvidas: param('canal_duvidas') === '1', mensagensGestacao: param('mensagens_gestacao') !== '0', paPrazoUrgenteMin: Number(param('pa_prazo_urgente_min') || 30), paPrazoAtencaoH: Number(param('pa_prazo_atencao_h') || 24), lgpd: lgpdInfo() };
     const seguranca = { segredosCifrados: cofre.ativo, backupCifrado: !!CHAVE_BACKUP, backupExterno: !!BACKUP_EXTERNO, backupUltimo: Number(param('backup_ultimo')) || null, backupExternoUltimo: Number(param('backup_externo_ultimo')) || null, backupExternoErro: param('backup_externo_erro'), exigir2fa: param('exigir_2fa') === '1', versaoLedi: `${versaoLedi().major}.${versaoLedi().minor}.${versaoLedi().revision}` };
-    return json(res, 200, { cuidado, seguranca, govbr: { ativo: govbrAtivo(), ambiente: process.env.GOVBR_AMBIENTE || 'homologacao' }, pec, ledi: { contraChave: param('ledi_contra_chave') || 'CONECTA-PAJEU-MULHER', uuidInstalacao: param('ledi_uuid_instalacao'), cnpj: param('ledi_cnpj') || '', razaoSocial: param('ledi_razao_social') || '' }, servico: param('servico_nome') || '', enderecoPublico: param('endereco_publico') || '', enderecoDetectado: param('endereco_detectado') || '', fhir: { configurado: !!FHIR_URL, url: FHIR_URL_PUBLICA || FHIR_URL || null }, canais: tele.resumoCanais() });
+    return json(res, 200, { integrado: INTEGRADO, cuidado, seguranca, govbr: { ativo: govbrAtivo(), ambiente: process.env.GOVBR_AMBIENTE || 'homologacao' }, pec, ledi: { contraChave: param('ledi_contra_chave') || 'CONECTA-PAJEU-MULHER', uuidInstalacao: param('ledi_uuid_instalacao'), cnpj: param('ledi_cnpj') || '', razaoSocial: param('ledi_razao_social') || '' }, servico: param('servico_nome') || '', enderecoPublico: param('endereco_publico') || '', enderecoDetectado: param('endereco_detectado') || '', fhir: { configurado: !!FHIR_URL, url: FHIR_URL_PUBLICA || FHIR_URL || null }, canais: tele.resumoCanais() });
   }
   if (p === '/api/integracoes/geral' && req.method === 'PUT') {
     const c = await lerCorpo(req) || {};
@@ -1467,6 +1489,7 @@ async function api(req, res, url, u) {
     if (c.agendaModo !== undefined) stParSet.run('agenda_modo', c.agendaModo === 'pec' ? 'pec' : 'conecta');
     if (typeof c.canalDuvidas === 'boolean') { stParSet.run('canal_duvidas', c.canalDuvidas ? '1' : '0'); auditar(u, (c.canalDuvidas ? 'Ativou' : 'Desativou') + ' o canal de dúvidas do Portal', { ip }); }
     if (typeof c.mensagensGestacao === 'boolean') stParSet.run('mensagens_gestacao', c.mensagensGestacao ? '1' : '0');
+    if (typeof c.gravacaoPermitida === 'boolean') { stParSet.run('gravacao_permitida', c.gravacaoPermitida ? '1' : '0'); auditar(u, (c.gravacaoPermitida ? 'Ligou' : 'Desligou') + ' a gravação das teleconsultas', { ip }); }
     if (typeof c.exigir2fa === 'boolean') { stParSet.run('exigir_2fa', c.exigir2fa ? '1' : '0'); auditar(u, (c.exigir2fa ? 'Passou a exigir' : 'Deixou de exigir') + ' o segundo fator da equipe', { ip }); }
     auditar(u, 'Atualizou os dados do serviço', { ip }); difundir({ tipo: 'config' });
     return json(res, 200, { ok: true });
@@ -1616,6 +1639,7 @@ function contasDeTeste() {
   if (!un) { console.log('Contas de teste: cadastre uma unidade para criar a cidadã de teste.'); return; }
   // a conta de teste do serviço abre na unidade da cidadã de teste (o administrador continua vendo todas)
   if (sv.unidade !== un.id) auth.atualizar(sv.id, { unidade: un.id });
+  if (INTEGRADO) { console.log(`Conta de teste do serviço ativa com o e-mail ${email} (modo integrado: sem Portal da cidadã).`); return; }
   const pacId = 'p-teste-cidada';
   if (!doc('pacientes', pacId)) {
     gravar('pacientes', pacId, { nome: 'Cidadã de Teste', nasc: '1990-01-01', cns: cnsDeTeste(4242), cpf: null, un: un.id, tel: null, microarea: '01', email, autoriza: { ligacao: true, whatsapp: false, sms: false }, portal: { status: 'ativo', ativadoEm: Date.now() }, atualizadoPor: 'Sistema (conta de teste)', atualizadoEm: Date.now() });

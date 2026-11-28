@@ -26,11 +26,12 @@ const novoCuidado = (pac, tipo) => ({ id: null, pac, tipo: tipo || tiposPermitid
 function blocoAcompanhamento(p) {
   const agora = now(), cds = cuidadosDe(p.id), g = RC.gestacao(p, agora);
   const av3 = RC.avaliarC3(p, cds, medidasDe(p.id), agora), av7 = RC.avaliarC7(p, examesDe(p.id), cds, agora);
-  const pode = tiposPermitidos().length > 0;
+  const pode = tiposPermitidos().length > 0 && !integrado(); // modo integrado: registro só no PEC e no e-SUS Território
   const d = UI.draft.cd && UI.draft.cd.pac === p.id ? UI.draft.cd : null;
   let h = '<section class="card"><div class="row between"><h2>Acompanhamento</h2><div class="row" style="gap:6px">'
     + (pode && !d ? '<button class="btn outline sm" data-act="cd-novo" data-id="' + p.id + '">Registrar atendimento</button>' : '')
-    + (g && g.fase !== 'encerrada' && !g.desfecho && (ehClinicoF() || ehCoord()) && !UI.draft.desfG ? '<button class="btn ghost sm" data-act="desf-g" data-id="' + p.id + '">Registrar parto ou desfecho</button>' : '') + '</div></div>';
+    + (pode && g && g.fase !== 'encerrada' && !g.desfecho && (ehClinicoF() || ehCoord()) && !UI.draft.desfG ? '<button class="btn ghost sm" data-act="desf-g" data-id="' + p.id + '">Registrar parto ou desfecho</button>' : '') + '</div></div>';
+  if (integrado()) h += '<p class="small muted" style="margin:0">Consultas, vacinas, testes, visitas do ACS e o parto são registrados no PEC (e-SUS APS) e no e-SUS Território: só esses registros contam para o C3 e o C7. Aqui aparecem os dados lidos do PEC.</p>';
   if (g) {
     const prox = av3 && av3.proximaConsulta;
     h += '<div class="row" style="gap:6px"><span class="chip l-pn">' + FASE_NOME[g.fase] + (g.fase === 'gestacao' ? ': ' + g.semanas + ' semanas e ' + g.dias + ' dia' + (g.dias === 1 ? '' : 's') + ' · DPP ' + fmtD(g.dpp) : g.fase === 'puerperio' ? ': ' + g.diasPuerperio + 'º dia após o ' + (g.desfecho ? (RC.DESFECHOS_GESTACAO[g.desfecho.tipo] || 'desfecho').toLowerCase() : 'parto provável') : '') + '</span>'
@@ -53,7 +54,7 @@ function blocoAcompanhamento(p) {
   if (epds && epds.valor) { const i = RC.interpretarEpds(epds.valor.escore, epds.valor.item10); if (i) h += '<div class="banner ' + (i.nivel === 'urgente' ? 'urg' : i.nivel === 'atencao' ? 'warn' : 'info') + ' small"><span><b>EPDS em ' + dataBR(epds.data) + ': ' + epds.valor.escore + ' pontos.</b> ' + esc(i.texto) + '</span></div>'; }
   h += cds.length ? '<div class="list">' + cds.slice(0, UI.sel.cdTodos === p.id ? 200 : 6).map(c => '<div class="item"><div class="grow"><div class="t">' + esc(nomeTipo(c.tipo)) + ' · ' + dataBR(c.data) + '</div><div class="small muted">' + esc(resumoValor(c)) + (c.obs ? (resumoValor(c) ? ' · ' : '') + esc(c.obs) : '') + (c.por ? ' · ' + esc(c.por) : '') + '</div></div>' + (pendente('cuidados', c.id) ? statusTag('offline') : '') + '</div>').join('') + '</div>'
     + (cds.length > 6 && UI.sel.cdTodos !== p.id ? '<button class="btn ghost sm" data-act="cd-todos" data-id="' + p.id + '">Ver os ' + cds.length + ' registros</button>' : '')
-    : (d ? '' : '<p class="muted small" style="margin:0">Nenhum atendimento registrado no Conecta. Registre aqui o que foi feito (consulta, vacina, teste, visita) para acompanhar as boas práticas.</p>');
+    : (d || integrado() ? '' : '<p class="muted small" style="margin:0">Nenhum atendimento registrado no Conecta. Registre aqui o que foi feito (consulta, vacina, teste, visita) para acompanhar as boas práticas.</p>');
   return h + '</section>';
 }
 function listaPraticas(ps) {
@@ -123,6 +124,7 @@ const TIPOS_VIOL = { fisica: 'Física', psicologica: 'Psicológica ou moral', se
 const VINC_VIOL = { parceiro: 'Parceiro atual', ex_parceiro: 'Ex-parceiro', familiar: 'Familiar', conhecido: 'Conhecido', desconhecido: 'Desconhecido', outro: 'Outro' };
 function blocoNotificacao(id, x) {
   if (!(ehClinicoF() || ehCoord())) return '';
+  if (integrado()) return '<p class="small" style="margin:0">A violência contra a mulher é de notificação compulsória: preencha a ficha do Sinan na unidade ou com a vigilância epidemiológica do município.</p>';
   const n = x.notificacao, aberto = UI.sel.notif === id;
   if (!aberto) return '<div class="row" style="gap:6px;align-items:center"><span class="small">' + (n && n.notificadoEm ? '<span class="tag t-pec">Notificação registrada em ' + fmtD(n.notificadoEm) + '</span>' : n ? '<span class="tag t-alta">Rascunho da notificação</span>' : 'A violência contra a mulher é de notificação compulsória (ficha do Sinan).') + '</span><button class="btn ghost sm" data-act="notif-abrir" data-id="' + id + '">' + (n ? 'Ver notificação' : 'Preparar notificação') + '</button></div>';
   const d = UI.draft.notif && UI.draft.notif.id === id ? UI.draft.notif : (UI.draft.notif = { id, tipos: n ? n.tipos.slice() : [], vinculo: n ? n.vinculo || '' : '', local: n ? n.local : '', dataOcorrencia: n ? n.dataOcorrencia || '' : '', encaminhamentos: n ? n.encaminhamentos : '', erro: '' });
@@ -181,7 +183,7 @@ function viewIndicadores() {
   }
   const ind = RC.indicadoresEquipe(c3.map(x => x.a), c7.map(x => x.a));
   const fmt = v => v === null ? '—' : v.toFixed(1).replace('.', ',');
-  let h = '<p class="muted" style="margin-top:0">Espelho dos indicadores C3 e C7 do cofinanciamento federal da APS com os registros feitos no Conecta. Serve para a equipe agir mulher por mulher; o resultado oficial é o do Siaps, calculado a partir do PEC.</p>';
+  let h = '<p class="muted" style="margin-top:0">Lista nominal das boas práticas dos indicadores C3 e C7 do cofinanciamento federal da APS, para a equipe agir mulher por mulher. O resultado oficial é o do Siaps, calculado com o PEC.' + (integrado() ? ' Esta tela mostra os dados lidos do PEC; enquanto a leitura do PEC não estiver ligada, use os relatórios do próprio PEC.' : '') + '</p>';
   h += '<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + kpi(fmt(ind.c3), 'C3 gestação e puerpério' + (ind.faixaC3 ? ' · ' + ind.faixaC3 : '')) + kpi(c3.length, 'gestantes e puérperas') + kpi(fmt(ind.c7), 'C7 prevenção do câncer' + (ind.faixaC7 ? ' · ' + ind.faixaC7 : '')) + kpi(c7.length, 'mulheres de 9 a 69 anos') + '</div>';
   c3.sort((a, b) => a.a.pontos - b.a.pontos);
   h += '<section class="card"><h2>Gestantes e puérperas</h2>' + (c3.length ? '<div class="tablebox" style="border:0"><table><thead><tr><th>Mulher</th><th>Fase</th><th>Pontos</th><th>O que falta</th></tr></thead><tbody>' + c3.map(({ p, a }) => '<tr class="rowbtn" tabindex="0" data-act="abrir-ficha" data-id="' + p.id + '"><td>' + esc(p.nome) + (p.coloDeMae ? ' <span class="tag t-pec">Colo de Mãe</span>' : '') + '</td><td class="small">' + (a.gestacao.fase === 'gestacao' ? a.gestacao.semanas + ' sem' : 'puerpério') + '</td><td class="num"><b>' + a.pontos + '</b></td><td class="small">' + esc(a.praticas.filter(x => !x.feito).slice(0, 3).map(x => x.letra + ' ' + x.falta).join(' · ')) + (a.praticas.filter(x => !x.feito).length > 3 ? ' …' : '') + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="muted small">Nenhuma gestante ou puérpera cadastrada com DUM.</p>') + '</section>';
@@ -264,13 +266,16 @@ function viewPrivacidade(lgpd) {
 /* ---------- Gestão: configurações do cuidado, LGPD, segurança, RNDS, gov.br e feriados ---------- */
 function blocoCuidadoCfg(I) {
   const C = I.cuidado || {}, Sg = I.seguranca || {};
-  const d = UI.draft.cfgc || (UI.draft.cfgc = { agendaModo: C.agendaModo, canalDuvidas: !!C.canalDuvidas, mensagensGestacao: !!C.mensagensGestacao, paPrazoUrgenteMin: C.paPrazoUrgenteMin, paPrazoAtencaoH: C.paPrazoAtencaoH, exigir2fa: !!Sg.exigir2fa, lgpdControlador: (C.lgpd || {}).controlador || '', lgpdEncarregado: (C.lgpd || {}).encarregado || '', lgpdContato: (C.lgpd || {}).contato || '' });
+  const d = UI.draft.cfgc || (UI.draft.cfgc = { agendaModo: C.agendaModo, canalDuvidas: !!C.canalDuvidas, mensagensGestacao: !!C.mensagensGestacao, paPrazoUrgenteMin: C.paPrazoUrgenteMin, paPrazoAtencaoH: C.paPrazoAtencaoH, exigir2fa: !!Sg.exigir2fa, gravacaoPermitida: !!C.gravacaoPermitida, lgpdControlador: (C.lgpd || {}).controlador || '', lgpdEncarregado: (C.lgpd || {}).encarregado || '', lgpdContato: (C.lgpd || {}).contato || '' });
   const cb = (k, l, hint) => '<label class="check"><input type="checkbox" data-bind="cfgc.' + k + '"' + (d[k] ? ' checked' : '') + '>' + l + '</label>' + (hint ? '<span class="hint" style="margin:-4px 0 4px 28px">' + hint + '</span>' : '');
+  const I0 = integrado();
   return '<section class="card"><h2>Cuidado, LGPD e segurança</h2><form id="formcfgc" class="stack">'
-    + '<div class="grid g2" style="gap:10px"><label class="f">Agenda das unidades<select class="in" data-bind="cfgc.agendaModo"><option value="conecta"' + (d.agendaModo !== 'pec' ? ' selected' : '') + '>Agenda no Conecta (consultas presenciais e teleconsultas)</option><option value="pec"' + (d.agendaModo === 'pec' ? ' selected' : '') + '>Agenda presencial no PEC (o Conecta agenda só teleconsultas)</option></select><span class="hint">Com o PEC, a cidadã é orientada a usar o Meu SUS Digital para consultas presenciais.</span></label>'
+    + (I0 ? '<div class="banner info small"><span><b>Modo integrado.</b> Agenda, avisos, exames e cartão da gestante ficam no Meu SUS Digital; o acompanhamento da gestante, no Colo de Mãe; o registro clínico, no PEC e no e-SUS Território. Para voltar ao Portal próprio (protótipo), use MODO_INTEGRADO=0 no servidor.</span></div>' : '')
+    + '<div class="grid g2" style="gap:10px">' + (I0 ? '' : '<label class="f">Agenda das unidades<select class="in" data-bind="cfgc.agendaModo"><option value="conecta"' + (d.agendaModo !== 'pec' ? ' selected' : '') + '>Agenda no Conecta (consultas presenciais e teleconsultas)</option><option value="pec"' + (d.agendaModo === 'pec' ? ' selected' : '') + '>Agenda presencial no PEC (o Conecta agenda só teleconsultas)</option></select><span class="hint">Com o PEC, a cidadã é orientada a usar o Meu SUS Digital para consultas presenciais.</span></label>')
     + '<div class="grid g2" style="gap:10px"><label class="f">Alerta urgente de pressão: contato em (min)<input class="in num" inputmode="numeric" data-bind="cfgc.paPrazoUrgenteMin" value="' + esc(d.paPrazoUrgenteMin) + '"></label><label class="f">Alerta de atenção: contato em (horas)<input class="in num" inputmode="numeric" data-bind="cfgc.paPrazoAtencaoH" value="' + esc(d.paPrazoAtencaoH) + '"></label></div></div>'
-    + cb('canalDuvidas', 'Permitir que as cidadãs enviem dúvidas pelo Portal', 'Vai para a fila de pedidos da unidade com prazo de 48 h; com sinal de alerta, prazo de 2 h.')
-    + cb('mensagensGestacao', 'Enviar mensagens semanais de orientação às gestantes que autorizaram')
+    + (I0 ? '' : cb('canalDuvidas', 'Permitir que as cidadãs enviem dúvidas pelo Portal', 'Vai para a fila de pedidos da unidade com prazo de 48 h; com sinal de alerta, prazo de 2 h.')
+    + cb('mensagensGestacao', 'Enviar mensagens semanais de orientação às gestantes que autorizaram'))
+    + cb('gravacaoPermitida', 'Permitir gravar teleconsultas', 'Desligado por padrão. Gravar exige consentimento de todos, RIPD atualizado e local definido para guardar as cópias.')
     + cb('exigir2fa', 'Exigir segundo fator (código do celular) de toda a equipe', 'Cada profissional ativa em Minha conta no próximo acesso.')
     + '<div class="grid g3" style="gap:10px"><label class="f">Controlador dos dados<input class="in" data-bind="cfgc.lgpdControlador" value="' + esc(d.lgpdControlador) + '"></label><label class="f">Encarregado (DPO)<input class="in" data-bind="cfgc.lgpdEncarregado" value="' + esc(d.lgpdEncarregado) + '"></label><label class="f">Contato do encarregado<input class="in" data-bind="cfgc.lgpdContato" value="' + esc(d.lgpdContato) + '" placeholder="e-mail ou telefone"></label></div>'
     + '<div class="erro" role="alert">' + esc((S.integRes || {}).cfgc || '') + '</div><div><button class="btn primary sm" type="submit">Salvar</button></div></form>'
@@ -283,7 +288,7 @@ function blocoCuidadoCfg(I) {
 const statusLinha = (t, ok, txt) => '<div class="item"><span class="tag ' + (ok ? 't-pec' : 't-alta') + '">' + (ok ? 'Ok' : 'Pendente') + '</span><div class="grow"><div class="t">' + esc(t) + '</div><div class="small muted">' + txt + '</div></div></div>';
 async function salvarCfgCuidado() {
   const d = UI.draft.cfgc; S.integRes = Object.assign({}, S.integRes, { cfgc: '' });
-  try { await api('PUT', 'integracoes/geral', { agendaModo: d.agendaModo, canalDuvidas: !!d.canalDuvidas, mensagensGestacao: !!d.mensagensGestacao, paPrazoUrgenteMin: d.paPrazoUrgenteMin, paPrazoAtencaoH: d.paPrazoAtencaoH, exigir2fa: !!d.exigir2fa, lgpdControlador: d.lgpdControlador, lgpdEncarregado: d.lgpdEncarregado, lgpdContato: d.lgpdContato }); toast('Configurações salvas.'); S.integ = null; UI.draft.cfgc = null; }
+  try { await api('PUT', 'integracoes/geral', { gravacaoPermitida: !!d.gravacaoPermitida, agendaModo: d.agendaModo, canalDuvidas: !!d.canalDuvidas, mensagensGestacao: !!d.mensagensGestacao, paPrazoUrgenteMin: d.paPrazoUrgenteMin, paPrazoAtencaoH: d.paPrazoAtencaoH, exigir2fa: !!d.exigir2fa, lgpdControlador: d.lgpdControlador, lgpdEncarregado: d.lgpdEncarregado, lgpdContato: d.lgpdContato }); toast('Configurações salvas.'); S.integ = null; UI.draft.cfgc = null; }
   catch (e) { S.integRes.cfgc = msgErro(e); }
   render();
 }

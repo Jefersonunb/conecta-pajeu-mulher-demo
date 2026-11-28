@@ -55,8 +55,8 @@ before(async () => {
   }).listen(PORTA_FHIR);
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpm-'));
   const op = ['--disable-warning=ExperimentalWarning'];
-  pec = spawn(process.execPath, [...op, 'test/pec-teste.js'], { cwd: raiz, env: { ...process.env, PORT: String(PORTA_PEC), DATA_DIR: path.join(dir, 'pec') }, stdio: 'pipe' });
-  proc = spawn(process.execPath, [...op, 'server.js'], { cwd: raiz, stdio: 'pipe', env: { ...process.env, PORT: String(PORTA), DATA_DIR: dir, ADMIN_SENHA: SENHA_ADMIN, FHIR_URL: `http://127.0.0.1:${PORTA_FHIR}/fhir`, LEMBRETES_INTERVALO_MS: '400', BACKUP_ATRASO_MS: '300', SINCRONIZAR_UNIDADES: '0', NODE_TLS_REJECT_UNAUTHORIZED: '0', RNDS_TESTE_SEM_CERTIFICADO: '1', RNDS_SOLICITANTE: '1234-teste', RNDS_AUTH_URL: `http://127.0.0.1:${PORTA_FHIR}/rnds/token`, RNDS_EHR_URL: `http://127.0.0.1:${PORTA_FHIR}/rnds/ehr` } });
+  pec = spawn(process.execPath, [...op, 'test/pec-teste.js'], { cwd: raiz, env: { ...process.env, MODO_INTEGRADO: '0', PORT: String(PORTA_PEC), DATA_DIR: path.join(dir, 'pec') }, stdio: 'pipe' });
+  proc = spawn(process.execPath, [...op, 'server.js'], { cwd: raiz, stdio: 'pipe', env: { ...process.env, MODO_INTEGRADO: '0', PORT: String(PORTA), DATA_DIR: dir, ADMIN_SENHA: SENHA_ADMIN, FHIR_URL: `http://127.0.0.1:${PORTA_FHIR}/fhir`, LEMBRETES_INTERVALO_MS: '400', BACKUP_ATRASO_MS: '300', SINCRONIZAR_UNIDADES: '0', NODE_TLS_REJECT_UNAUTHORIZED: '0', RNDS_TESTE_SEM_CERTIFICADO: '1', RNDS_SOLICITANTE: '1234-teste', RNDS_AUTH_URL: `http://127.0.0.1:${PORTA_FHIR}/rnds/token`, RNDS_EHR_URL: `http://127.0.0.1:${PORTA_FHIR}/rnds/ehr` } });
   await esperar(BASE + '/api/saude'); await esperar(`http://127.0.0.1:${PORTA_PEC}/`);
   SENHAS.admin = SENHA_ADMIN;
 });
@@ -75,7 +75,7 @@ async function criarProfissional(admin, dados) {
 
 test('sem login não há dados; escrita exige o cabeçalho X-Cliente', async () => {
   const c = new Cliente();
-  const s = ok(await c.req('GET', '/api/saude')); assert.equal(s.versao, '1.8.0'); assert.equal(s.demo, undefined); assert.equal(s.versaoDemo, true);
+  const s = ok(await c.req('GET', '/api/saude')); assert.equal(s.versao, '1.9.0'); assert.equal(s.demo, undefined); assert.equal(s.versaoDemo, true);
   assert.equal((await c.req('GET', '/api/estado')).status, 401);
   assert.equal((await c.req('POST', '/api/entrar', { login: 'admin', senha: SENHA_ADMIN }, { semCabecalho: true })).status, 400);
   assert.equal((await c.req('POST', '/api/entrar', { login: 'admin', senha: 'errada' })).status, 401);
@@ -469,7 +469,7 @@ test('unidades de saúde de Tabira e Solidão (CNES)', async () => {
   // servidor novo com a sincronização ligada: todas entram no cadastro e aparecem no Portal com os contatos
   const d2 = fs.mkdtempSync(path.join(os.tmpdir(), 'cpm-un-'));
   const porta = 18000 + Math.floor(Math.random() * 1000);
-  const p2 = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { cwd: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), stdio: 'pipe', env: { ...process.env, PORT: String(porta), DATA_DIR: d2, ADMIN_SENHA: 'admin-unidades-1', BACKUP_ATRASO_MS: '999999' } });
+  const p2 = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { cwd: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), stdio: 'pipe', env: { ...process.env, MODO_INTEGRADO: '0', PORT: String(porta), DATA_DIR: d2, ADMIN_SENHA: 'admin-unidades-1', BACKUP_ATRASO_MS: '999999' } });
   try {
     let pub;
     for (let i = 0; i < 50 && !pub; i++) { try { pub = await (await fetch(`http://127.0.0.1:${porta}/api/publico`)).json(); } catch { await new Promise(r => setTimeout(r, 100)); } }

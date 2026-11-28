@@ -169,12 +169,11 @@
   async function entrarComo(lado) {
     var cab = { 'X-Cliente': 'demo', 'Content-Type': 'application/json' };
     await window.fetch('api/sair', { method: 'POST', headers: cab, body: '{}' }).catch(function () {});
-    var r = lado === 'servico'
-      ? await window.fetch('api/entrar', { method: 'POST', headers: cab, body: JSON.stringify({ login: DEMO.email, senha: DEMO.servico }) })
-      : await window.fetch('api/portal/entrar', { method: 'POST', headers: cab, body: JSON.stringify({ documento: DEMO.email, senha: DEMO.cidada }) });
+    // v1.9 (modo integrado): a cidadã não tem login; "Página da cidadã" mostra a área pública
+    var r = lado === 'servico' ? await window.fetch('api/entrar', { method: 'POST', headers: cab, body: JSON.stringify({ login: DEMO.email, senha: DEMO.servico }) }) : { ok: true };
     if (!r.ok) { alert('Não foi possível entrar. Tente "Recomeçar".'); return; }
     try { ['cpm-eu-v4', 'cpm-cache-v4', 'cpm-cfg-v4', 'cpm-ui-v4', 'cpm-saida-v4', 'cpm-visto-v4', 'cpm-modo'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
-    location.hash = lado === 'servico' ? '' : '#portal'; location.reload();
+    location.hash = ''; location.reload();
   }
   function recomecar() {
     if (!confirm('Apagar tudo o que foi feito nesta demonstração e começar de novo?')) return;
@@ -182,7 +181,7 @@
     salvarT = null; window.__demoAlterou = function () {};
     location.hash = ''; location.reload();
   }
-  var BARRA = '<span class="demo-acoes">Entrar direto como: <button type="button" data-demo="servico">Serviço de saúde</button> <button type="button" data-demo="cidada">Cidadã</button> <button type="button" data-demo="recomecar">Recomeçar</button></span>';
+  var BARRA = '<span class="demo-acoes">Entrar direto como: <button type="button" data-demo="servico">Serviço de saúde</button> <button type="button" data-demo="cidada">Página da cidadã</button> <button type="button" data-demo="recomecar">Recomeçar</button></span>';
   function completarFaixa() {
     var f = document.getElementById('faixa-demo'); if (!f || f.hidden || f.querySelector('.demo-acoes')) return;
     f.insertAdjacentHTML('beforeend', ' ' + BARRA);

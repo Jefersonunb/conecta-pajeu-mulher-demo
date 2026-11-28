@@ -34,7 +34,7 @@ const ultimaMsg = async cid => ok(await cid.req('GET', '/api/portal')).mensagens
 
 before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpm-ag-'));
-  proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { cwd: raiz, stdio: 'pipe', env: { ...process.env, PORT: String(PORTA), DATA_DIR: dir, ADMIN_SENHA: 'admin-ag-123', CONTAS_TESTE: '1', PRAZO_RESPOSTA_HORAS: String(PRAZO_H), BACKUP_ATRASO_MS: '600000' } });
+  proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { cwd: raiz, stdio: 'pipe', env: { ...process.env, MODO_INTEGRADO: '0', PORT: String(PORTA), DATA_DIR: dir, ADMIN_SENHA: 'admin-ag-123', CONTAS_TESTE: '1', PRAZO_RESPOSTA_HORAS: String(PRAZO_H), BACKUP_ATRASO_MS: '600000' } });
   await esperar(BASE + '/api/saude');
 });
 after(() => { proc && proc.kill(); try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} });

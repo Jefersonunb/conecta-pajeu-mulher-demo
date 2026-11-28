@@ -52,7 +52,14 @@ const AGENDA = ['admin', 'gestao', 'secretario', 'supervisor', 'medico', 'enferm
 const ehClinicoF = () => !!S.eu && CLINICOS.includes(S.eu.perfil);
 const podeAgendaF = () => !!S.eu && AGENDA.includes(S.eu.perfil);
 // Telas de cada área, de acordo com o perfil
+/* Modo integrado: o Conecta não concorre com o Meu SUS Digital, o Colo de Mãe e o e-SUS APS (ver README) */
+const integrado = () => !!(S.integrado || (S.publico && S.publico.integrado) || (S.integrado === undefined && lsGet('cpm-integrado', false)));
+const VIEWS_FORA_INTEGRADO = ['agenda', 'dia', 'movel', 'conteudos'];
 function viewsDe(r) {
+  const vs0 = viewsDe0(r);
+  return integrado() ? vs0.filter(([v]) => !VIEWS_FORA_INTEGRADO.includes(v)) : vs0;
+}
+function viewsDe0(r) {
   const vs = ROLES[r].views, pf = S.eu ? S.eu.perfil : '';
   if (r !== 'enfermeira') return r === 'gestao' && !ehAdminF() ? vs.filter(([v]) => !['usuarios', 'unidades', 'integracoes'].includes(v) && (pf !== 'secretario' || !['acessos'].includes(v))) : vs;
   if (pf === 'acs') return vs.filter(([v]) => ['dia', 'inicio', 'mensagens', 'mulheres', 'agenda', 'teleconsultas'].includes(v)).map(([v, l]) => [v, v === 'mensagens' ? 'Pedidos da área' : v === 'mulheres' ? 'Minha microárea' : l]);
@@ -325,7 +332,9 @@ function aplicarPerfil() {
 async function initStore() {
   clearTimeout(tentativa);
   try {
-    const r = await api('GET', 'eu'); S.eu = r.usuario; S.exigir2fa = !!r.exigir2fa; S.precisaLogin = false; S.semServidor = false; lsSet(LS_EU, S.eu);
+    const r = await api('GET', 'eu'); S.eu = r.usuario; S.exigir2fa = !!r.exigir2fa; S.integrado = !!r.integrado; lsSet('cpm-integrado', S.integrado); S.precisaLogin = false; S.semServidor = false; lsSet(LS_EU, S.eu);
+    // modo integrado: sessões antigas do Portal da cidadã são encerradas (o Portal agora é o Meu SUS Digital)
+    if (S.integrado && S.eu.perfil === 'cidada') { try { await api('POST', 'sair', {}); } catch (e) {} limparSessaoLocal(); lsDel(LS_EU); S.eu = null; S.precisaLogin = true; S.loginModo = 'paciente'; carregarPublico(); render(); return; }
     if (r.chaveCache) { guardarChave(r.chaveCache); await prepararChave(r.chaveCache); }
   } catch (e) {
     if (e.status === 401) { S.precisaLogin = true; S.eu = null; S.semServidor = false; modoPeloHash(); carregarPublico(); render(); return; }
@@ -354,7 +363,7 @@ function modoPeloHash() {
   else if (/^#portal-(ativar|entrar|pedir|movel|saiba|ajuda|unidades)/.test(h)) S.loginModo = h.split('-')[1];
   else if (/^#portal/.test(h)) S.loginModo = 'paciente';
 }
-async function carregarPublico() { try { S.publico = await api('GET', 'publico'); } catch (e) { S.publico = S.publico || null; } scheduleRender(); }
+async function carregarPublico() { try { S.publico = await api('GET', 'publico'); lsSet('cpm-integrado', !!S.publico.integrado); } catch (e) { S.publico = S.publico || null; } S.pubTentou = true; scheduleRender(); }
 async function verificarFhir() { try { S.fhir = await api('GET', 'fhir/status'); } catch (e) { S.fhir = null; } scheduleRender(); }
 function limparSessaoLocal() {
   COLS.forEach(c => { S.data[c] = {}; S.loaded[c] = false; });

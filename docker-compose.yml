@@ -10,7 +10,7 @@ name: conecta-pajeu-mulher
 services:
   app:
     build: .
-    image: conecta-pajeu-mulher:1.8.0
+    image: conecta-pajeu-mulher:1.9.0
     ports:
       - "${PORTA:-8080}:8080"
     environment:
@@ -41,6 +41,10 @@ services:
       CONTAS_TESTE_SENHA_CIDADA: ${CONTAS_TESTE_SENHA_CIDADA:-demo-cidada}
       # 1 (padrão) mostra a faixa "Versão de demonstração" em todas as telas
       MODO_DEMO: ${MODO_DEMO:-1}
+      # Modo integrado (padrão desde a v1.9): sem Portal da cidadã com login, sem agenda da APS e sem registro clínico
+      # no Conecta. A cidadã usa o Meu SUS Digital e o Colo de Mãe; a equipe registra no PEC e no e-SUS Território.
+      # MODO_INTEGRADO=0 volta ao protótipo da v1.8.
+      MODO_INTEGRADO: ${MODO_INTEGRADO:-1}
       # --- Segurança (v1.8) ---
       # Chave que cifra no banco as senhas e tokens das integrações (AES-256-GCM). Gere com 40+ caracteres
       # aleatórios e guarde fora do servidor: sem ela, os segredos gravados não podem ser lidos.

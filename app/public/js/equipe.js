@@ -176,7 +176,7 @@ function formPaciente(d) {
     + '<fieldset><legend>Acompanhamento</legend>' + cb('gestante', 'Gestante')
     + (d.gestante ? '<div class="grid g2" style="gap:10px"><label class="f" for="pc-dum">Data da última menstruação (DUM)<input id="pc-dum" type="date" class="in" data-bind="pac.dum" value="' + esc(d.dum) + '" max="' + dataInput(now()) + '"></label><label class="f" for="pc-risco">Risco gestacional<select id="pc-risco" class="in" data-bind="pac.risco">' + [['baixo', 'Habitual'], ['medio', 'Médio'], ['alto', 'Alto']].map(([k, l]) => '<option value="' + k + '"' + (d.risco === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label></div><label class="f" for="pc-mot">Motivo do risco<input id="pc-mot" class="in" data-bind="pac.motivo" value="' + esc(d.motivo) + '" placeholder="Ex.: hipertensão, diabetes, idade"></label>' + cb('coloDeMae', 'Inscrita no programa Colo de Mãe (SES-PE)') : '')
     + cb('monitorarPA', 'Acompanhar pressão arterial pelo Portal') + '</fieldset>'
-    + '<fieldset><legend>A mulher autorizou contato por</legend>' + cb('autoriza.ligacao', 'Ligação') + cb('autoriza.whatsapp', 'WhatsApp') + cb('autoriza.sms', 'SMS') + (d.gestante ? cb('autoriza.educativas', 'Mensagens semanais de orientação da gestação e do pós-parto') : '') + '</fieldset>'
+    + '<fieldset><legend>A mulher autorizou contato por</legend>' + cb('autoriza.ligacao', 'Ligação') + cb('autoriza.whatsapp', 'WhatsApp') + cb('autoriza.sms', 'SMS') + (d.gestante && !integrado() ? cb('autoriza.educativas', 'Mensagens semanais de orientação da gestação e do pós-parto') : '') + '</fieldset>'
     + cb('lgpd', 'A mulher foi informada sobre o uso dos seus dados pela equipe de saúde (LGPD)')
     + '<div class="erro" role="alert">' + esc(d.erro || '') + '</div>'
     + '<div class="row"><button class="btn primary" type="submit">Salvar cadastro</button><button class="btn ghost" type="button" data-act="cancelar-pac">Cancelar</button></div></form>';
@@ -257,7 +257,7 @@ function examesPaciente(p) {
       + (d.tipo === 'dnahpv' ? '<label class="f">Resultado do DNA-HPV<select class="in" data-bind="ex.hpv" data-act="rerender"><option value="">Aguardando / não informado</option>' + Object.entries(RC.RESULTADOS_HPV).map(([k, l]) => opt(k, l, d.hpv)).join('') + '</select><span class="hint">Define a conclusão e a conduta (Diretrizes INCA/MS 2025).</span></label>' : '')
       + '<label class="f">Resultado (para a ficha e para a mulher)<textarea class="in" rows="2" data-bind="ex.resultado" placeholder="Ex.: DNA-HPV oncogênico não detectado">' + esc(d.resultado) + '</textarea></label>'
       + '<label class="f">Orientação para a mulher<textarea class="in" rows="2" data-bind="ex.orientacao" placeholder="Ex.: repetir o exame em 5 anos">' + esc(d.orientacao) + '</textarea></label>'
-      + (d.conclusao !== 'aguardando' ? '<label class="check"><input type="checkbox" data-bind="ex.liberado"' + (d.liberado ? ' checked' : '') + '>Liberar o resultado no Portal da Mulher (ela recebe um aviso)</label>' : '')
+      + (d.conclusao !== 'aguardando' && !integrado() ? '<label class="check"><input type="checkbox" data-bind="ex.liberado"' + (d.liberado ? ' checked' : '') + '>Liberar o resultado no Portal da Mulher (ela recebe um aviso)</label>' : '')
       + (d.conclusao === 'alterado' ? '<div class="banner warn small">Resultado alterado: prefira conversar com a mulher antes de liberar no Portal, e registre o encaminhamento.</div>' : '')
       + '<div class="erro" role="alert">' + esc(d.erro || '') + '</div><div class="row"><button class="btn primary sm" type="submit">Salvar exame</button><button class="btn ghost sm" type="button" data-act="cancelar-exame">Cancelar</button></div></form>';
   }
@@ -300,6 +300,7 @@ function threadHtml(c, compacto) {
   }).join('');
 }
 function composer(p) {
+  if (integrado()) return ''; // sem Portal da cidadã: o contato é por telefone, WhatsApp ou SMS da unidade
   const ativo = p.portal && p.portal.status === 'ativo';
   return '<form id="formmsg" data-id="' + p.id + '" class="stack" style="gap:8px"><label class="f" for="mdl-' + p.id + '">Modelo<select id="mdl-' + p.id + '" class="in" data-act="modelo" data-id="' + p.id + '"><option value="">Escrever do zero</option>' + modelosMsg(p).map(m => '<option value="' + m[0] + '">' + esc(m[1]) + '</option>').join('') + '</select></label>'
     + '<label class="f" for="msg-' + p.id + '">Mensagem pelo Portal<textarea id="msg-' + p.id + '" class="in" rows="3" data-bind="msg.' + p.id + '" placeholder="Escreva para ' + esc(primeiroNome(p.nome)) + '. Não escreva diagnóstico por mensagem.">' + esc(UI.draft.msg[p.id] || '') + '</textarea></label>'
@@ -317,7 +318,7 @@ function botoesContato(p, alerta) {
   // canal oficial configurado: envio pelo servidor (registrado); senão, abre no aparelho do profissional
   const oficial = (canal, rot, ok, motivo) => ok && p.tel ? '<button class="btn outline sm" data-act="canal-enviar" data-canal="' + canal + '" data-id="' + p.id + '">' + ico(canal, 18) + ' ' + rot + '</button>' : '<span class="btn outline sm" aria-disabled="true" style="opacity:.5" title="' + esc(p.tel ? motivo : semTel) + '">' + ico(canal, 18) + ' ' + rot + '</span>';
   return '<div class="row" style="gap:6px">'
-    + '<button class="btn primary sm" data-act="video" data-id="' + p.id + '">' + ico('video', 18) + ' Teleconsulta agora</button>'
+    + (integrado() ? '' : '<button class="btn primary sm" data-act="video" data-id="' + p.id + '">' + ico('video', 18) + ' Teleconsulta agora</button>')
     + (C.telefonia ? (aut.ligacao !== false && p.tel ? '<button class="btn outline sm" data-act="ligar-central" data-id="' + p.id + '">' + ico('telefone', 18) + ' Ligar pela central</button>' : oficial('telefone', 'Ligar pela central', false, 'A mulher não autorizou ligação')) : b('telefone', 'Ligar', telLink(p.tel), aut.ligacao !== false, p.tel ? 'A mulher não autorizou ligação' : semTel))
     + (C.whatsapp ? oficial('whatsapp', 'WhatsApp oficial', !!aut.whatsapp, 'A mulher não autorizou WhatsApp') + (aut.whatsapp && p.tel ? '<a class="btn outline sm" href="sala.html#wa:' + esc(p.id) + '" target="_blank" rel="noopener">' + ico('telefone', 18) + ' Ligar pelo WhatsApp</a>' : '') : b('whatsapp', 'WhatsApp', waLink(p.tel, txt), !!aut.whatsapp, p.tel ? 'A mulher não autorizou WhatsApp' : semTel))
     + (C.sms ? oficial('sms', 'SMS', !!aut.sms, 'A mulher não autorizou SMS') : b('sms', 'SMS', smsLink(p.tel, txt), !!aut.sms, p.tel ? 'A mulher não autorizou SMS' : semTel))
@@ -330,8 +331,8 @@ function painelContato(p) {
   const st = p.portal || {};
   return '<section class="card"><div class="row between"><h2>Contato</h2>' + (c && c.aguardando ? '<button class="btn ghost sm" data-act="conversa-lida" data-id="' + p.id + '">Marcar mensagens como resolvidas</button>' : '') + '</div>'
     + botoesContato(p)
-    + '<div class="row between" style="background:var(--surface-2);border-radius:10px;padding:10px 12px"><div>' + portalStatus(p) + '</div>' + (podePortal ? '<div class="row" style="gap:6px"><button class="btn outline sm" data-act="convite" data-id="' + p.id + '">' + ico('chave', 16) + ' ' + (st.status === 'ativo' ? 'Novo código (esqueceu a senha)' : st.status === 'convidada' ? 'Gerar novo código' : 'Dar acesso ao Portal') + '</button>' + (st.status === 'ativo' || st.status === 'convidada' ? '<button class="btn ghost sm" data-act="bloquear-portal" data-id="' + p.id + '">Bloquear</button>' : '') + '</div>' : '') + '</div>'
-    + '<div class="chat thread"><div class="body" id="threadbody">' + threadHtml(c, true) + '</div></div>'
+    + (integrado() ? '' : '<div class="row between" style="background:var(--surface-2);border-radius:10px;padding:10px 12px"><div>' + portalStatus(p) + '</div>' + (podePortal ? '<div class="row" style="gap:6px"><button class="btn outline sm" data-act="convite" data-id="' + p.id + '">' + ico('chave', 16) + ' ' + (st.status === 'ativo' ? 'Novo código (esqueceu a senha)' : st.status === 'convidada' ? 'Gerar novo código' : 'Dar acesso ao Portal') + '</button>' + (st.status === 'ativo' || st.status === 'convidada' ? '<button class="btn ghost sm" data-act="bloquear-portal" data-id="' + p.id + '">Bloquear</button>' : '') + '</div>' : '') + '</div>')
+    + (integrado() && !(c && c.msgs && c.msgs.length) ? '' : '<div class="chat thread"><div class="body" id="threadbody">' + threadHtml(c, true) + '</div></div>')
     + composer(p)
     + (ks.length ? '<div class="stack" style="gap:4px"><b class="small">Últimos contatos</b>' + ks.map(k => '<div class="row between small" style="border-top:1px solid var(--line);padding-top:6px"><span><b>' + esc(CANAIS[k.canal] || k.canal) + '</b> · ' + esc(k.desfecho || '') + (k.obs && k.canal !== 'portal' ? ' · ' + esc(k.obs) : '') + '</span><span class="muted">' + esc(k.por) + ' · ' + fmtDH(k.at) + '</span></div>').join('') + '</div>' : '')
     + '</section>';

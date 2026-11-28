@@ -35,7 +35,7 @@ const admin = async () => { const c = new Cliente(); ok(await c.req('POST', '/ap
 before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpm-seg-'));
   // PROXIES_CONFIAVEIS vazio de propósito: a conexão local do teste NÃO é um proxy confiável
-  proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { cwd: raiz, stdio: 'pipe', env: { ...process.env, PORT: String(PORTA), DATA_DIR: dir, ADMIN_SENHA: 'admin-seg-123', PROXIES_CONFIAVEIS: '10.99.99.99', CHAVE_SEGREDOS, CHAVE_BACKUP, BACKUP_ATRASO_MS: '300', BACKUP_EXTERNO: path.join(dir, 'externo') } });
+  proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { cwd: raiz, stdio: 'pipe', env: { ...process.env, MODO_INTEGRADO: '0', PORT: String(PORTA), DATA_DIR: dir, ADMIN_SENHA: 'admin-seg-123', PROXIES_CONFIAVEIS: '10.99.99.99', CHAVE_SEGREDOS, CHAVE_BACKUP, BACKUP_ATRASO_MS: '300', BACKUP_EXTERNO: path.join(dir, 'externo') } });
   await esperar(BASE + '/api/saude');
 });
 after(() => { proc && proc.kill(); try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} });
@@ -68,7 +68,7 @@ test('segundo fator (TOTP): códigos do RFC 6238 e login em duas etapas', async 
 test('segundo fator na API, canal ao vivo fechado ao desativar a conta', async () => {
   // o teste anterior bloqueou o admin (IP e conta) por 15 minutos; reinicia o servidor para zerar os limites
   proc.kill(); await new Promise(r => setTimeout(r, 300));
-  proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { cwd: raiz, stdio: 'pipe', env: { ...process.env, PORT: String(PORTA), DATA_DIR: dir, ADMIN_SENHA: 'admin-seg-123', PROXIES_CONFIAVEIS: '10.99.99.99', CHAVE_SEGREDOS, CHAVE_BACKUP, BACKUP_ATRASO_MS: '300', BACKUP_EXTERNO: path.join(dir, 'externo') } });
+  proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { cwd: raiz, stdio: 'pipe', env: { ...process.env, MODO_INTEGRADO: '0', PORT: String(PORTA), DATA_DIR: dir, ADMIN_SENHA: 'admin-seg-123', PROXIES_CONFIAVEIS: '10.99.99.99', CHAVE_SEGREDOS, CHAVE_BACKUP, BACKUP_ATRASO_MS: '300', BACKUP_EXTERNO: path.join(dir, 'externo') } });
   await esperar(BASE + '/api/saude');
   const adm = await admin();
   const cfg = ok(await adm.req('GET', '/api/config')); const un = Object.keys(cfg.unidades)[0];

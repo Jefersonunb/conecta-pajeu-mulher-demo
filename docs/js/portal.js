@@ -8,10 +8,33 @@ const conteudos = () => (S.eu && S.portal ? S.portal.conteudos : S.publico && S.
 const casa = (o) => '<' + (o.tag || 'button type="button"') + ' class="casa ' + (o.larga ? 'larga ' : '') + 'c-' + o.cor + '"' + (o.act ? ' data-act="' + o.act + '"' : '') + (o.v != null ? ' data-v="' + esc(o.v) + '"' : '') + (o.id ? ' data-id="' + esc(o.id) + '"' : '') + '><span class="tp ' + (o.forma || 'stp') + '"></span><span class="fr">' + (o.ico ? ico(o.ico, 36) : '') + (o.n ? '<span class="dotc">' + o.n + '</span>' : '') + '<' + (o.h || 'h2') + '>' + o.titulo + '</' + (o.h || 'h2') + '>' + (o.texto ? '<p>' + o.texto + '</p>' : '') + (o.acoes ? '<span class="acoes">' + o.acoes + '</span>' : '') + '</span></' + (o.tag ? o.tag.split(' ')[0] : 'button') + '>';
 const FORMAS = ['stp', 'arc', 'tri'];
 function topoPortal(sub, direita, nav) {
-  return faixaTopo(direita) + '<header class="topbar portal-top" style="display:flex"><div class="topo-in">' + marca('<div style="min-width:0"><b>Portal da Mulher</b><span>' + sub + '</span></div>') + (nav || '') + botaoLetra() + '<button class="sairrapido" data-act="sair-rapido" title="Fecha esta página na hora">Sair rápido</button></div></header>';
+  return faixaTopo(direita) + '<header class="topbar portal-top" style="display:flex"><div class="topo-in">' + marca('<div style="min-width:0"><b>' + (integrado() ? 'Saúde da Mulher' : 'Portal da Mulher') + '</b><span>' + sub + '</span></div>') + (nav || '') + botaoLetra() + '<button class="sairrapido" data-act="sair-rapido" title="Fecha esta página na hora">Sair rápido</button></div></header>';
 }
 const linkProfissional = '<button class="linkbtn" data-act="login-modo" data-v="equipe">Sou profissional de saúde</button>';
+/* Modo integrado: a página pública só aponta para os canais oficiais; não há Portal com login */
+function viewPublicoIntegrado() {
+  const m = S.loginModo, P = S.publico, C = (P && P.canais) || {};
+  const topo = topoPortal(esc(P ? P.servico : 'Conecta Pajeú Mulher'), linkProfissional);
+  const voltar = '<button class="btn ghost sm" data-act="login-modo" data-v="paciente" style="align-self:flex-start">‹ Voltar</button>';
+  let corpo;
+  if (m === 'ajuda') corpo = '<div class="coluna">' + voltar + viewAjuda(false) + '</div>';
+  else if (m === 'unidades') corpo = voltar + viewUnidades(null);
+  else if (m === 'privacidade') corpo = '<div class="coluna">' + voltar + viewPrivacidade(P && P.lgpd) + '</div>';
+  else {
+    const ms = C.meuSus || { url: 'https://meususdigital.saude.gov.br' }, cm = C.coloDeMae || { telefone: '155' };
+    corpo = '<div class="home"><div class="home-txt"><h1 class="ola">Saúde da mulher no Pajeú</h1><p class="muted">Os serviços digitais do SUS ficam no Meu SUS Digital, com a sua conta gov.br. Gestante tem também o acompanhamento do Colo de Mãe, do Governo de Pernambuco.</p></div>'
+      + '<div class="casas pubgrid">'
+      + casa({ tag: 'a href="' + esc(ms.url) + '" target="_blank" rel="noopener"', larga: true, cor: 'anil', forma: 'stp', ico: 'agenda', titulo: 'Meu SUS Digital', texto: 'Marcar consulta na sua unidade, ver exames, vacinas e a Caderneta da Gestante.' })
+      + casa({ tag: 'a href="tel:' + esc(cm.telefone) + '"', cor: 'rosa', forma: 'arc', ico: 'cuidados', titulo: 'Gestante: Colo de Mãe', texto: 'Ligue ' + esc(cm.telefone) + ' ou use o app PE.GOV. Acompanha a gestação, o pós-parto e o bebê até 2 anos.' })
+      + casa({ cor: 'agua', forma: 'arc', ico: 'unidades', titulo: 'Unidades de saúde', texto: 'Endereços, telefones e horários em Tabira e Solidão.', act: 'login-modo', v: 'unidades' })
+      + casa({ larga: true, cor: 'telha', forma: 'tri', ico: 'ajuda', titulo: 'Preciso de ajuda', texto: 'Telefones de emergência, apoio psicológico pelo SUS e contato com sigilo.', act: 'login-modo', v: 'ajuda' })
+      + '</div></div>';
+  }
+  return '<div class="portal">' + topo + '<main class="main fadein portal-main">' + corpo + (m === 'privacidade' ? '' : '<p class="small" style="text-align:center;margin:18px 0 0"><button class="linkbtn" data-act="login-modo" data-v="privacidade">Como usamos seus dados</button></p>') + '</main></div>';
+}
 function viewPublico() {
+  if (!S.publico && !S.pubTentou && !lsGet('cpm-integrado', null)) return '<div class="portal"><main class="main portal-main"><div class="loading" role="status">Carregando…</div></main></div>';
+  if (integrado()) return viewPublicoIntegrado();
   const m = S.loginModo, P = S.publico;
   const topo = topoPortal(esc(P ? P.servico : 'Conecta Pajeú Mulher'), linkProfissional);
   let corpo;
@@ -81,7 +104,8 @@ function viewAjuda(logada) {
   return '<section class="card" style="border:2px solid var(--urg-solid)"><div class="row between"><h2 style="margin:0">Preciso de ajuda</h2><button class="btn danger sm" data-act="sair-rapido">Sair rápido</button></div>'
     + '<p class="small" style="margin:0">O botão <b>Sair rápido</b> fecha esta página na hora e abre uma busca sobre o tempo.</p>'
     + '<div class="stack" style="gap:8px">' + tel('190', 'Polícia', 'Em perigo agora') + tel('180', 'Central de Atendimento à Mulher', 'Gratuito, 24 horas, não precisa dizer o nome') + tel('192', 'SAMU', 'Emergência de saúde') + tel('188', 'CVV', 'Apoio emocional, 24 horas') + '</div>'
-    + '<p class="small" style="margin:0"><b>Violência sexual:</b> procure um serviço de saúde o quanto antes, de preferência em até 72 horas. O atendimento é imediato, gratuito e não depende de boletim de ocorrência.</p></section>'
+    + '<p class="small" style="margin:0"><b>Violência sexual:</b> procure um serviço de saúde o quanto antes, de preferência em até 72 horas. O atendimento é imediato, gratuito e não depende de boletim de ocorrência.</p>'
+    + (integrado() ? '<p class="small" style="margin:0"><b>Apoio psicológico gratuito, a distância:</b> o SUS tem teleatendimento para mulheres em situação de violência. Peça na sua unidade de saúde ou procure no <a href="https://meususdigital.saude.gov.br" target="_blank" rel="noopener">Meu SUS Digital</a>.</p>' : '') + '</section>'
     + (logada ? formPedidoSigilosoPortal() : formPedidoPublico(true));
 }
 function viewMovelPublico() {

@@ -1,4 +1,4 @@
-# Conecta Pajeú Mulher — versão demo (v1.8.0)
+# Conecta Pajeú Mulher — versão demo (v1.9.0)
 
 > [!WARNING]
 > **VERSÃO DE DEMONSTRAÇÃO, SÓ PARA TESTE.**
@@ -8,13 +8,13 @@
 > - Todas as telas mostram a faixa "Versão de demonstração" (`MODO_DEMO=1`, o padrão).
 > - Integrações com WhatsApp, SMS, telefonia, PEC e RNDS foram testadas apenas com servidores simulados.
 
-Teleinterconsulta regional e **Portal da Mulher** para a saúde da mulher no Pajeú (Tabira e Solidão, PE).
+Teleinterconsulta regional para a saúde da mulher no Pajeú (Tabira e Solidão, PE). Desde a v1.9 o Conecta não é aplicativo da cidadã: ele trabalha por trás do Meu SUS Digital, do Colo de Mãe (SES-PE) e do e-SUS APS.
 
 ## Demo online (sem instalar nada)
 
 **https://jefersonunb.github.io/conecta-pajeu-mulher-demo/**
 
-Na faixa amarela do alto, entre com um toque como **Serviço de saúde** (administração, acesso total) ou como **Cidadã**. Não há cadastro.
+Na faixa amarela do alto, entre com um toque como **Serviço de saúde** (administração, acesso total) ou veja a **Página da cidadã**, que só aponta para os canais oficiais. Não há cadastro.
 
 O próprio servidor do sistema roda dentro do navegador de quem abre a página, com SQLite em WebAssembly (sql.js). Não existe servidor nem banco de dados externo. O que você fizer fica guardado só no seu navegador, e o botão **Recomeçar** apaga tudo.
 
@@ -23,7 +23,7 @@ Por ser só no navegador, algumas partes não funcionam nesta versão online:
 - avisos no celular;
 - WhatsApp, SMS e PEC.
 
-Para experimentar o fluxo completo, entre como cidadã e peça um horário. Depois entre como serviço, confirme em Agenda e volte como cidadã para ver o aviso.
+Para experimentar, entre como serviço, cadastre uma mulher e faça um pedido de teleinterconsulta; depois veja a fila em Regulação e responda como Especialista.
 
 A página é gerada a partir do código do app com `cd demo-web && npm install && node build.mjs`, que grava em `docs/`. O GitHub Pages publica essa pasta.
 
@@ -41,11 +41,32 @@ No Windows, dê dois cliques em `iniciar.cmd`. Depois abra http://localhost:8080
 | Lado | Onde entrar | Login | Senha |
 |---|---|---|---|
 | Serviço (administrador, acesso total) | "Sou profissional de saúde" | `demo@conecta-pajeu.exemplo` | `demo-servico` |
-| Cidadã | "Entrar no meu Portal" | `demo@conecta-pajeu.exemplo` | `demo-cidada` |
+| Cidadã (só com `MODO_INTEGRADO=0`) | "Entrar no meu Portal" | `demo@conecta-pajeu.exemplo` | `demo-cidada` |
 
 Sem Docker (Node 22 ou mais recente, sem dependências), rode `cd app && CONTAS_TESTE=1 node server.js`. Os testes rodam com `cd app && npm test`.
 
 O logo, no alto de todas as telas, volta à página inicial: o início do Portal para a cidadã e a primeira tela do perfil para a equipe.
+
+## Novidades da v1.9: modo integrado, sem concorrer com o SUS Digital
+
+A reavaliação de 28/11/2026 mostrou que 20 das 24 funções da v1.8 repetiam ou sombreavam o que a cidadã e a equipe já têm. Ter um Portal próprio criaria mais um canal e mais uma senha para a cidadã. A equipe também teria de registrar tudo duas vezes, porque só o que está no PEC conta para o C3 e o C7.
+- **Meu SUS Digital:** agendamento online ligado ao PEC, lembretes, exames, vacinas, Caderneta da Gestante e teleatendimento para mulheres em situação de violência.
+- **Colo de Mãe (SES-PE):** cadastro pelo app PE.GOV ou pelo 155, com madrinhas que acompanham a gestação, o pós-parto e o bebê.
+- **PEC e e-SUS Território:** registro clínico e visitas do ACS.
+
+Com `MODO_INTEGRADO=1`, o padrão:
+- **Para a cidadã:** a página pública só aponta para o Meu SUS Digital, o Colo de Mãe (155 e PE.GOV), as unidades de saúde e o "Preciso de ajuda". O pedido de contato sigiloso continua.
+- **Desligados:**
+  - Portal com login e contas de cidadã, e convite de acesso;
+  - agenda da APS, inscrição pública na unidade móvel e "Saiba mais";
+  - avisos, lembretes, WhatsApp e SMS para a cidadã, e mensagens semanais.
+- **Para a equipe:**
+  - a ficha mostra o acompanhamento só para leitura. Consultas, vacinas, testes, visitas, EPDS e parto são registrados no PEC e no e-SUS Território;
+  - a notificação de violência é feita no Sinan;
+  - a gravação de teleconsultas começa desligada; a coordenação pode ligá-la em Gestão > Integrações.
+- **Continuam:** a teleinterconsulta regional (fila, regulação, especialista, ficha LEDI e RATI na RNDS), os indicadores, a importação e a devolutiva do Colo de Mãe, os alertas de pressão e a área da equipe.
+
+`MODO_INTEGRADO=0` volta ao protótipo da v1.8 (os testes antigos rodam assim). Próximo passo: ler os dados do PEC de cada município, conforme a forma que o DATASUS indicar, para alimentar a ficha e os indicadores sem digitação.
 
 ## Novidades da v1.8: correções do diagnóstico, cuidado da mulher e integrações (protótipo)
 

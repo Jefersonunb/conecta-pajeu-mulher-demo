@@ -27,6 +27,8 @@ export function criarTelessaude(d) {
   const GRAV_DIR = path.join(DATA_DIR, 'gravacoes');
   fs.mkdirSync(GRAV_DIR, { recursive: true });
   const MAX_GRAVACAO = Number(process.env.MAX_GRAVACAO_MB || 2048) * 1024 * 1024;
+  // Gravação: desligada por padrão no modo integrado; a coordenação liga em Gestão > Integrações
+  const gravacaoPermitida = () => { const v = param('gravacao_permitida'); return v ? v === '1' : process.env.MODO_INTEGRADO === '0'; };
   const retencaoDias = () => Number(param('retencao_gravacao_dias') || process.env.RETENCAO_GRAVACAO_DIAS || 30);
 
   db.exec(`
@@ -170,7 +172,7 @@ export function criarTelessaude(d) {
     const paciente = !!pac && c.paciente !== false;
     if (1 + outros.length + (paciente ? 1 : 0) > MAX_PARTICIPANTES) throw erro(400, 'No protótipo, a sala comporta até ' + MAX_PARTICIPANTES + ' pessoas (vídeo direto entre os aparelhos).');
     const pacDoc = pac && doc('pacientes', pac);
-    return { tipo, titulo: titulo.length >= 3 ? titulo.slice(0, 120) : (TIPOS_SALA[tipo] + (pacDoc ? ': ' + pacDoc.nome.split(' ')[0] : '')), quando, duracao, pac, paciente, participantes: [u.id, ...new Set(outros)], gravar: c.gravar !== false };
+    return { tipo, titulo: titulo.length >= 3 ? titulo.slice(0, 120) : (TIPOS_SALA[tipo] + (pacDoc ? ': ' + pacDoc.nome.split(' ')[0] : '')), quando, duracao, pac, paciente, participantes: [u.id, ...new Set(outros)], gravar: gravacaoPermitida() && c.gravar !== false }; // gravação só quando a coordenação liga em Integrações
   }
   function novoConvite(s) {
     const token = crypto.randomBytes(18).toString('base64url');

@@ -85,7 +85,7 @@ before(async () => {
     s.on('error', () => {});
   }).listen(P_AMI);
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpm-tele-'));
-  proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { cwd: raiz, stdio: 'pipe', env: { ...process.env, PORT: String(PORTA), DATA_DIR: dir, ADMIN_SENHA: SENHAS.admin, SINCRONIZAR_UNIDADES: '0', WA_BASE: `http://127.0.0.1:${P_WA}`, RETENCAO_GRAVACAO_DIAS: '0.0001', GRAVACOES_INTERVALO_MS: '300', BACKUP_ATRASO_MS: '600000' } });
+  proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { cwd: raiz, stdio: 'pipe', env: { ...process.env, MODO_INTEGRADO: '0', PORT: String(PORTA), DATA_DIR: dir, ADMIN_SENHA: SENHAS.admin, SINCRONIZAR_UNIDADES: '0', WA_BASE: `http://127.0.0.1:${P_WA}`, RETENCAO_GRAVACAO_DIAS: '0.0001', GRAVACOES_INTERVALO_MS: '300', BACKUP_ATRASO_MS: '600000' } });
   await esperar(BASE + '/api/saude');
   // cadastros mínimos
   const admin = await como('admin');
