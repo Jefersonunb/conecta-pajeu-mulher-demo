@@ -47,6 +47,18 @@ Sem Docker (Node 22 ou mais recente, sem dependências), rode `cd app && CONTAS_
 
 O logo, no alto de todas as telas, volta à página inicial: o início do Portal para a cidadã e a primeira tela do perfil para a equipe.
 
+## Novidades da v1.10: Sala de Situação Territorial - Pajeú
+
+Uma seção **pública** (sem login), aberta pelo cartão **Sala de Situação do Pajeú** na página inicial e pelo menu da equipe, em `situacao.html`.
+Reúne o que se sabe sobre os 17 municípios do Sertão do Pajeú, com destaque para **Tabira** e **Solidão**:
+
+- **Filtro por cidade**: a rua de fachadas escolhe Tabira e Solidão (padrão), o Pajeú inteiro ou qualquer um dos 17 municípios. O endereço da página guarda a escolha (`situacao.html#/tabira/mapa`).
+- **Situação**: Painel (trilha da metodologia, alertas, números do território, 8 indicadores-chave à escolha, do sinal à resposta, o que já existe), Dados e inteligência (onde estamos, fatores nos 6 eixos, 71 indicadores com detalhe por município e CSV, diagnóstico, cartografia social, dados primários, plano popular, estudos, contexto, fontes, exportar), Mapa (municípios por indicador, setores censitários do Censo 2022, escolas, unidades de saúde, CRAS/CREAS, bibliotecas) e Linha do tempo.
+- **Ciclo**: Sinais (o que a comunidade apontou na cartografia social, com nota), Resposta (134 ações do plano popular com prazo e responsável) e Ciclo.
+- **Fontes**: IBGE (Censo 2022, SIDRA), DataSUS (SIM, SINASC, SINAN, CNES, SIH), INEP, Atlas da Violência, IPS Brasil, IDSC-BR, IBP/CIDACS, Atlas Brasil, cadastros de equipamentos públicos, e o diagnóstico, a cartografia social e os planos populares de Tabira e Solidão (Fiocruz Brasília, plataforma Ágora). Estudos e contexto regional levantados na web, cada um com link.
+- Nenhum dado pessoal: telefones e nomes de pessoas que aparecem nos documentos originais foram retirados.
+- Os dados ficam em `app/public/territorio/` e são remontados com `ferramentas/sala-situacao/montar.py` (o conteúdo levantado à mão fica em `curadoria.json`).
+
 ## Novidades da v1.9: modo integrado, sem concorrer com o SUS Digital
 
 A reavaliação de 28/11/2026 mostrou que 20 das 24 funções da v1.8 repetiam ou sombreavam o que a cidadã e a equipe já têm. Ter um Portal próprio criaria mais um canal e mais uma senha para a cidadã. A equipe também teria de registrar tudo duas vezes, porque só o que está no PEC conta para o C3 e o C7.

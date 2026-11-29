@@ -64,6 +64,7 @@ function render() {
   const servico = CFG && CFG.servico ? CFG.servico : 'Conecta Pajeú Mulher';
   const side = '<aside class="side" aria-label="Telas">' + marca('<div><b>' + esc(servico) + '</b><span>Saúde da mulher no Pajeú</span></div>')
     + '<nav class="roles" aria-label="Áreas"><div class="rl">' + (permitidos.length > 1 ? 'Áreas' : 'Telas') + '</div>' + roleNav + '</nav>'
+    + '<nav class="roles" aria-label="Território"><div class="rl">Território</div><a class="navbtn" href="situacao.html" target="_blank" rel="noopener">Sala de Situação do Pajeú</a></nav>'
     + '<div class="side-foot">' + modeChip + userbox + '</div></aside>';
   const top = '<header class="topbar">' + marca('<div style="min-width:0"><b>Conecta Pajeú</b><span>' + esc(S.online ? 'Conectado' : 'Sem conexão') + '</span></div>')
     + (permitidos.length > 1 ? '<label class="sr" style="position:absolute;left:-9999px" for="rolesel">Área</label><select id="rolesel" data-act="rolesel" aria-label="Área">'

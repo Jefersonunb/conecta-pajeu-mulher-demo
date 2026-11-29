@@ -28,6 +28,7 @@ function viewPublicoIntegrado() {
       + casa({ tag: 'a href="tel:' + esc(cm.telefone) + '"', cor: 'rosa', forma: 'arc', ico: 'cuidados', titulo: 'Gestante: Colo de Mãe', texto: 'Ligue ' + esc(cm.telefone) + ' ou use o app PE.GOV. Acompanha a gestação, o pós-parto e o bebê até 2 anos.' })
       + casa({ cor: 'agua', forma: 'arc', ico: 'unidades', titulo: 'Unidades de saúde', texto: 'Endereços, telefones e horários em Tabira e Solidão.', act: 'login-modo', v: 'unidades' })
       + casa({ larga: true, cor: 'telha', forma: 'tri', ico: 'ajuda', titulo: 'Preciso de ajuda', texto: 'Telefones de emergência, apoio psicológico pelo SUS e contato com sigilo.', act: 'login-modo', v: 'ajuda' })
+      + casa({ tag: 'a href="situacao.html"', larga: true, cor: 'ocre', forma: 'stp', ico: 'indicadores', titulo: 'Sala de Situação do Pajeú', texto: 'Dados, mapa, diagnóstico e plano popular das 17 cidades do Pajeú, com destaque para Tabira e Solidão.' })
       + '</div></div>';
   }
   return '<div class="portal">' + topo + '<main class="main fadein portal-main">' + corpo + (m === 'privacidade' ? '' : '<p class="small" style="text-align:center;margin:18px 0 0"><button class="linkbtn" data-act="login-modo" data-v="privacidade">Como usamos seus dados</button></p>') + '</main></div>';
@@ -60,6 +61,7 @@ function viewPublico() {
       + casa({ cor: 'ocre', forma: 'tri', ico: 'movel', titulo: 'Unidade móvel', texto: prox ? 'Próxima: ' + esc(prox.municipio) + ', ' + esc(fmtDia(acaoInicio(prox))) : 'Datas e inscrição', act: 'login-modo', v: 'movel' })
       + casa({ cor: 'agua', forma: 'stp', ico: 'saiba', titulo: 'Saiba mais', texto: 'Folhetos sobre a sua saúde.', act: 'login-modo', v: 'saiba' })
       + casa({ larga: true, cor: 'telha', forma: 'arc', ico: 'ajuda', titulo: 'Preciso de ajuda', texto: 'Ligar ou pedir contato com sigilo.', act: 'login-modo', v: 'ajuda' })
+      + casa({ tag: 'a href="situacao.html"', larga: true, cor: 'ocre', forma: 'stp', ico: 'indicadores', titulo: 'Sala de Situação do Pajeú', texto: 'Dados, mapa, diagnóstico e plano popular das 17 cidades do Pajeú, com destaque para Tabira e Solidão.' })
       + '</div></div>';
   }
   return '<div class="portal">' + topo + '<main class="main fadein portal-main">' + corpo + (m === 'privacidade' ? '' : '<p class="small" style="text-align:center;margin:18px 0 0"><button class="linkbtn" data-act="login-modo" data-v="privacidade">Como usamos seus dados</button></p>') + '</main></div>';

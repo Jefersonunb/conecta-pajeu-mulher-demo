@@ -1,0 +1,58 @@
+// Sala de Situação Territorial - Pajeú: página pública, sem login, com os dados do território.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const raiz = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const PORTA = 28000 + Math.floor(Math.random() * 1000);
+const BASE = `http://127.0.0.1:${PORTA}`;
+let proc, dir;
+const esperar = async url => { for (let i = 0; i < 100; i++) { try { const r = await fetch(url); if (r.ok) return; } catch {} await new Promise(r => setTimeout(r, 100)); } throw new Error('Não subiu'); };
+before(async () => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpm-sala-'));
+  proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { cwd: raiz, stdio: 'pipe', env: { ...process.env, PORT: String(PORTA), DATA_DIR: dir, ADMIN_SENHA: 'admin-sala-123', BACKUP_ATRASO_MS: '999999' } });
+  await esperar(BASE + '/api/saude');
+});
+after(() => { proc && proc.kill(); try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} });
+
+test('a sala é pública: página, script e dados abrem sem login', async () => {
+  const h = await fetch(BASE + '/situacao.html');
+  assert.equal(h.status, 200);
+  const html = await h.text();
+  assert.match(html, /Sala de Situação Territorial - Pajeú/);
+  assert.match(html, /js\/situacao\.js/);
+  assert.match(h.headers.get('content-security-policy') || '', /script-src 'self'/);
+  assert.equal((await fetch(BASE + '/js/situacao.js')).status, 200);
+  const d = await fetch(BASE + '/territorio/pajeu.json');
+  assert.equal(d.status, 200);
+  assert.match(d.headers.get('content-type'), /application\/json/);
+  const s = await fetch(BASE + '/territorio/pajeu-setores.json');
+  assert.equal(s.status, 200);
+});
+
+test('dados: os 17 municípios do Pajeú, com Tabira e Solidão em destaque', () => {
+  const d = JSON.parse(fs.readFileSync(path.join(raiz, 'public/territorio/pajeu.json'), 'utf8'));
+  assert.equal(d.municipios.length, 17);
+  assert.deepEqual(d.municipios.slice(0, 2).map(m => m.nome), ['Tabira', 'Solidão']);
+  assert.ok(d.municipios.every(m => String(m.codigo).startsWith('26') && m.geom.length));
+  assert.ok(d.indicadores.length >= 60);
+  for (const s of d.padrao) assert.ok(d.indicadores.some(i => i.slug === s), s);
+  for (const i of d.indicadores) assert.ok(Object.keys(d.valores[i.slug] || {}).length, 'sem valores: ' + i.slug);
+  const nomes = d.territorios.map(t => t.nome).sort();
+  assert.deepEqual(nomes, ['Solidão', 'Tabira']);
+  for (const t of d.territorios) { assert.ok(t.plano.length > 30); assert.ok(t.diagnostico.length > 5); assert.ok(t.plano.every(p => p.eixo >= 1 && p.eixo <= 6)); }
+  assert.equal(d.eixos.length, 6);
+  assert.ok(d.equipamentos.length > 500);
+});
+
+test('dados públicos sem telefone pessoal nem jargão de sistema de origem', () => {
+  const bruto = fs.readFileSync(path.join(raiz, 'public/territorio/pajeu.json'), 'utf8');
+  const d = JSON.parse(bruto);
+  const textoPlano = JSON.stringify(d.territorios);
+  assert.doesNotMatch(textoPlano, /\(?\b\d{2}\)?[-\s]?9\d{4}[-\s]?\d{4}\b/, 'celular no plano popular');
+  assert.doesNotMatch(bruto, /importador_|README|comando importar/i);
+});
