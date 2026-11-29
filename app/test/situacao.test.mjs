@@ -77,3 +77,33 @@ test('dados públicos sem telefone pessoal nem jargão de sistema de origem', ()
   assert.doesNotMatch(textoPlano, /\(?\b\d{2}\)?[-\s]?9\d{4}[-\s]?\d{4}\b/, 'celular no plano popular');
   assert.doesNotMatch(bruto, /importador_|README|comando importar/i);
 });
+
+test('v1.11: AdaptaBrasil, recorte de gênero e estúdio de mapas', async () => {
+  const d = JSON.parse(fs.readFileSync(path.join(raiz, 'public/territorio/pajeu.json'), 'utf8'));
+  const ind = Object.fromEntries(d.indicadores.map(i => [i.slug, i]));
+  const v = (s, c) => d.valores[s][String(c)];
+  // AdaptaBrasil: 12 índices de risco por setor, com projeções
+  const ad = d.indicadores.filter(i => i.tema === 'adapta');
+  assert.equal(ad.length, 12);
+  assert.equal(v('adapta_2', 2614600), 0.73); assert.equal(v('adapta_2', 2614402), 0.69);
+  assert.ok(d.projecoes.adapta_2['2050|50']);
+  const a = JSON.parse(fs.readFileSync(path.join(raiz, 'public/territorio/pajeu-adapta.json'), 'utf8'));
+  assert.ok(Object.keys(a.dados).length > 300);
+  assert.ok(a.arvore.some(n => n.id === 2 && n.legenda.length === 5));
+  // mulheres: IBGE com recorte de sexo e SDS-PE
+  assert.ok(d.indicadores.filter(i => i.tema === 'mulher').length >= 20);
+  for (const s of d.padrao_mulher) assert.ok(ind[s], s);
+  assert.equal(Math.round(v('mulher_pct_chefia', 2614600) * 10) / 10, 53.8);
+  assert.equal(v('mulher_vd_vitimas', 2614600), 175);
+  assert.ok(d.series.mulher_vd_taxa['2614600']['2012'] > 0 && d.series.mulher_vd_taxa.PE);
+  assert.equal(d.mulher.piramide.grupos.length, 21);
+  assert.equal(d.mulher.pop['2614600'].M, 14162);
+  assert.ok(d.mulher.pares.length >= 8 && d.mulher.violencia.vd_natureza['2614402']);
+  // estúdio: Leaflet servido localmente e só os ladrilhos abertos liberados na CSP
+  const h = await fetch(BASE + '/vendor/leaflet/leaflet.js');
+  assert.equal(h.status, 200);
+  const csp = h.headers.get('content-security-policy');
+  assert.match(csp, /img-src 'self' data: blob: https:\/\/tile\.openstreetmap\.org/);
+  assert.match(csp, /script-src 'self';/);
+  assert.equal((await fetch(BASE + '/territorio/pajeu-adapta.json')).status, 200);
+});

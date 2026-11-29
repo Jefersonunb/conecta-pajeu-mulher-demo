@@ -150,7 +150,8 @@ TEMAS = [
     ('indices', 'Índices de referência'), ('populacao', 'População e domicílios'),
     ('infraestrutura', 'Infraestrutura e serviços'), ('educacao', 'Educação'), ('saude', 'Saúde'),
     ('saude_rede', 'Saúde: rede e recursos'), ('saude_atencao', 'Saúde: atenção e produção'),
-    ('seguranca', 'Violência e vigilância epidemiológica'), ('economia', 'Economia e produção'), ('clima', 'Clima e ambiente')]
+    ('seguranca', 'Violência e vigilância epidemiológica'), ('economia', 'Economia e produção'), ('clima', 'Clima e ambiente'),
+    ('mulher', 'Mulheres'), ('adapta', 'Clima e adaptação (AdaptaBrasil)')]
 TEMA_DE = {}
 for t, slugs in {
     'indices': ['ips', 'idsc', 'ibp', 'idh', 'gini', 'ivs'],
@@ -370,6 +371,234 @@ if OF:
         ser_pe = S_.get(s, {}).get('PE', {})
         if ser_pe.get('2025') is not None: refs[s] = {'PE': ser_pe['2025']}
 
+# ---------------------------------------------------------------- mulheres (IBGE com recorte de sexo e SDS-PE)
+# mulher.json (baixar_mulher.py) e sds.json (agregar_sds.py). Os indicadores entram no tema "mulher";
+# as estruturas para os gráficos (pirâmide, séries, diferenças entre mulheres e homens) vão em "mulher".
+MU = ler(O('mulher.json'))['consultas'] if os.path.exists(O('mulher.json')) else None
+SDS = ler(O('sds.json')) if os.path.exists(O('sds.json')) else None
+mulher = {}
+AUX = {}  # numeradores e denominadores das razões (não aparecem como indicadores)
+def add_ind(slug, nome, curto, unidade, sentido, ano, fonte, url, vals, ref, texto, tema='mulher', agregacao='intensivo', num=None, den=None, fator=100, descricao=''):
+    ind = {'slug': slug, 'nome': nome, 'curto': curto, 'unidade': unidade, 'descricao': descricao, 'tema': tema, 'agregacao': agregacao, 'sentido': sentido,
+           'ano': ano, 'fonte': fonte, 'url': url, 'origem': 'mulher' if tema == 'mulher' else tema}
+    if num:
+        ind.update({'agregacao': 'razao100' if fator == 100 else 'razao', 'num': '_n_' + slug, 'den': '_d_' + slug, 'fator': fator})
+        AUX['_n_' + slug] = {str(k): v for k, v in num.items() if k not in ('PE', 'BR')}
+        AUX['_d_' + slug] = {str(k): v for k, v in den.items() if k not in ('PE', 'BR')}
+    indicadores.append(ind); IND[slug] = ind
+    valores[slug] = {str(k): round(v, 4) for k, v in vals.items() if k not in ('PE', 'BR') and v is not None}
+    r = {k: round(ref[k], 4) for k in ('PE', 'BR') if ref and ref.get(k) is not None}
+    if r: refs[slug] = r
+    verif[slug] = {'status': 'oficial', 'texto': texto}
+    return ind
+
+def mq(chave, **filtro):
+    """Valores de uma consulta do SIDRA por local, filtrando pelas categorias pedidas."""
+    out = {}
+    for l in MU[chave]['linhas']:
+        if all(str(l['c'].get(k)) == str(v) for k, v in filtro.items()) and l['v'] is not None:
+            out[l['loc'] if l['loc'] in ('PE', 'BR') else int(l['loc'])] = l['v']
+    return out
+def razao(n, d, f=100):
+    return {k: f * n[k] / d[k] for k in d if d.get(k) and n.get(k) is not None}
+SIDRA_URL = lambda t: 'https://sidra.ibge.gov.br/tabela/%d' % t
+FONTE_T = lambda t: 'IBGE, Censo 2022 (Tabela %d)' % t
+TXT_OF = 'Baixado direto do IBGE/SIDRA, com recorte de sexo.'
+if MU:
+    H, M = '4', '5'
+    # composição: chefia e arranjos
+    tot = mq('chefia', **{'Sexo da pessoa responsável pelo domicílio': '100679'}); fem = mq('chefia', **{'Sexo da pessoa responsável pelo domicílio': '100681'})
+    add_ind('mulher_pct_chefia', 'Domicílios com uma mulher como pessoa responsável', '% Domicílios chefiados por mulheres', '% dos domicílios', 0, 2022, FONTE_T(9879), SIDRA_URL(9879),
+            razao(fem, tot), razao(fem, tot), TXT_OF, num=fem, den=tot, descricao='Pessoa responsável é quem os moradores apontam como responsável pelo domicílio no Censo.')
+    mono = mq('monoparental', **{'Presença de cônjuge da pessoa responsável e filhos da pessoa responsável ou do cônjuge': '72607', 'Sexo da pessoa responsável pelo domicílio': '100681'})
+    add_ind('mulher_pct_mae_solo', 'Domicílios de mulher responsável sem cônjuge e com filhos', '% Mães solo responsáveis', '% dos domicílios', 0, 2022, FONTE_T(9882), SIDRA_URL(9882),
+            razao(mono, tot), razao(mono, tot), TXT_OF, num=mono, den=tot, descricao='Domicílios em que a responsável é mulher, não há cônjuge e há filhos ou enteados: é o arranjo de quem cria os filhos sozinha.')
+    # renda
+    rpc_f = mq('renda_pc', v='13431', Sexo=M); rpc_h = mq('renda_pc', v='13431', Sexo=H)
+    add_ind('mulher_renda_pc', 'Rendimento domiciliar per capita médio das mulheres', 'Renda per capita das mulheres', 'R$ por mês', 1, 2022, FONTE_T(10295), SIDRA_URL(10295),
+            rpc_f, rpc_f, TXT_OF, descricao='Renda de todos os moradores do domicílio dividida pelo número de moradores, média entre as mulheres. Como a renda é dividida na casa, quase não muda entre mulheres e homens: a diferença aparece no rendimento do trabalho.')
+    rt_f = mq('rend_trab', v='13536', Sexo=M); rt_h = mq('rend_trab', v='13536', Sexo=H)
+    add_ind('mulher_rend_trab', 'Rendimento médio de todos os trabalhos das mulheres ocupadas', 'Rendimento do trabalho das mulheres', 'R$ por mês', 1, 2022, FONTE_T(10289), SIDRA_URL(10289),
+            rt_f, rt_f, TXT_OF)
+    add_ind('mulher_rend_trab_razao', 'Rendimento do trabalho das mulheres em relação ao dos homens', 'Rendimento delas / deles', '% do rendimento dos homens', 1, 2022, FONTE_T(10289), SIDRA_URL(10289),
+            razao(rt_f, rt_h), razao(rt_f, rt_h), TXT_OF, descricao='100% seria igualdade. Abaixo de 100%, as mulheres ocupadas ganham menos que os homens ocupados, em média.')
+    p_f = mq('ocupacao', v='140', Sexo=M); o_f = mq('ocupacao', v='696', Sexo=M); p_h = mq('ocupacao', v='140', Sexo=H); o_h = mq('ocupacao', v='696', Sexo=H)
+    add_ind('mulher_ocupacao', 'Nível de ocupação das mulheres de 14 anos ou mais', '% Mulheres ocupadas', '% das mulheres de 14 anos ou mais', 1, 2022, FONTE_T(10268), SIDRA_URL(10268),
+            razao(o_f, p_f), razao(o_f, p_f), TXT_OF, num=o_f, den=p_f, descricao='Mulheres que trabalharam na semana de referência do Censo, em relação a todas as mulheres de 14 anos ou mais. Trabalho doméstico e de cuidado sem pagamento não entra.')
+    gap = {k: razao(o_h, p_h)[k] - razao(o_f, p_f)[k] for k in razao(o_f, p_f) if k in razao(o_h, p_h)}
+    add_ind('mulher_gap_ocupacao', 'Diferença entre o nível de ocupação dos homens e o das mulheres', 'Diferença na ocupação', 'pontos percentuais', -1, 2022, FONTE_T(10268), SIDRA_URL(10268),
+            gap, gap, TXT_OF, descricao='Quantos pontos percentuais a ocupação dos homens fica acima da das mulheres.')
+    pv_t = mq('previdencia', Sexo=M, **{'Condição de contribuição para instituto de previdência oficial no trabalho principal': '15349'})
+    pv_c = mq('previdencia', Sexo=M, **{'Condição de contribuição para instituto de previdência oficial no trabalho principal': '15350'})
+    add_ind('mulher_previdencia', 'Mulheres ocupadas que contribuem para a previdência', '% Ocupadas com previdência', '% das mulheres ocupadas', 1, 2022, FONTE_T(10264), SIDRA_URL(10264),
+            razao(pv_c, pv_t), razao(pv_c, pv_t), TXT_OF, num=pv_c, den=pv_t, descricao='Contribuir para o INSS ou outro instituto garante aposentadoria, licença-maternidade e auxílio-doença.')
+    sm = lambda c: mq('salario_min', Sexo=M, **{'Classes de rendimento nominal mensal de todos os trabalhos': c})
+    sm_t = sm('96177'); sm_1 = {k: sum(sm(c).get(k, 0) for c in ('99822', '99823', '99824')) for k in sm_t}
+    add_ind('mulher_ate_1sm', 'Mulheres ocupadas que ganham até 1 salário mínimo no trabalho', '% Ocupadas com até 1 salário mínimo', '% das mulheres ocupadas', -1, 2022, FONTE_T(10292), SIDRA_URL(10292),
+            razao(sm_1, sm_t), razao(sm_1, sm_t), TXT_OF, num=sm_1, den=sm_t)
+    pb = lambda c: mq('pobreza', Sexo=M, **{'Classes de rendimento nominal mensal domiciliar per capita': c})
+    pb_t = pb('9680'); pb_14 = pb('9681'); pb_12 = {k: pb_14.get(k, 0) + pb('9682').get(k, 0) for k in pb_t}
+    add_ind('mulher_pobreza', 'Mulheres com renda domiciliar per capita de até meio salário mínimo', '% Mulheres na pobreza', '% das mulheres', -1, 2022, FONTE_T(10296), SIDRA_URL(10296),
+            razao(pb_12, pb_t), razao(pb_12, pb_t), TXT_OF, num=pb_12, den=pb_t)
+    add_ind('mulher_extrema_pobreza', 'Mulheres com renda domiciliar per capita de até um quarto de salário mínimo', '% Mulheres na extrema pobreza', '% das mulheres', -1, 2022, FONTE_T(10296), SIDRA_URL(10296),
+            razao(pb_14, pb_t), razao(pb_14, pb_t), TXT_OF, num=pb_14, den=pb_t)
+    rc_t = mq('roca', v='3739', Sexo=M); rc_r = mq('roca', v='13417', Sexo=M)
+    add_ind('mulher_roca', 'Mulheres não ocupadas que trabalharam na roça ou na criação para alimentar a casa', '% Trabalho na roça para a casa', '% das mulheres de 10 anos ou mais não ocupadas', 0, 2022, FONTE_T(10269), SIDRA_URL(10269),
+            razao(rc_r, rc_t), razao(rc_r, rc_t), TXT_OF, num=rc_r, den=rc_t, descricao='Trabalho na roça, criação de animais, pesca ou coleta para a alimentação da família, que o Censo não conta como ocupação.')
+    # educação
+    al = mq('alfab', Sexo=M)
+    add_ind('mulher_alfab', 'Taxa de alfabetização das mulheres de 15 anos ou mais', '% Mulheres alfabetizadas', '%', 1, 2022, FONTE_T(9543), SIDRA_URL(9543), al, al, TXT_OF)
+    ae = mq('anos_estudo', Sexo=M)
+    add_ind('mulher_anos_estudo', 'Média de anos de estudo das mulheres de 25 anos ou mais', 'Anos de estudo das mulheres', 'anos', 1, 2022, FONTE_T(10062), SIDRA_URL(10062), ae, ae, TXT_OF)
+    in_t = mq('instrucao', Sexo=M, **{'Nível de instrução': '120704'}); in_s = mq('instrucao', Sexo=M, **{'Nível de instrução': '99713'})
+    add_ind('mulher_superior', 'Mulheres de 25 anos ou mais com ensino superior completo', '% Mulheres com superior', '% das mulheres de 25 anos ou mais', 1, 2022, FONTE_T(10061), SIDRA_URL(10061),
+            razao(in_s, in_t), razao(in_s, in_t), TXT_OF, num=in_s, den=in_t)
+    # identidade e deficiência
+    rf_t = mq('raca_fem', **{'Cor ou raça': '95251'}); rf_n = {k: mq('raca_fem', **{'Cor ou raça': '2777'}).get(k, 0) + mq('raca_fem', **{'Cor ou raça': '2779'}).get(k, 0) for k in rf_t}
+    add_ind('mulher_negras', 'Mulheres pretas e pardas na população feminina', '% Mulheres negras', '% das mulheres', 0, 2022, 'IBGE, Censo 2022 (Tabela 9606)', SIDRA_URL(9606),
+            razao(rf_n, rf_t), razao(rf_n, rf_t), TXT_OF, num=rf_n, den=rf_t, descricao='Pretas e pardas, pela classificação do IBGE.')
+    df_t = mq('deficiencia', Sexo=M, **{'Existência de deficiência': '46583'}); df_d = mq('deficiencia', Sexo=M, **{'Existência de deficiência': '58765'})
+    add_ind('mulher_deficiencia', 'Mulheres de 2 anos ou mais com deficiência', '% Mulheres com deficiência', '% das mulheres de 2 anos ou mais', 0, 2022, FONTE_T(10130), SIDRA_URL(10130),
+            razao(df_d, df_t), razao(df_d, df_t), TXT_OF, num=df_d, den=df_t)
+    # nascimentos por idade da mãe (série)
+    nasc = collections.defaultdict(dict)
+    for l in MU['nasc_idade_mae']['linhas']:
+        if l['v'] is None: continue
+        loc = l['loc'] if l['loc'] in ('PE', 'BR') else l['loc']
+        nasc[loc].setdefault(l['c']['p'], {})[l['c']['Idade da mãe na ocasião do parto']] = l['v']
+    ult = max(int(a) for a in nasc['PE'])
+    ado = {k: (s[str(ult)].get('5370', 0) + s[str(ult)].get('5414', 0)) for k, s in nasc.items() if str(ult) in s}
+    tn = {k: s[str(ult)].get('0') for k, s in nasc.items() if str(ult) in s}
+    serie_ado = {k: {a: round(100 * (v.get('5370', 0) + v.get('5414', 0)) / v['0'], 2) for a, v in s.items() if v.get('0')} for k, s in nasc.items()}
+    ind = add_ind('mulher_maes_adolescentes', 'Nascidos vivos de mães com menos de 20 anos', '% Mães adolescentes', '% dos nascidos vivos', -1, ult, 'IBGE, Estatísticas do Registro Civil (Tabela 2612)', SIDRA_URL(2612),
+                  razao(ado, tn), razao(ado, tn), 'Baixado direto do IBGE/SIDRA (Registro Civil), com a série de 2003 a %d.' % ult, num=ado, den=tn,
+                  descricao='Partos de meninas e jovens de até 19 anos, pelo município de residência da mãe. Em municípios pequenos a porcentagem oscila muito de um ano para o outro.')
+    series['mulher_maes_adolescentes'] = {k: s for k, s in serie_ado.items() if k != 'BR'}
+    m15 = {k: s[str(ult)].get('5370', 0) for k, s in nasc.items() if str(ult) in s}
+    add_ind('mulher_maes_menos15', 'Nascidos vivos de mães com menos de 15 anos', 'Mães com menos de 15 anos', 'nascimentos no ano', -1, ult, 'IBGE, Estatísticas do Registro Civil (Tabela 2612)', SIDRA_URL(2612),
+            m15, {}, 'Baixado direto do IBGE/SIDRA (Registro Civil).', agregacao='extensivo',
+            descricao='Toda gravidez antes dos 14 anos é tratada pela lei como resultado de estupro de vulnerável e exige proteção e notificação.')
+    series['mulher_maes_menos15'] = {k: {a: v.get('5370', 0) for a, v in s.items()} for k, s in nasc.items() if k not in ('PE', 'BR')}
+    # óbitos de mulheres
+    ob = collections.defaultdict(lambda: collections.defaultdict(dict))
+    for l in MU['obitos_fem']['linhas']:
+        if l['v'] is None: continue
+        ob[l['loc']][l['c']['p']][(l['c']['Natureza do óbito'], l['c']['Idade do(a) falecido(a)'])] = l['v']
+    IDF = ('5959', '5966', '5967', '5968', '5969', '5970', '5971', '5972')
+    ultob = max(int(a) for a in ob['PE'])
+    fert = {k: {a: sum(v.get(('0', i), 0) for i in IDF) for a, v in s.items()} for k, s in ob.items()}
+    nn = {k: {a: v.get(('99818', '0'), 0) for a, v in s.items()} for k, s in ob.items()}
+    add_ind('mulher_obitos_fertil', 'Óbitos de mulheres de 10 a 49 anos (idade fértil)', 'Óbitos em idade fértil', 'óbitos no ano', 0, ultob, 'IBGE, Estatísticas do Registro Civil (Tabela 2654)', SIDRA_URL(2654),
+            {k: s.get(str(ultob)) for k, s in fert.items()}, {}, 'Baixado direto do IBGE/SIDRA (Registro Civil), série desde 2003.', agregacao='extensivo',
+            descricao='Todo óbito de mulher em idade fértil deve ser investigado pela vigilância para saber se foi morte materna.')
+    series['mulher_obitos_fertil'] = {k: s for k, s in fert.items() if k not in ('PE', 'BR')}
+    add_ind('mulher_obitos_nao_naturais', 'Óbitos de mulheres por causas não naturais (acidentes, agressões, suicídio)', 'Óbitos não naturais de mulheres', 'óbitos no ano', -1, ultob, 'IBGE, Estatísticas do Registro Civil (Tabela 2654)', SIDRA_URL(2654),
+            {k: s.get(str(ultob)) for k, s in nn.items()}, {}, 'Baixado direto do IBGE/SIDRA (Registro Civil), série desde 2003.', agregacao='extensivo')
+    series['mulher_obitos_nao_naturais'] = {k: s for k, s in nn.items() if k not in ('PE', 'BR')}
+    # pirâmide e pares mulher x homem para os gráficos
+    GR = ['0 a 4', '5 a 9', '10 a 14', '15 a 19', '20 a 24', '25 a 29', '30 a 34', '35 a 39', '40 a 44', '45 a 49', '50 a 54', '55 a 59', '60 a 64', '65 a 69', '70 a 74', '75 a 79', '80 a 84', '85 a 89', '90 a 94', '95 a 99', '100 ou mais']
+    CG = '93070,93084,93085,93086,93087,93088,93089,93090,93091,93092,93093,93094,93095,93096,93097,93098,49108,49109,60040,60041,6653'.split(',')
+    pir = collections.defaultdict(lambda: {'H': [0] * len(CG), 'M': [0] * len(CG)})
+    for l in MU['piramide']['linhas']:
+        k = l['loc']; s = 'H' if l['c']['Sexo'] == H else 'M'; i = CG.index(l['c']['Idade'])
+        pir[k][s][i] = int(l['v'] or 0)
+    mulher['piramide'] = {'grupos': GR, 'dados': dict(pir), 'fonte': 'IBGE, Censo 2022 (Tabela 9514)'}
+    PAR = [('Renda per capita domiciliar (R$)', rpc_f, rpc_h, 10295, 1), ('Rendimento do trabalho (R$)', rt_f, rt_h, 10289, 1),
+           ('Ocupadas na semana do Censo (%)', razao(o_f, p_f), razao(o_h, p_h), 10268, 1),
+           ('Ocupadas que contribuem para a previdência (%)', razao(pv_c, pv_t), razao(mq('previdencia', Sexo=H, **{'Condição de contribuição para instituto de previdência oficial no trabalho principal': '15350'}), mq('previdencia', Sexo=H, **{'Condição de contribuição para instituto de previdência oficial no trabalho principal': '15349'})), 10264, 1),
+           ('Alfabetizadas, 15 anos ou mais (%)', al, mq('alfab', Sexo=H), 9543, 1), ('Anos de estudo, 25 anos ou mais', ae, mq('anos_estudo', Sexo=H), 10062, 1),
+           ('Superior completo, 25 anos ou mais (%)', razao(in_s, in_t), razao(mq('instrucao', Sexo=H, **{'Nível de instrução': '99713'}), mq('instrucao', Sexo=H, **{'Nível de instrução': '120704'})), 10061, 1),
+           ('Com deficiência (%)', razao(df_d, df_t), razao(mq('deficiencia', Sexo=H, **{'Existência de deficiência': '58765'}), mq('deficiencia', Sexo=H, **{'Existência de deficiência': '46583'})), 10130, 0)]
+    mulher['pares'] = [{'nome': n, 'tabela': t, 'sentido': s, 'M': {str(k): round(v, 2) for k, v in f.items()}, 'H': {str(k): round(v, 2) for k, v in h.items()}} for n, f, h, t, s in PAR]
+    # população feminina e masculina (pesos da agregação feminina)
+    mulher['pop'] = {str(k): {'M': sum(v['M']), 'H': sum(v['H'])} for k, v in pir.items()}
+
+if SDS:
+    POPF = {k: v['M'] for k, v in mulher.get('pop', {}).items()}
+    b = SDS['bases']; ult_fato = SDS['ultimo_fato']
+    ano_cheio = int(ult_fato[:4]) - (0 if ult_fato[5:] == '12-31' else 1)
+    def serie_sds(base):
+        s = collections.defaultdict(dict)
+        for k, v in b[base]['ano'].items():
+            c, a = k.split('|'); s[c][a] = v
+        for c in [str(m) for m in geo_pk_para_cod.values()]:
+            for a in range(2012, int(ult_fato[:4]) + 1): s[c].setdefault(str(a), 0)
+        s['PE'] = dict(b[base]['ano_pe'])
+        return s
+    URL_SDS = 'https://www.sds.pe.gov.br/estatisticas/indicadores-criminais'
+    FONTE_SDS = 'Secretaria de Defesa Social de Pernambuco (SDS-PE), microdados'
+    vd = serie_sds('violencia_domestica')
+    cnt = {c: s.get(str(ano_cheio), 0) for c, s in vd.items() if c != 'PE'}
+    den = {c: POPF[c] for c in cnt if POPF.get(c)}
+    TXT_SDS = 'Contado a partir dos microdados públicos da SDS-PE (vítimas do sexo feminino), atualizados até %s.' % ult_fato
+    add_ind('mulher_vd_taxa', 'Mulheres vítimas de violência doméstica e familiar, por 10 mil mulheres', 'Violência doméstica (taxa)', 'vítimas por 10 mil mulheres', 0, ano_cheio, FONTE_SDS, URL_SDS,
+            {c: 10000 * cnt[c] / den[c] for c in den}, {'PE': 10000 * vd['PE'].get(str(ano_cheio), 0) / POPF['PE']}, TXT_SDS + ' Taxa sobre a população feminina do Censo 2022.',
+            num={int(c): v for c, v in cnt.items()}, den={int(c): v for c, v in den.items()}, fator=10000,
+            descricao='Registros policiais de violência doméstica e familiar contra a mulher (Lei Maria da Penha) pelo município do fato. Mede o que chega à polícia: onde há mais confiança e mais serviço, aparecem mais registros.')
+    series['mulher_vd_taxa'] = {c: {a: round(10000 * v / (POPF[c] if c in POPF else POPF['PE']), 2) for a, v in s.items() if int(a) <= ano_cheio} for c, s in vd.items() if c in POPF or c == 'PE'}
+    add_ind('mulher_vd_vitimas', 'Mulheres vítimas de violência doméstica e familiar (registros policiais)', 'Violência doméstica (vítimas)', 'vítimas no ano', 0, ano_cheio, FONTE_SDS, URL_SDS,
+            {int(c): v for c, v in cnt.items()}, {}, TXT_SDS, agregacao='extensivo')
+    series['mulher_vd_vitimas'] = {c: {a: v for a, v in s.items()} for c, s in vd.items() if c != 'PE'}
+    es = serie_sds('estupro')
+    add_ind('mulher_estupro', 'Mulheres e meninas vítimas de estupro, incluindo estupro de vulnerável (registros policiais)', 'Estupros de mulheres e meninas', 'vítimas no ano', 0, ano_cheio, FONTE_SDS, URL_SDS,
+            {int(c): s.get(str(ano_cheio), 0) for c, s in es.items() if c != 'PE'}, {}, TXT_SDS, agregacao='extensivo',
+            descricao='Números pequenos: um caso a mais muda muito. A subnotificação de violência sexual é alta.')
+    series['mulher_estupro'] = {c: s for c, s in es.items() if c != 'PE'}
+    mv = serie_sds('mvi')
+    for c in mv:
+        for a in range(2004, 2012): mv[c].setdefault(str(a), 0)
+    add_ind('mulher_mvi', 'Mulheres vítimas de mortes violentas intencionais (homicídio, feminicídio, latrocínio e outras)', 'Mortes violentas de mulheres', 'vítimas no ano', -1, ano_cheio, FONTE_SDS, URL_SDS,
+            {int(c): s.get(str(ano_cheio), 0) for c, s in mv.items() if c != 'PE'}, {}, TXT_SDS, agregacao='extensivo')
+    series['mulher_mvi'] = {c: {a: v for a, v in s.items() if int(a) >= 2004} for c, s in mv.items() if c != 'PE'}
+    def por_mun(base, campo):
+        o = collections.defaultdict(dict)
+        for k, v in b[base][campo].items():
+            c, g = k.split('|'); o[c][g] = v
+        return dict(o)
+    mulher['violencia'] = {'ultimo_fato': ult_fato, 'ano_cheio': ano_cheio, 'fonte': FONTE_SDS, 'url': URL_SDS,
+                           'vd_natureza': por_mun('violencia_domestica', 'grupo'), 'vd_idade': por_mun('violencia_domestica', 'idade'),
+                           'estupro_tipo': por_mun('estupro', 'grupo'), 'mvi_tipo': por_mun('mvi', 'grupo'),
+                           'desde': {'vd_natureza': 2023, 'vd_idade': 2023, 'estupro_tipo': 2023, 'mvi_tipo': 2015},
+                           'pe': {'vd': vd['PE'], 'estupro': es['PE'], 'mvi': mv['PE']}}
+
+# ---------------------------------------------------------------- AdaptaBrasil (risco climático)
+AD = ler(O('adapta.json')) if os.path.exists(O('adapta.json')) else None
+adapta_saida = None
+if AD:
+    ARV = {n['id']: n for n in AD['arvore']}
+    com = set(int(i) for i in AD['dados'])
+    manter = set()
+    for i in com:
+        while i is not None and i not in manter:
+            manter.add(i); i = (ARV.get(i) or {}).get('pai')
+    nos = [ {k: v for k, v in ARV[i].items() if k != 'tem'} for i in sorted(manter) if i in ARV]
+    for n in nos:
+        n['nome'] = n['nome'].strip(); n['cenarios'] = ARV[n['id']].get('tem', [])
+    adapta_saida = {'gerado_em': date.today().isoformat(), 'fonte': AD['fonte'], 'url': AD['url'], 'setores': AD['setores'],
+                    'cenarios': {'49': 'Otimista (SSP2-4.5)', '50': 'Pessimista (SSP5-8.5)'}, 'arvore': nos,
+                    'dados': {i: {k: {c: v[0] for c, v in vals.items()} for k, vals in d.items()} for i, d in AD['dados'].items()},
+                    'classes': {i: {k: {c: v[1] for c, v in vals.items()} for k, vals in d.items()} for i, d in AD['dados'].items()},
+                    'pe': AD['pe']}
+    # os índices de risco por setor (nível 2) entram também nos indicadores principais
+    projecoes = {}
+    CURTO_AD = {2: 'Risco de estresse hídrico', 5001: 'Risco à segurança alimentar', 5048: 'Risco ao acesso a alimentos', 10001: 'Risco ao acesso à energia',
+                10024: 'Risco à oferta de energia', 50001: 'Risco de malária', 50030: 'Risco de leishmaniose tegumentar', 50055: 'Risco de leishmaniose visceral',
+                50076: 'Risco de arboviroses', 60001: 'Risco de deslizamentos', 60041: 'Risco de inundações e enxurradas', 90001: 'Risco à integridade do bioma'}
+    for n in nos:
+        if n['nivel'] != 2 or str(n['id']) not in AD['dados']: continue
+        d = AD['dados'][str(n['id'])]
+        pres = sorted(k for k in d if k.endswith('|'))
+        if not pres: continue
+        k0 = pres[0]; ano0 = int(k0.split('|')[0])
+        setor = AD['setores'].get(str(n['setor']), '')
+        slug = 'adapta_%d' % n['id']
+        add_ind(slug, n['titulo'] or n['nome'], CURTO_AD.get(n['id'], n['nome']), 'índice de 0 a 1', -1 if n['pessimista'] == 1 else 1, ano0, 'AdaptaBrasil MCTI', AD['url'],
+                {int(c): v[0] for c, v in d[k0].items()}, {'PE': AD['pe'][str(n['id']) + '|' + k0][0]},
+                'Baixado direto do AdaptaBrasil MCTI. A referência de PE é a média simples dos municípios do estado.', tema='adapta',
+                descricao=(setor + '. ' if setor else '') + n['desc'] + ' Quanto mais perto de 1, ' + ('maior o risco.' if n['pessimista'] == 1 else 'melhor.'))
+        IND[slug]['adapta_id'] = n['id']
+        projecoes[slug] = {k: {c: v[0] for c, v in vv.items()} for k, vv in d.items() if not k.endswith('|')}
+
 # conferências feitas fora do código (registradas aqui para aparecer na sala)
 CONF_EXTERNA = {
     'ips': ('conferido', 'Conferido com a lista oficial do IPS Brasil 2026 para 13 dos 17 municípios (iguais) e com a média do Brasil (63,40).'),
@@ -404,6 +633,7 @@ for i in indicadores:
     if i['verificacao']['status'] == 'nao_conferido' and i['slug'] in NAO_CONF_NOTA: i['verificacao']['texto'] = NAO_CONF_NOTA[i['slug']]
 retirados = [{'slug': s, **v} for s, v in verif.items() if v['status'] == 'retirado']
 
+PADRAO_MULHER = ['mulher_pct_chefia', 'mulher_rend_trab_razao', 'mulher_ocupacao', 'mulher_pobreza', 'mulher_vd_taxa', 'mulher_maes_adolescentes', 'mulher_alfab', 'mulher_previdencia']
 PADRAO = ['ips', 'idsc', 'cobertura_esf', 'sim_taxa_mortalidade_infantil', 'sih_letalidade_hospitalar', 'censo22_pct_esgoto_adequado', 'censo22_pct_pobreza', 'taxa_homicidios']
 
 # ---------------------------------------------------------------- municípios
@@ -591,6 +821,9 @@ for i in indicadores:
     if i['origem'] == 'sidra': pass
 lista_fontes.sort(key=lambda f: -f['indicadores'])
 lista_fontes += [{'nome': f['nome'], 'url': f['url'], 'uso': f['uso']} for f in CUR['fontes_extra']]
+if MU: lista_fontes.append({'nome': 'IBGE, Censo 2022 e Registro Civil: tabelas com recorte de sexo (SIDRA)', 'url': 'https://sidra.ibge.gov.br/', 'uso': '%d indicadores da Sala Pajeú Mulher, pirâmide etária e comparação entre mulheres e homens' % sum(1 for i in indicadores if i['tema'] == 'mulher' and i['fonte'].startswith('IBGE'))})
+if SDS: lista_fontes.append({'nome': 'Secretaria de Defesa Social de Pernambuco (SDS-PE), microdados de violência doméstica, estupro e mortes violentas', 'url': 'https://www.sds.pe.gov.br/estatisticas/indicadores-criminais', 'uso': 'Violência contra a mulher por município, de 2012 a ' + SDS['ultimo_fato'][:4] + ' (só vítimas do sexo feminino, contagens anuais)'})
+if AD: lista_fontes.append({'nome': 'AdaptaBrasil MCTI', 'url': AD['url'], 'uso': '%d índices e indicadores de risco climático do Pajeú, com projeções para 2030 e 2050' % len(AD['dados'])})
 
 hoje = date.today().isoformat()
 PAL = ler(O('agora_palavras.json')) if os.path.exists(O('agora_palavras.json')) else {}
@@ -605,8 +838,8 @@ conferencia = {
 }
 saida = {
     'versao': 1, 'gerado_em': hoje, 'titulo': 'Sala de Situação Territorial - Pajeú',
-    'municipios': municipios, 'destaques': DESTAQUES, 'temas': [{'chave': k, 'nome': n} for k, n in TEMAS], 'padrao': PADRAO,
-    'indicadores': indicadores, 'valores': valores, 'series': series, 'retirados': retirados, 'conferencia': conferencia, 'componentes': comp, 'referencias': refs,
+    'municipios': municipios, 'destaques': DESTAQUES, 'temas': [{'chave': k, 'nome': n} for k, n in TEMAS], 'padrao': PADRAO, 'padrao_mulher': [s for s in PADRAO_MULHER if s in IND],
+    'indicadores': indicadores, 'valores': dict(valores, **AUX), 'projecoes': projecoes if AD else {}, 'mulher': mulher, 'series': series, 'retirados': retirados, 'conferencia': conferencia, 'componentes': comp, 'referencias': refs,
     'equipamentos': equipamentos,
     'eixos': eixos, 'ods': ODS_NOME, 'trilha': trilha, 'etapas': {str(k): v for k, v in etapas.items()}, 'territorios': territorios,
     'estudos': CUR['estudos'], 'contexto': CUR['contexto'], 'linha_tempo': sorted(CUR['linha_tempo'], key=lambda e: e['data']),
@@ -614,13 +847,18 @@ saida = {
     'cargas': {'indicadores': max((c['concluida_em'] or '')[:10] for c in A['cargas']) if A['cargas'] else '', 'curadoria': CUR['levantado_em'], 'montagem': hoje},
 }
 bruto = json.dumps(saida, ensure_ascii=False)
-if EXTRA: assert not re.search('|'.join(re.escape(t.strip()) for t in EXTRA), bruto, re.I), 'referência a sistema de origem nos dados públicos'
+if EXTRA:
+    for b_ in (bruto, json.dumps(adapta_saida or {}, ensure_ascii=False)):
+        assert not re.search('|'.join(re.escape(t.strip()) for t in EXTRA), b_, re.I), 'referência a sistema de origem nos dados públicos'
 os.makedirs(args.saida, exist_ok=True)
 with open(os.path.join(args.saida, 'pajeu.json'), 'w', encoding='utf-8') as f:
     json.dump(saida, f, ensure_ascii=False, separators=(',', ':'))
+if adapta_saida:
+    with open(os.path.join(args.saida, 'pajeu-adapta.json'), 'w', encoding='utf-8') as f:
+        json.dump(adapta_saida, f, ensure_ascii=False, separators=(',', ':'))
 with open(os.path.join(args.saida, 'pajeu-setores.json'), 'w', encoding='utf-8') as f:
     json.dump({'gerado_em': hoje, 'fonte': 'IBGE, Censo Demográfico 2022: malha e agregados por setor censitário e por bairro', 'setores': setores, 'bairros': bairros}, f, ensure_ascii=False, separators=(',', ':'))
 print('municípios', len(municipios), '| indicadores', len(indicadores), '| equipamentos', len(equipamentos), '| setores', len(setores), '| bairros', len(bairros),
       '| ações do plano', sum(len(t['plano']) for t in territorios))
-for nome in ('pajeu.json', 'pajeu-setores.json'):
+for nome in ('pajeu.json', 'pajeu-setores.json', 'pajeu-adapta.json'):
     print(nome, os.path.getsize(os.path.join(args.saida, nome)) // 1024, 'KB')

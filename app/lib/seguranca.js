@@ -123,8 +123,10 @@ export const uriTotp = (segredo, conta, emissor = 'Conecta Pajeú Mulher') =>
   `otpauth://totp/${encodeURIComponent(emissor)}:${encodeURIComponent(conta)}?secret=${segredo}&issuer=${encodeURIComponent(emissor)}&algorithm=SHA1&digits=6&period=30`;
 
 /* ---------- Cabeçalhos de proteção ----------
- * O app não usa scripts externos nem scripts embutidos no HTML; estilos embutidos são usados nos templates. */
-export const CSP = ["default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+ * O app não usa scripts externos nem scripts embutidos no HTML; estilos embutidos são usados nos templates.
+ * Imagens externas: só os ladrilhos dos mapas de fundo abertos da Sala de Situação (OpenStreetMap e OpenTopoMap). */
+export const TILES = ['https://tile.openstreetmap.org', 'https://a.tile.opentopomap.org', 'https://b.tile.opentopomap.org', 'https://c.tile.opentopomap.org'];
+export const CSP = ["default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: " + TILES.join(' '),
   "media-src 'self' blob:", "font-src 'self'", "connect-src 'self'", "worker-src 'self'", "manifest-src 'self'",
   "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'"].join('; ');
 export const HSTS = 'max-age=31536000; includeSubDomains';
