@@ -1,5 +1,8 @@
 'use strict';
-/* Conecta Pajeú Mulher — Sala de Situação Territorial - Pajeú (página pública).
+/* Conecta Pajeú Mulher — Sala de Situação Territorial - Pajeú (página pública, SÓ DE EXIBIÇÃO).
+   A sala não grava nada: só lê arquivos estáticos (GET em territorio/*.json) e nunca chama a API.
+   Os registros entram pelo back end, pelo desenvolvedor (ferramentas/sala-situacao/montar.py).
+   No aparelho ficam apenas preferências de tela (indicadores escolhidos, letra grande).
    Tudo o que se sabe sobre os 17 municípios do Sertão do Pajeú, em um lugar só:
    indicadores, mapa, diagnóstico, cartografia social e plano popular (Tabira e Solidão).
    Os dados vêm de territorio/pajeu.json (montado por ferramentas/sala-situacao/montar.py);
@@ -129,7 +132,7 @@ function rua(alt, num, classe) {
 }
 function topo() {
   const grande = document.documentElement.dataset.letra === 'grande';
-  return '<div class="util"><div class="util-in"><span><a href="tel:192">SAMU <b>192</b></a><a href="tel:180">Central da Mulher <b>180</b></a><a href="tel:190">Polícia <b>190</b></a></span><span>Página pública, sem cadastro</span></div></div>'
+  return '<div class="util"><div class="util-in"><span><a href="tel:192">SAMU <b>192</b></a><a href="tel:180">Central da Mulher <b>180</b></a><a href="tel:190">Polícia <b>190</b></a></span><span>Página pública, só para consulta</span></div></div>'
     + rua(44, 8, 'rua-m') + rua(52, 18, 'rua-d')
     + '<header class="topo"><div class="topo-in"><a class="brand" href="./" title="Ir para o Conecta Pajeú Mulher">' + MARK + '<div><b>Conecta Pajeú Mulher</b><span>Sala de Situação Territorial</span></div></a>'
     + '<button class="btn sm letra" data-act="letra" aria-pressed="' + grande + '" aria-label="Letra maior">A+</button><a class="btn sm" href="./">Voltar ao Conecta</a></div></header>';
@@ -260,7 +263,7 @@ function viewPainel() {
   const cards = ST.indKey.map(s => IND[s]).filter(Boolean).map(i => cartaoInd(i, cs)).join('');
   return '<section class="bloco"><div class="cab"><h2>Como o território se organiza</h2></div><p class="desc">O caminho que a comunidade e a gestão percorrem juntas, do encontro até a mobilização.' + (c.ts.length ? '' : ' Em ' + esc(nomeRecorte()) + ' a cartografia social ainda não foi feita: hoje ela existe para Tabira e Solidão.') + '</p>' + trilha(cs) + '</section>'
     + '<div class="grade g2"><section class="bloco"><h2>Alertas</h2><div class="semaforo" role="img" aria-label="Nível atual: Normalidade">' + niveis.map((n, i) => '<span class="nivel' + (i === 0 ? ' atual' : '') + '">' + n + '</span>').join('') + '</div>'
-    + '<p class="small">Nenhum alerta em vigor foi lançado nesta sala. Avisos oficiais de chuva e seca são da <a href="https://www.apac.pe.gov.br/" target="_blank" rel="noopener">APAC</a>; em desastre, Defesa Civil <a href="tel:199">199</a>.</p>'
+    + '<p class="small">Nenhum alerta em vigor nesta versão dos dados. Avisos oficiais de chuva e seca são da <a href="https://www.apac.pe.gov.br/" target="_blank" rel="noopener">APAC</a>; em desastre, Defesa Civil <a href="tel:199">199</a>.</p>'
     + '<button class="btn sm" data-act="sub" data-v="contexto" style="align-self:flex-start">Ver o contexto recente (água, seca, mulheres)</button></section>'
     + '<section class="bloco"><h2>Números do território</h2><div class="contas">'
     + conta(fmtN(c.mulheres), 'mulheres (Censo 2022)', 'var(--rosa)') + conta(c.saude, 'unidades de saúde', 'var(--telha)') + conta(c.educacao, 'escolas', 'var(--anil)')
@@ -387,7 +390,7 @@ function subPrimarios() {
     + (ts.length ? '<div class="contas">' + conta(ts.length > 1 ? '2' : '1', 'oficinas de cartografia social', 'var(--rosa)') + conta('100', 'participantes na oficina de Tabira e Solidão', 'var(--rosa)') + conta(c.fatores, 'fatores avaliados com nota', 'var(--agua)') + conta(c.acoes, 'ações, prazos e responsáveis combinados', 'var(--agua)') + '</div>'
       + ts.map(t => '<h3>Oficina de Diálogos Prospectivos · ' + esc(t.nome) + '</h3><div class="prosa">' + t.oficina.slice(0, 3).map(p => '<p>' + esc(p) + '</p>').join('') + '</div>').join('')
       : '<p class="vazio">Ainda não há coleta feita no território de ' + esc(nomeRecorte()) + '.</p>')
-    + '<div class="info">Sinais de vigilância comunitária (relatos de agravos, rumores, demandas) ainda não são coletados nesta sala. Quando a equipe começar, eles aparecem na aba Sinais, sem identificar quem relatou.</div></section>'
+    + '<div class="info">Esta sala só exibe dados: nada é registrado por ela. Sinais de vigilância comunitária (relatos de agravos, rumores, demandas) ainda não fazem parte da base; quando forem incluídos pela equipe de desenvolvimento, aparecem na aba Sinais, sem identificar quem relatou.</div></section>'
     + '<section class="bloco"><h2>Equipamentos públicos do território</h2><p class="desc">' + c.eq.length + ' endereços de escolas, unidades de saúde, CRAS, CREAS, bibliotecas e ensino superior, dos cadastros oficiais (Censo Escolar, CNES, Censo SUAS).</p><button class="btn sm" data-act="aba" data-v="mapa" style="align-self:flex-start">Ver no mapa</button></section>';
 }
 function subPlano() {
@@ -1133,7 +1136,7 @@ function viewSinais() {
       const l = t.plano.filter(p => p.categoria === k).sort((a, b) => (b.nota || 0) - (a.nota || 0));
       return l.length ? '<h3><span class="cat ' + k + '">' + CAT[k] + 's (' + l.length + ')</span></h3><div>' + l.map(p => '<div class="nota ' + k + '"><span>' + esc(p.fator) + '</span><span class="tr" aria-hidden="true"><i style="width:' + ((p.nota || 0) * 10) + '%"></i></span><b class="num">' + (p.nota != null ? p.nota : '—') + '</b></div>').join('') + '</div>' : '';
     }).join('') + '</section>').join('') + '</div>'
-    + '<div class="info">Sinais de vigilância comunitária ainda não são coletados nesta sala. Os sinais acima vêm da oficina de cartografia social de 2025.</div>';
+    + '<div class="info">Os sinais acima vêm da oficina de cartografia social de 2025. Esta sala só exibe dados: novos sinais entram pela atualização da base, feita pela equipe de desenvolvimento.</div>';
 }
 function statusAcao(p) {
   if (!p.limite) return ['sem', 'Sem prazo definido'];
@@ -1150,7 +1153,7 @@ function viewResposta() {
   const cont = {}; todas.forEach(a => { cont[a.status[0]] = (cont[a.status[0]] || 0) + 1; });
   const ROT = { passou: 'Prazo passou', curso: 'Em curso ou deveria ter começado', prazo: 'Dentro do prazo', sem: 'Sem prazo definido' };
   const lista = todas.filter(a => !ST.statusResp || a.status[0] === ST.statusResp);
-  return '<section class="bloco"><h2>Resposta: as ações e os prazos</h2><p class="desc">Cada ação do plano popular com o prazo que foi combinado. O status compara o prazo com a data de hoje: ele não diz se a ação foi feita. Quem acompanha o plano pode trazer a devolutiva para a próxima carga desta sala.</p>'
+  return '<section class="bloco"><h2>Resposta: as ações e os prazos</h2><p class="desc">Cada ação do plano popular com o prazo que foi combinado. O status compara o prazo com a data de hoje: ele não diz se a ação foi feita. A devolutiva de cada ação entra na sala quando a equipe de desenvolvimento atualiza a base.</p>'
     + '<div class="ferr" role="group" aria-label="Filtrar por situação do prazo"><button class="chip" data-act="statusresp" data-v="" aria-pressed="' + !ST.statusResp + '">Todas <span class="n">' + todas.length + '</span></button>' + Object.keys(ROT).filter(k => cont[k]).map(k => '<button class="chip" data-act="statusresp" data-v="' + k + '" aria-pressed="' + (ST.statusResp === k) + '">' + ROT[k] + ' <span class="n">' + cont[k] + '</span></button>').join('') + '</div>'
     + '<div class="tab-wrap"><table><thead><tr><th>Ação</th><th>Fator</th><th>Cidade</th><th>Quem se envolve</th><th>Prazo</th><th>Situação do prazo</th></tr></thead><tbody>'
     + lista.map(a => '<tr><td>' + esc(a.acao.length > 220 ? a.acao.slice(0, 217) + '…' : a.acao) + '</td><td>' + esc(a.fator) + '<br><span class="cat ' + a.categoria + '">' + CAT[a.categoria] + '</span></td><td>' + esc(a.cidade) + '</td><td>' + esc(a.responsavel) + '</td><td>' + esc(a.prazo || '—') + '</td><td><span class="st ' + a.status[0] + '">' + esc(a.status[1]) + '</span></td></tr>').join('')
@@ -1163,7 +1166,7 @@ function viewCiclo() {
   return '<section class="bloco"><h2>O ciclo do sinal à resposta</h2><p class="desc">Como uma preocupação da comunidade vira ação pública e volta para ela como devolutiva. Os números são de ' + esc(nomeRecorte()) + '.</p><div class="ciclo">' + passos.map(p => '<div class="et"><b class="num">' + p[2] + '</b><span>' + p[0] + '</span><div class="small">' + p[1] + '</div></div>').join('') + '</div>'
     + (ts.length ? '' : '<p class="vazio">Este território ainda não começou o ciclo.</p>') + '</section>'
     + '<section class="bloco"><h2>Trilha da metodologia</h2>' + trilha(cs) + '</section>'
-    + '<section class="bloco"><h2>Como participar</h2><div class="prosa"><p>As ações do plano popular são levadas às reuniões das associações, aos conselhos municipais, às secretarias e à câmara. Para saber onde está cada uma, procure a associação da sua comunidade, o CRAS ou a secretaria citada como responsável.</p><p>Nesta sala nenhum dado pessoal é coletado. Para falar com a equipe de saúde, use o <a href="./">Conecta Pajeú Mulher</a>.</p></div></section>';
+    + '<section class="bloco"><h2>Como participar</h2><div class="prosa"><p>As ações do plano popular são levadas às reuniões das associações, aos conselhos municipais, às secretarias e à câmara. Para saber onde está cada uma, procure a associação da sua comunidade, o CRAS ou a secretaria citada como responsável.</p><p>Esta sala é só de consulta: não recebe cadastro, relato nem dado pessoal. As informações são atualizadas pela equipe de desenvolvimento, a partir das fontes listadas em Fontes e proveniência. Para falar com a equipe de saúde, use o <a href="./">Conecta Pajeú Mulher</a>.</p></div></section>';
 }
 
 /* ---------------------------------------------------------------- CSV */
@@ -1219,7 +1222,7 @@ function render() {
   const corpo = { painel: viewPainel, dados: viewDados, mapa: viewMapa, tempo: viewTempo, sinais: viewSinais, resposta: viewResposta, ciclo: viewCiclo, mulher: viewMulher }[ST.aba]();
   app.innerHTML = topo() + '<main id="conteudo"><section class="abertura"><h1>Sala de Situação Territorial - Pajeú</h1><p class="lead">O que se sabe sobre o Pajeú, reunido em um lugar só, para a comunidade e a gestão decidirem juntas.</p></section>'
     + filtroCidades() + faixaRecorte() + abas() + '<div id="aba" class="conteudo">' + corpo + '</div></main>'
-    + '<footer class="pe">Conecta Pajeú Mulher · Sala de Situação Territorial · dados públicos, sem coleta de dados pessoais. <a href="./">Página inicial</a></footer>';
+    + '<footer class="pe">Conecta Pajeú Mulher · Sala de Situação Territorial · página só de consulta, com dados públicos; as atualizações são feitas pela equipe de desenvolvimento. <a href="./">Página inicial</a></footer>';
   document.title = (ST.aba === 'mulher' ? 'Sala de Situação Territorial Pajeú Mulher · ' : 'Sala de Situação Territorial - Pajeú · ') + nomeRecorte();
   if (ST.aba === 'mapa') montarEstudio();
   if (foco) { const el = document.querySelector('[data-input="' + foco + '"]'); if (el) { el.focus(); if (el.setSelectionRange && el.type === 'search') { const n = el.value.length; el.setSelectionRange(n, n); } } }

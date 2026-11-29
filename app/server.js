@@ -23,12 +23,12 @@ import { criarRnds } from './lib/rnds.js';
 import zlib from 'node:zlib';
 import './public/js/regras-cuidado.js'; // regras de cuidado compartilhadas com o navegador (globalThis.REGRAS_CUIDADO)
 const RC = globalThis.REGRAS_CUIDADO;
-import { criarConfiancaProxy, criarLimite, criarCofre, cifrarArquivo, CSP, HSTS, conferirTotp, novoSegredoTotp, uriTotp } from './lib/seguranca.js';
+import { criarConfiancaProxy, criarLimite, criarCofre, cifrarArquivo, CSP, CSP_SALA, HSTS, conferirTotp, novoSegredoTotp, uriTotp } from './lib/seguranca.js';
 import { PERFIS_INFO, ESCRITA as ESCRITA_PERFIS, naUnidade, ehAdmin, veTudo, podeAgenda, ehClinico, escopo } from './lib/perfis.js';
 import { cnsValido, cpfValido, cnpjValido, telefoneBR, LINHAS, classificarPA, SINTOMAS_PA, TIPOS_EXAME, situacaoCuidados, ASSUNTOS, SERVICOS_ACAO } from './lib/dominio.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const VERSAO = '1.11.0';
+const VERSAO = '1.11.1';
 // Modo integrado (padrão desde a v1.9): o Conecta não é aplicativo da cidadã. Agenda, avisos, exames e cartão da gestante
 // ficam no Meu SUS Digital; o acompanhamento da gestante, no Colo de Mãe (SES-PE); o registro clínico, no PEC e no e-SUS
 // Território. O Conecta faz a teleinterconsulta regional, a lista de pendências e a página pública de ajuda.
@@ -638,7 +638,7 @@ function servirArquivo(req, res, urlPath) {
     const arq = !err && st.isFile() ? alvo : path.join(PUBLIC_DIR, 'index.html');
     const ext = path.extname(arq);
     const semCache = ext === '.html' || ext === '.js' || ext === '.webmanifest';
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': semCache ? 'no-cache' : 'public, max-age=3600', ...SEG, 'Content-Security-Policy': CSP, ...(req.seguro ? { 'Strict-Transport-Security': HSTS } : {}) });
+    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': semCache ? 'no-cache' : 'public, max-age=3600', ...SEG, 'Content-Security-Policy': path.basename(arq) === 'situacao.html' ? CSP_SALA : CSP, ...(req.seguro ? { 'Strict-Transport-Security': HSTS } : {}) });
     fs.createReadStream(arq).pipe(res);
   });
 }

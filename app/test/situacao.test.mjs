@@ -107,3 +107,24 @@ test('v1.11: AdaptaBrasil, recorte de gênero e estúdio de mapas', async () => 
   assert.match(csp, /script-src 'self';/);
   assert.equal((await fetch(BASE + '/territorio/pajeu-adapta.json')).status, 200);
 });
+
+test('a sala é só de exibição: não grava nada e não fala com a API', async () => {
+  const js = fs.readFileSync(path.join(raiz, 'public/js/situacao.js'), 'utf8');
+  // só lê arquivos estáticos do território
+  const fetches = [...js.matchAll(/fetch\(([^)]*)\)/g)].map(m => m[1]);
+  assert.ok(fetches.length >= 3);
+  for (const f of fetches) assert.match(f, /^'territorio\/[a-z-]+\.json'$/, 'fetch inesperado: ' + f);
+  assert.doesNotMatch(js, /\/api\/|XMLHttpRequest|sendBeacon|WebSocket|EventSource|indexedDB|method:\s*['"](POST|PUT|PATCH|DELETE)/i);
+  // nenhum formulário que envie dados (só o diálogo de escolha de indicadores, que fica no aparelho)
+  const forms = [...js.matchAll(/<form[^>]*>/g)].map(m => m[0]);
+  for (const f of forms) assert.match(f, /method="dialog"/);
+  // no aparelho, só preferências de tela
+  const chaves = [...js.matchAll(/(?:lsSet|localStorage\.setItem)\('([^']+)'/g)].map(m => m[1]);
+  assert.deepEqual([...new Set(chaves)].sort(), ['cpm-letra', 'cpm-sala-ind']);
+  // o servidor recusa escrita na página e nos dados da sala, e a página não envia formulários
+  for (const u of ['/situacao.html', '/territorio/pajeu.json', '/territorio/pajeu-adapta.json', '/js/situacao.js'])
+    for (const m of ['POST', 'PUT', 'DELETE', 'PATCH']) assert.equal((await fetch(BASE + u, { method: m, body: m === 'DELETE' ? undefined : '{}' })).status, 405, m + ' ' + u);
+  const h = await fetch(BASE + '/situacao.html');
+  assert.match(h.headers.get('content-security-policy'), /form-action 'none'/);
+  assert.match(await h.text(), /só para consulta|situacao\.js/);
+});

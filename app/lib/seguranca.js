@@ -129,4 +129,6 @@ export const TILES = ['https://tile.openstreetmap.org', 'https://a.tile.opentopo
 export const CSP = ["default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: " + TILES.join(' '),
   "media-src 'self' blob:", "font-src 'self'", "connect-src 'self'", "worker-src 'self'", "manifest-src 'self'",
   "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'"].join('; ');
+// Sala de Situação: página só de exibição. Nenhum formulário pode ser enviado a partir dela.
+export const CSP_SALA = CSP.replace("form-action 'self'", "form-action 'none'");
 export const HSTS = 'max-age=31536000; includeSubDomains';
