@@ -58,6 +58,7 @@ Reúne o que se sabe sobre os 17 municípios do Sertão do Pajeú, com destaque 
 - **Fontes**: IBGE (Censo 2022, SIDRA), DataSUS (SIM, SINASC, SINAN, CNES, SIH), INEP, Atlas da Violência, IPS Brasil, IDSC-BR, IBP/CIDACS, Atlas Brasil, cadastros de equipamentos públicos, e o diagnóstico, a cartografia social e os planos populares de Tabira e Solidão (Fiocruz Brasília, plataforma Ágora). Estudos e contexto regional levantados na web, cada um com link.
 - Nenhum dado pessoal: telefones e nomes de pessoas que aparecem nos documentos originais foram retirados.
 - Os dados ficam em `app/public/territorio/` e são remontados com `ferramentas/sala-situacao/montar.py` (o conteúdo levantado à mão fica em `curadoria.json`).
+- **v1.10.1, conferência dos dados:** `baixar_oficiais.py` busca no IBGE (SIDRA, IBGE Cidades, malhas) os números oficiais; `montar.py` compara com a base, corrige o que diverge e grava o resultado de cada indicador, que a sala mostra em "Conferência dos dados" e no selo de cada cartão. `extrair_agora.py` refaz a extração dos planos populares do Ágora. Correções desta rodada: 13 indicadores (renda, saneamento, internet, cor ou raça, deficiência, alfabetização, população urbana, domicílios, PIB per capita, mortalidade infantil), séries anuais (PIB per capita, mortalidade infantil, Ideb, população estimada), limites municipais oficiais e o plano popular completo (105 linhas em Tabira e 64 em Solidão).
 
 ## Novidades da v1.9: modo integrado, sem concorrer com o SUS Digital
 

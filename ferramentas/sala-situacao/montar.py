@@ -240,7 +240,6 @@ for k, i in sorted(A['indicadores'].items(), key=lambda kv: int(kv[0])):
 
 SIDRA_DEF = [
     ('sidra_pop_2022', 'População residente (Censo 2022, universo)', 'População 2022', 'habitantes', 'extensivo', 2022, 'Tabela 4714'),
-    ('sidra_pop_estimada_2025', 'População residente estimada (IBGE)', 'População estimada 2025', 'habitantes', 'extensivo', 2025, 'Tabela 6579'),
     ('sidra_mulheres', 'Mulheres residentes (Censo 2022, universo)', 'Mulheres', 'pessoas', 'extensivo', 2022, 'Tabela 9514'),
     ('sidra_area_km2', 'Área territorial', 'Área', 'km²', 'extensivo', 2022, 'Tabela 4714'),
     ('sidra_densidade', 'Densidade demográfica (Censo 2022)', 'Densidade', 'hab./km²', 'razao:sidra_pop_2022/sidra_area_km2', 2022, 'Tabela 4714'),
@@ -250,7 +249,6 @@ SIDRA_DEF = [
     ('sidra_quilombolas', 'Pessoas quilombolas (Censo 2022)', 'Quilombolas', 'pessoas', 'extensivo', 2022, 'Tabela 9578'),
     ('sidra_pct_quilombola', 'Percentual de pessoas quilombolas na população (Censo 2022)', '% Quilombola', '%', 'razao100:sidra_quilombolas/sidra_pop_2022', 2022, 'Tabela 9578'),
     ('sidra_indigenas', 'Pessoas indígenas (Censo 2022)', 'Indígenas', 'pessoas', 'extensivo', 2022, 'Tabela 9718'),
-    ('sidra_alfabetizacao_15', 'Taxa de alfabetização das pessoas de 15 anos ou mais (Censo 2022)', 'Alfabetização 15+', '%', 'intensivo', 2022, 'Tabela 9543'),
     ('sidra_pct_vab_agro', 'Participação da agropecuária no valor adicionado bruto', '% Agropecuária no PIB', '% do valor adicionado', 'intensivo', 2021, 'Tabela 5938'),
     ('sidra_rebanho_caprino', 'Efetivo de caprinos (Pesquisa da Pecuária Municipal)', 'Caprinos', 'cabeças', 'extensivo', 2025, 'Tabela 3939'),
     ('sidra_rebanho_ovino', 'Efetivo de ovinos (Pesquisa da Pecuária Municipal)', 'Ovinos', 'cabeças', 'extensivo', 2025, 'Tabela 3939'),
@@ -270,6 +268,142 @@ for slug, nome, curto, un, agg, ano, tab in SIDRA_DEF:
     if not agg.startswith('extensivo'):
         refs[slug] = {esc: round(d[esc], 4) for esc in ('PE', 'BR') if esc in d}
 
+# ---------------------------------------------------------------- conferência com as fontes oficiais
+# oficial.json (baixar_oficiais.py) traz os números do IBGE. Onde o valor do catálogo diverge, vale o oficial,
+# e a sala mostra o que foi conferido, corrigido ou não pôde ser conferido.
+OF = ler(O('oficial.json')) if os.path.exists(O('oficial.json')) else None
+IND = {i['slug']: i for i in indicadores}
+verif = {}
+def diverg(slug, novos):
+    """Maior diferença entre o catálogo e o oficial, nos 17 municípios."""
+    antigos = valores.get(slug, {})
+    difs = [(abs(antigos[c] - v), c) for c, v in novos.items() if c in antigos and v is not None and antigos[c] is not None]
+    return max(difs) if difs else (0, None)
+
+def retirar(slug, motivo):
+    global indicadores
+    indicadores = [i for i in indicadores if i['slug'] != slug]
+    valores.pop(slug, None); comp.pop(slug, None); refs.pop(slug, None)
+    verif[slug] = {'status': 'retirado', 'texto': motivo}
+
+series = {}
+if OF:
+    for slug, d in OF['censo'].items():
+        muni = {c: v for c, v in d['valores'].items() if c not in ('PE', 'BR') and v is not None}
+        ind = IND.get(slug)
+        tab = d['fonte'].split('Tabela ')[-1]
+        if ind is None:
+            ind = {'slug': slug, 'tema': 'populacao', 'agregacao': 'intensivo', 'sentido': 1, 'descricao': '', 'origem': 'sidra'}
+            indicadores.append(ind); IND[slug] = ind
+            verif[slug] = {'status': 'oficial', 'texto': 'Incluído direto da fonte oficial na conferência.'}
+        else:
+            dmax, cmax = diverg(slug, muni)
+            casas_ = 0 if 'domicílios' == d['unidade'] else 2
+            if dmax > (0.5 if casas_ == 0 else 0.05):
+                verif[slug] = {'status': 'corrigido', 'texto': 'O valor anterior vinha da amostra do Censo ou de outro recorte; foi trocado pelo resultado oficial do universo. Maior diferença: %s em %s.' % (('%.0f' % dmax) if casas_ == 0 else ('%.2f' % dmax).replace('.', ','), next((m['nm_municip'] for m in D['itens'] if m['model'] == 'ibge.municipio' and str(m['pk']) == cmax), cmax))}
+            else:
+                verif[slug] = {'status': 'conferido', 'texto': 'Igual ao resultado oficial do IBGE nos 17 municípios.'}
+        ind.update({'nome': d['nome'], 'unidade': d['unidade'], 'fonte': d['fonte'], 'ano': d['ano'], 'url': 'https://sidra.ibge.gov.br/tabela/' + tab,
+                    'agregacao': 'extensivo' if d['unidade'] == 'domicílios' else 'intensivo'})
+        if slug == 'censo22_renda_mediana':
+            ind.update({'curto': 'Renda per capita mediana', 'descricao': 'Metade dos moradores vive com até este valor por mês. Mediana: não se soma entre municípios; com mais de um município a sala mostra a média ponderada das medianas.'})
+        if slug == 'censo22_domicilios': ind['curto'] = 'Domicílios'
+        if slug == 'censo22_pct_alfabetizados': ind['curto'] = '% Alfabetizados (15 anos ou mais)'
+        if slug == 'censo22_pct_urbano': ind['curto'] = '% População urbana'
+        valores[slug] = {c: round(v, 4) for c, v in muni.items()}
+        comp.pop(slug, None)
+        r = {esc: d['valores'][esc] for esc in ('PE', 'BR') if d['valores'].get(esc) is not None}
+        if ind['agregacao'] == 'extensivo': refs.pop(slug, None)
+        else: refs[slug] = r
+
+    retirar('censo22_renda_domiciliar', 'Retirado: a média domiciliar da amostra divergia dos resultados oficiais de rendimento e não há tabela municipal equivalente. No lugar, a renda per capita média e a mediana oficiais.')
+    retirar('censo22_populacao', 'Retirado: repetia a população do Censo 2022 (fica "População 2022", do universo).')
+
+    S_ = OF['series']
+    def por_serie(slug, ano_titulo, nome, curto, unidade, fonte, url, tema, sentido, texto, agregacao='intensivo', chave=None, descricao=''):
+        chave = chave or slug
+        ser = {c: s for c, s in S_.get(chave, {}).items() if c != 'PE'}
+        ind = IND.get(slug)
+        novos = {c: s.get(str(ano_titulo)) for c, s in ser.items()}
+        if ind is None:
+            ind = {'slug': slug, 'descricao': '', 'origem': 'ibge_cidades'}
+            indicadores.append(ind); IND[slug] = ind
+            verif[slug] = {'status': 'oficial', 'texto': texto}
+        else:
+            # compara o valor antigo com a série oficial NO MESMO ANO do valor antigo
+            ano_antigo = str(ind.get('ano'))
+            mesmos = {c: s.get(ano_antigo) for c, s in ser.items() if s.get(ano_antigo) is not None}
+            dmax, cmax = diverg(slug, mesmos)
+            ndif = sum(1 for c, v in mesmos.items() if c in valores.get(slug, {}) and abs(valores[slug][c] - v) > 0.05)
+            verif[slug] = {'status': 'corrigido' if dmax > 0.05 else 'conferido', 'texto': texto + (' Comparando o mesmo ano (%s), %d município(s) divergiam; maior diferença: %s.' % (ano_antigo, ndif, ('%.2f' % dmax).replace('.', ',')) if dmax > 0.05 else '')}
+        ind.update({'nome': nome, 'curto': curto, 'unidade': unidade, 'fonte': fonte, 'url': url, 'tema': tema, 'sentido': sentido, 'ano': ano_titulo, 'agregacao': agregacao, 'descricao': descricao})
+        valores[slug] = {c: v for c, v in novos.items() if v is not None}
+        comp.pop(slug, None)
+        series[slug] = {c: {a: v for a, v in s.items()} for c, s in S_.get(chave, {}).items()}
+        pe = S_.get(chave, {}).get('PE', {})
+        anos_pe = sorted(int(a) for a in pe if int(a) <= ano_titulo)
+        refs.pop(slug, None)
+        if anos_pe:
+            refs[slug] = {'PE': pe[str(anos_pe[-1])]}
+            if anos_pe[-1] != ano_titulo: refs[slug]['ano_ref'] = anos_pe[-1]
+        return ind
+
+    por_serie('pib_percapita', 2023, 'PIB per capita', 'PIB per capita', 'R$ por habitante', 'IBGE, PIB dos Municípios (IBGE Cidades)', 'https://cidades.ibge.gov.br/', 'economia', 1,
+              'Série oficial do IBGE (2010 a 2023). O valor anterior dividia o PIB de 2023 pela população estimada de 2026.',
+              descricao='Produto Interno Bruto do município dividido pela população, calculado pelo IBGE. Mede a produção, não a renda das famílias: veja também a renda per capita do Censo.')
+    refs['pib_percapita'] = {'PE': OF['pib_percapita_ref']['PE'], 'BR': OF['pib_percapita_ref']['BR']}
+    por_serie('sim_taxa_mortalidade_infantil', 2024, 'Taxa de mortalidade infantil', 'Mortalidade infantil', 'óbitos de menores de 1 ano por mil nascidos vivos',
+              'Ministério da Saúde (SIM e Sinasc), via IBGE Cidades', 'https://cidades.ibge.gov.br/', 'saude', -1,
+              'Série oficial de 2006 a 2025 (2024 é o último ano consolidado; 2025 é preliminar). O valor anterior contava menos óbitos que o Ministério da Saúde: em Tabira, 4 óbitos em 2022, quando foram 5 (taxa 13,55).',
+              descricao='Óbitos de crianças com menos de 1 ano para cada mil nascidas vivas, no ano, pelo município de residência da mãe. Em municípios pequenos, um óbito a mais ou a menos muda muito a taxa: olhe a série inteira antes de concluir.')
+    por_serie('ideb', 2025, 'Ideb dos anos iniciais do ensino fundamental, rede pública', 'Ideb anos iniciais', 'nota de 0 a 10', 'INEP, via IBGE Cidades', 'https://cidades.ibge.gov.br/', 'educacao', 1,
+              'Conferido com o INEP (via IBGE Cidades): igual nos 17 municípios. Agora com a série de 2005 a 2025.',
+              descricao='Índice de Desenvolvimento da Educação Básica dos anos iniciais (1º ao 5º ano), rede pública. Junta aprendizado (Saeb) e aprovação.')
+    por_serie('ideb_finais', 2025, 'Ideb dos anos finais do ensino fundamental, rede pública', 'Ideb anos finais', 'nota de 0 a 10', 'INEP, via IBGE Cidades', 'https://cidades.ibge.gov.br/', 'educacao', 1,
+              'Incluído na conferência, com a série de 2005 a 2025.',
+              descricao='Índice de Desenvolvimento da Educação Básica dos anos finais (6º ao 9º ano), rede pública.')
+    por_serie('pop_estimada', 2026, 'População residente estimada (IBGE)', 'População estimada', 'habitantes', 'IBGE, Estimativas de População', 'https://cidades.ibge.gov.br/', 'populacao', 0,
+              'Estimativa mais recente do IBGE (2026), com a série desde 2011.', agregacao='extensivo', chave='populacao_estimada',
+              descricao='População estimada pelo IBGE para 1º de julho de cada ano, usada pelo TCU nas transferências.')
+    refs.pop('pop_estimada', None)
+    for s in ('ideb', 'ideb_finais'):
+        ser_pe = S_.get(s, {}).get('PE', {})
+        if ser_pe.get('2025') is not None: refs[s] = {'PE': ser_pe['2025']}
+
+# conferências feitas fora do código (registradas aqui para aparecer na sala)
+CONF_EXTERNA = {
+    'ips': ('conferido', 'Conferido com a lista oficial do IPS Brasil 2026 para 13 dos 17 municípios (iguais) e com a média do Brasil (63,40).'),
+    'idh': ('conferido', 'Tabira 0,605 e Solidão 0,585 conferem com o Atlas Brasil e o IBGE Cidades (Censo 2010).'),
+    'ivs': ('conferido', 'Tabira 0,440 confere com o Atlas da Vulnerabilidade Social (Censo 2010), citado no plano popular.'),
+    'gini': ('conferido', 'Tabira 0,51 confere com o plano popular (Censo 2010). O IBGE não publicou Gini municipal do Censo 2022.'),
+    'pib_municipal': ('conferido', 'Igual ao PIB dos Municípios 2023 do IBGE (Tabela 5938) nos 17 municípios.'),
+    'sidra_pop_2022': ('conferido', 'Igual ao Censo 2022 e à soma dos setores censitários nos 17 municípios.'),
+    'sidra_area_km2': ('conferido', 'Igual à área de 2022 do IBGE Cidades. O IBGE revisou a área em 2023 (Tabira 388,46 km²; Solidão 138,60 km²).'),
+    'censo22_pct_extrema_pobreza': ('conferido', 'Igual ao resultado oficial do IBGE (Tabela 10296) nos 17 municípios.'),
+    'censo22_pct_pobreza': ('conferido', 'Igual ao resultado oficial do IBGE (Tabela 10296) nos 17 municípios.'),
+    'sinasc_taxa_natalidade': ('conferido internamente', 'Nascimentos do Sinasc batem com o Registro Civil do IBGE em 2022 (Tabira 369 e 368; Solidão 75 e 74).'),
+    'sim_taxa_mortalidade_geral': ('conferido internamente', 'Óbitos do SIM próximos do Registro Civil do IBGE em 2022 (Tabira 238 e 229; Solidão 43 e 40).'),
+    'sinasc_pct_baixo_peso': ('conferido internamente', 'Recalculado a partir dos números de nascidos e de baixo peso. Em municípios pequenos o percentual oscila muito (Solidão: 11 de 75).'),
+    'sih_internacoes_sus_por_mil': ('conferido internamente', 'Recalculado a partir das internações e da população.'),
+    'sih_letalidade_hospitalar': ('conferido internamente', 'Recalculado a partir de óbitos e internações em todos os municípios.'),
+    'cobertura_esf': ('conferido internamente', 'Valor limitado a 100%: o cálculo bruto do Ministério passa de 100% em Tabira (168%) e Solidão (194%).'),
+}
+for s in [i['slug'] for i in indicadores]:
+    if s.startswith('cnes_'): CONF_EXTERNA.setdefault(s, ('conferido internamente', 'Recalculado a partir da quantidade no CNES e da população.'))
+    if s.startswith('sinan_'): CONF_EXTERNA.setdefault(s, ('conferido internamente', 'Recalculado a partir das notificações e da população. Casos notificados, não necessariamente confirmados; números pequenos.'))
+    if s.startswith('sidra_') and s not in CONF_EXTERNA: CONF_EXTERNA[s] = ('oficial', 'Baixado direto do IBGE/SIDRA.')
+for s, (st, tx) in CONF_EXTERNA.items():
+    if s not in verif: verif[s] = {'status': st, 'texto': tx}
+for i in indicadores:
+    i['verificacao'] = verif.get(i['slug'], {'status': 'nao_conferido', 'texto': 'Ainda não conferido com uma segunda fonte. Valor da base de origem.'})
+NAO_CONF_NOTA = {'taxa_homicidios': 'Ainda não conferido com o Atlas da Violência. Em municípios pequenos, um homicídio muda muito a taxa (Solidão: 1 caso).',
+                 'queimadas25_focos_calor': 'Ainda não conferido com o painel do INPE.', 'idsc': 'Ainda não conferido com o painel do IDSC-BR.',
+                 'ibp': 'Ainda não conferido com o CIDACS/Fiocruz.', 'entorno22_pct_sem_iluminacao_publica': 'Ainda não conferido com a tabela do entorno do IBGE.',
+                 'entorno22_pct_sem_calcada': 'Ainda não conferido com a tabela do entorno do IBGE.', 'entorno22_pct_sem_arborizacao': 'Ainda não conferido com a tabela do entorno do IBGE.'}
+for i in indicadores:
+    if i['verificacao']['status'] == 'nao_conferido' and i['slug'] in NAO_CONF_NOTA: i['verificacao']['texto'] = NAO_CONF_NOTA[i['slug']]
+retirados = [{'slug': s, **v} for s, v in verif.items() if v['status'] == 'retirado']
+
 PADRAO = ['ips', 'idsc', 'cobertura_esf', 'sim_taxa_mortalidade_infantil', 'sih_letalidade_hospitalar', 'censo22_pct_esgoto_adequado', 'censo22_pct_pobreza', 'taxa_homicidios']
 
 # ---------------------------------------------------------------- municípios
@@ -277,8 +411,13 @@ municipios = []
 for it in D['itens']:
     if it['model'] != 'ibge.municipio': continue
     cod = int(it['pk'])
-    polys = parse_wkt(it['geom'])
-    g = simplificar(polys, 0.0015, 4)
+    if OF and str(cod) in OF['malhas']:
+        gj = OF['malhas'][str(cod)]
+        aneis = [p[0] for p in gj['coordinates']] if gj['type'] == 'MultiPolygon' else [gj['coordinates'][0]]
+        polys = [[tuple(pt) for pt in a] for a in aneis]
+    else:
+        polys = parse_wkt(it['geom'])
+    g = simplificar(polys, 0.0012, 4)
     r = regiao.get(cod, {})
     municipios.append({'codigo': cod, 'nome': it['nm_municip'], 'slug': slugify(it['nm_municip']), 'destaque': cod in DESTAQUES,
                        'regiao_saude': (r.get('regiao_nome') or '').title().replace('Região De Saúde', 'Região de Saúde').replace('Xi ', 'XI ').replace('X ', 'X '),
@@ -319,6 +458,15 @@ for it in C['itens']:
         e = eq[k] = {'nome': it['nome'].strip(), 'cat': cat, 'ofertas': [], 'mun': cod, 'end': end, 'tel': (it.get('telefone') or '').strip(), 'x': round(x, 5), 'y': round(y, 5)}
     if rot not in e['ofertas']: e['ofertas'].append(rot)
 equipamentos = sorted(eq.values(), key=lambda e: (e['mun'], e['cat'], e['nome']))
+def dentro(x, y, g):
+    ins = False
+    for anel in g:
+        for (x1, y1), (x2, y2) in zip(anel, anel[1:] + anel[:1]):
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1: ins = not ins
+    return ins
+GEO = {m['codigo']: m['geom'] for m in municipios}
+for e in equipamentos:
+    if not dentro(e['x'], e['y'], GEO[e['mun']]): e['aprox'] = True  # ponto do cadastro cai fora do município
 
 # ---------------------------------------------------------------- setores e bairros (arquivo separado)
 vi = collections.defaultdict(dict)
@@ -445,10 +593,20 @@ lista_fontes.sort(key=lambda f: -f['indicadores'])
 lista_fontes += [{'nome': f['nome'], 'url': f['url'], 'uso': f['uso']} for f in CUR['fontes_extra']]
 
 hoje = date.today().isoformat()
+PAL = ler(O('agora_palavras.json')) if os.path.exists(O('agora_palavras.json')) else {}
+conferencia = {
+    'feita_em': hoje,
+    'indicadores': collections.Counter(i['verificacao']['status'] for i in indicadores),
+    'agora': [{'cidade': t['nome'], 'linhas': len(t['plano']), 'campos': PAL.get(t['nome'], {}).get('campos'),
+               'cobertura': round(PAL.get(t['nome'], {}).get('media', 0) * 100, 1) if PAL.get(t['nome']) else None,
+               'sem_nota': sum(1 for p in t['plano'] if p['nota'] is None)} for t in territorios],
+    'equipamentos_aprox': sum(1 for e in equipamentos if e.get('aprox')),
+    'setores_soma_ok': all(abs(sum((s_['pop'] or 0) for s_ in setores if s_['m'] == m['codigo']) - m['pop2022']) < 1 for m in municipios),
+}
 saida = {
     'versao': 1, 'gerado_em': hoje, 'titulo': 'Sala de Situação Territorial - Pajeú',
     'municipios': municipios, 'destaques': DESTAQUES, 'temas': [{'chave': k, 'nome': n} for k, n in TEMAS], 'padrao': PADRAO,
-    'indicadores': indicadores, 'valores': valores, 'componentes': comp, 'referencias': refs,
+    'indicadores': indicadores, 'valores': valores, 'series': series, 'retirados': retirados, 'conferencia': conferencia, 'componentes': comp, 'referencias': refs,
     'equipamentos': equipamentos,
     'eixos': eixos, 'ods': ODS_NOME, 'trilha': trilha, 'etapas': {str(k): v for k, v in etapas.items()}, 'territorios': territorios,
     'estudos': CUR['estudos'], 'contexto': CUR['contexto'], 'linha_tempo': sorted(CUR['linha_tempo'], key=lambda e: e['data']),

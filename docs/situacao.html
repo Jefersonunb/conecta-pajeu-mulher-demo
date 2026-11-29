@@ -235,6 +235,16 @@ tr.dest td{font-weight:700}
 .legenda i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
 .legenda .tracejado{width:0;height:14px;border-left:2px dashed var(--fg);border-radius:0}
 
+.spark{width:96px;height:22px;vertical-align:middle;margin-left:4px}
+.aviso-c{background:var(--warn-bg);color:var(--warn-fg)}
+.verif{display:flex;gap:8px;align-items:flex-start;font-size:14px;background:var(--surface-2);border-radius:10px;padding:8px 10px}
+.verif.corrigido{background:var(--warn-bg)}
+.grafico{position:relative}
+.grafico svg{display:block;width:100%;height:auto;max-width:760px}
+.grafico .eixo{font:400 11px var(--font);fill:var(--muted)}
+.grafico .rotl{font:700 12px var(--font);fill:var(--fg)}
+.grafico circle{cursor:pointer}
+.linkbtn{border:0;background:none;padding:0;color:var(--accent-ink);text-decoration:underline;cursor:pointer;font:inherit;text-align:left}
 /* mapa */
 .mapa-wrap{display:grid;gap:14px}
 @media (min-width:960px){.mapa-wrap{grid-template-columns:minmax(0,1fr) 300px}}

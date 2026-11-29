@@ -14,7 +14,7 @@ const CAT = { resiliencia: 'Resiliência', ameaca: 'Ameaça', vulnerabilidade: '
 const CATS_EQ = [['saude', 'Saúde'], ['educacao', 'Educação'], ['assistencia', 'Assistência social'], ['cultura', 'Biblioteca'], ['superior', 'Ensino superior']];
 const ABAS = [['Situação', [['painel', 'Painel'], ['dados', 'Dados e inteligência'], ['mapa', 'Mapa'], ['tempo', 'Linha do tempo']]], ['Ciclo', [['sinais', 'Sinais'], ['resposta', 'Resposta'], ['ciclo', 'Ciclo']]]];
 const SUBS = [['onde', 'Onde estamos'], ['fatores', 'Fatores (6 eixos)'], ['indicadores', 'Indicadores territoriais'], ['diagnostico', 'Diagnóstico'], ['cartografia', 'Cartografia social'],
-  ['primarios', 'Dados primários'], ['plano', 'Plano popular'], ['estudos', 'Estudos e documentos'], ['contexto', 'Contexto regional'], ['fontes', 'Fontes e proveniência'], ['exportar', 'Exportar']];
+  ['primarios', 'Dados primários'], ['plano', 'Plano popular'], ['estudos', 'Estudos e documentos'], ['contexto', 'Contexto regional'], ['fontes', 'Fontes e proveniência'], ['conferencia', 'Conferência dos dados'], ['exportar', 'Exportar']];
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
@@ -64,7 +64,7 @@ function agregar(ind, cods) {
 }
 function casas(ind, v) {
   const u = (ind.unidade || '').toLowerCase();
-  if (/0 a 1/.test(u) || ['gini', 'ivs', 'idh'].includes(ind.slug)) return 3;
+  if (/0 a 1(?!\d)/.test(u) || ['gini', 'ivs', 'idh'].includes(ind.slug)) return 3;
   if (ind.agregacao === 'extensivo' && !/km/.test(u)) return 0;
   const a = Math.abs(v);
   if (a >= 1000) return 0;
@@ -79,7 +79,7 @@ function comparar(ind, v) {
   const r = ST.d.referencias[ind.slug];
   if (!r || v == null) return '';
   const partes = [];
-  if (r.PE != null) partes.push('PE ' + fmt(ind, r.PE));
+  if (r.PE != null) partes.push('PE ' + fmt(ind, r.PE) + (r.ano_ref ? ' (' + r.ano_ref + ')' : ''));
   if (r.BR != null) partes.push('Brasil ' + fmt(ind, r.BR));
   let selo = '';
   if (ind.sentido && r.PE != null) {
@@ -143,14 +143,14 @@ function filtroCidades() {
 function faixaRecorte() {
   const cs = codsRecorte(), ms = cs.map(c => MUN[c]);
   const pop = ms.reduce((a, m) => a + (m.pop2022 || 0), 0), area = ms.reduce((a, m) => a + (m.area_km2 || 0), 0);
-  const est = agregar(IND.sidra_pop_estimada_2025 || {}, cs).v;
+  const est = IND.pop_estimada ? agregar(IND.pop_estimada, cs).v : null;
   const regs = [...new Set(ms.map(m => m.regiao_saude).filter(Boolean))];
   const temPlano = territoriosRecorte().length;
   const sub = ST.recorte === 'pajeu' ? 'Microrregião do Pajeú, Sertão de Pernambuco · 17 municípios' : (cs.length > 1 ? 'Território do plano popular · ' + cs.length + ' municípios' : 'Município do Sertão do Pajeú, Pernambuco');
   return '<section class="faixa" aria-label="Resumo do território"><div><h2>' + esc(nomeRecorte()) + '</h2><p class="sub">' + esc(sub) + '</p>'
     + (temPlano ? '<span class="selo">Com cartografia social e plano popular</span>' : '') + '</div>'
     + '<dl><div><dt>População (Censo 2022)</dt><dd class="num">' + fmtN(pop) + '</dd></div>'
-    + (est ? '<div><dt>Estimada para 2025</dt><dd class="num">' + fmtN(est) + '</dd></div>' : '')
+    + (est ? '<div><dt>Estimada para ' + IND.pop_estimada.ano + '</dt><dd class="num">' + fmtN(est) + '</dd></div>' : '')
     + '<div><dt>Área</dt><dd class="num">' + fmtN(area) + ' km²</dd></div>'
     + '<div><dt>Região de saúde</dt><dd style="font-size:16px">' + esc(regs.join(' e ') || '—') + '</dd></div></dl></section>';
 }
@@ -174,8 +174,51 @@ function cartaoInd(ind, cs) {
   const nota = a.n > 1 ? (a.soma ? 'soma de ' + a.n + ' municípios' : a.razao ? 'calculado sobre o total de ' + a.n + ' municípios' : 'ponderado pela população') : '';
   const cob = a.m > 1 ? a.n + ' de ' + a.m + ' municípios' : (a.n ? '' : 'sem dado para este município');
   return '<button class="ind" data-act="ind" data-v="' + ind.slug + '" aria-label="' + esc(ind.curto) + ': ver detalhes"><span class="nm">' + esc(ind.curto) + '</span>'
-    + '<span class="vl">' + fmt(ind, a.v) + '<small>' + esc(ind.ano || '') + '</small></span><span class="un">' + esc(ind.unidade) + ' · sem série anual</span>'
-    + comparar(ind, a.v) + '<span class="ft">' + esc([ind.fonte, cob, nota].filter(Boolean).join(' · ')) + '</span></button>';
+    + '<span class="vl">' + fmt(ind, a.v) + '<small>' + esc(ind.ano || '') + '</small></span><span class="un">' + esc(ind.unidade) + ' · ' + serieResumo(ind, cs) + '</span>'
+    + comparar(ind, a.v) + '<span class="ft">' + seloVerif(ind) + ' ' + esc([ind.fonte, cob, nota].filter(Boolean).join(' · ')) + '</span></button>';
+}
+const VERIF = { conferido: ['✓', 'Conferido', 'melhor'], 'conferido internamente': ['✓', 'Conferido na base', 'igual'], corrigido: ['↺', 'Corrigido', 'aviso-c'], oficial: ['✓', 'Fonte oficial', 'melhor'], nao_conferido: ['?', 'Não conferido', 'igual'], retirado: ['×', 'Retirado', 'pior'] };
+function seloVerif(ind) { const v = ind.verificacao || {}, k = VERIF[v.status] || VERIF.nao_conferido; return '<span class="marca-cmp ' + k[2] + '" title="' + esc(v.texto || '') + '">' + k[0] + ' ' + k[1] + '</span>'; }
+function serieDe(ind, c) { const s = (ST.d.series[ind.slug] || {})[c]; if (!s) return null; const anos = Object.keys(s).map(Number).sort((a, b) => a - b); return anos.length > 1 ? anos.map(a => [a, s[a]]) : null; }
+function sparkline(pts) {
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const X = x => 2 + 116 * (x - x0) / ((x1 - x0) || 1), Y = y => 24 - 20 * (y - y0) / ((y1 - y0) || 1);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+  const u = pts[pts.length - 1];
+  return '<svg class="spark" viewBox="0 0 120 28" aria-hidden="true"><path d="' + d + '" fill="none" stroke="var(--bar)" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="' + X(u[0]).toFixed(1) + '" cy="' + Y(u[1]).toFixed(1) + '" r="3" fill="var(--bar)"/></svg>';
+}
+function serieResumo(ind, cs) {
+  if (!ST.d.series[ind.slug]) return 'sem série anual';
+  if (cs.length === 1) { const p = serieDe(ind, String(cs[0])); return p ? 'série ' + p[0][0] + '–' + p[p.length - 1][0] + ' ' + sparkline(p) : 'sem série anual'; }
+  return 'série por município no detalhe';
+}
+function graficoSerie(ind, cs) {
+  if (!ST.d.series[ind.slug]) return '';
+  const cores = ['var(--k-educacao)', 'var(--k-saude)', 'var(--k-cultura)'];
+  const linhas = cs.length <= 3 ? cs.map((c, i) => ({ nome: MUN[c].nome, pts: serieDe(ind, String(c)), cor: cores[i] })).filter(l => l.pts) : [];
+  const pe = serieDe(ind, 'PE'); if (pe && ind.agregacao !== 'extensivo') linhas.push({ nome: 'Pernambuco', pts: pe, cor: 'var(--fg)', tracejado: true });
+  if (!linhas.length) return '<p class="small muted">Há série anual por município: escolha um município ou Tabira e Solidão para ver as linhas.</p>';
+  const todos = linhas.flatMap(l => l.pts), xs = todos.map(p => p[0]), ys = todos.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const bruto = (Math.max(...ys) || 1) / 4, mag = Math.pow(10, Math.floor(Math.log10(bruto))), passoY = [1, 2, 2.5, 5, 10].map(m => m * mag).find(p => p >= bruto);
+  const y0 = Math.min(0, Math.floor(Math.min(...ys) / passoY) * passoY), y1 = Math.ceil(Math.max(...ys) / passoY) * passoY || 1;
+  const W = 640, H = 240, L = 46, R = 110, T = 12, B = 28;
+  const X = x => L + (W - L - R) * (x - x0) / ((x1 - x0) || 1), Y = y => T + (H - T - B) * (1 - (y - y0) / ((y1 - y0) || 1));
+  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Série de ' + esc(ind.curto) + '">';
+  for (let v = y0; v <= y1 + passoY / 2; v += passoY) { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" stroke="var(--line)"/><text x="' + (L - 6) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end" class="eixo">' + esc(fmtN(v, passoY < 1 ? 1 : 0)) + '</text>'; }
+  const passo = Math.max(1, Math.ceil((x1 - x0) / 8));
+  for (let a = x0; a <= x1; a += passo) g += '<text x="' + X(a).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" class="eixo">' + a + '</text>';
+  const rotulos = [];
+  linhas.forEach(l => {
+    g += '<path d="' + l.pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('') + '" fill="none" stroke="' + l.cor + '" stroke-width="2"' + (l.tracejado ? ' stroke-dasharray="5 4"' : '') + '/>';
+    l.pts.forEach(p => { g += '<circle cx="' + X(p[0]).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="4" fill="' + l.cor + '" stroke="var(--surface)" stroke-width="2" data-dica="' + esc(l.nome + ', ' + p[0] + ': ' + fmt(ind, p[1])) + '"/>'; });
+    const u = l.pts[l.pts.length - 1]; rotulos.push({ y: Y(u[1]), x: X(u[0]), t: l.nome });
+  });
+  rotulos.sort((a, b) => a.y - b.y); for (let i = 1; i < rotulos.length; i++) if (rotulos[i].y - rotulos[i - 1].y < 14) rotulos[i].y = rotulos[i - 1].y + 14;
+  rotulos.forEach(r => { g += '<text x="' + (r.x + 8).toFixed(1) + '" y="' + (r.y + 4).toFixed(1) + '" class="rotl">' + esc(r.t) + '</text>'; });
+  g += '</svg>';
+  const leg = '<div class="legenda">' + linhas.map(l => '<span><i style="background:' + l.cor + (l.tracejado ? ';height:3px' : '') + '"></i>' + esc(l.nome) + '</span>').join('') + '</div>';
+  return '<h3>Série anual</h3>' + leg + '<div class="grafico tem-dica">' + g + '<div class="dica" role="status"></div></div>';
 }
 function funilDados(ts) {
   let sinais = 0, acao = 0, resp = 0, prazo = 0;
@@ -229,7 +272,7 @@ function dataBR(s) { if (!s) return '—'; const p = s.split('-'); return p.leng
 function viewDados() {
   const n = { indicadores: ST.d.indicadores.length, estudos: ST.d.estudos.length };
   const nav = '<nav class="subnav" aria-label="Dados e inteligência">' + SUBS.map(s => '<button data-act="sub" data-v="' + s[0] + '"' + (ST.sub === s[0] ? ' aria-current="page"' : '') + '>' + s[1] + (n[s[0]] ? '<span class="n">' + n[s[0]] + '</span>' : '') + '</button>').join('') + '</nav>';
-  const f = { onde: subOnde, fatores: subFatores, indicadores: subIndicadores, diagnostico: subDiagnostico, cartografia: subCartografia, primarios: subPrimarios, plano: subPlano, estudos: subEstudos, contexto: subContexto, fontes: subFontes, exportar: subExportar }[ST.sub] || subOnde;
+  const f = { onde: subOnde, fatores: subFatores, indicadores: subIndicadores, diagnostico: subDiagnostico, cartografia: subCartografia, primarios: subPrimarios, plano: subPlano, estudos: subEstudos, contexto: subContexto, fontes: subFontes, conferencia: subConferencia, exportar: subExportar }[ST.sub] || subOnde;
   return '<div class="dados">' + nav + '<div class="conteudo">' + f() + '</div></div>';
 }
 function semPlano(o) {
@@ -237,11 +280,11 @@ function semPlano(o) {
 }
 function subOnde() {
   const cs = codsRecorte();
-  const lin = cs.map(c => { const m = MUN[c], dens = ST.d.valores.sidra_densidade ? ST.d.valores.sidra_densidade[c] : null, est = ST.d.valores.sidra_pop_estimada_2025 ? ST.d.valores.sidra_pop_estimada_2025[c] : null;
+  const lin = cs.map(c => { const m = MUN[c], dens = ST.d.valores.sidra_densidade ? ST.d.valores.sidra_densidade[c] : null, est = ST.d.valores.pop_estimada ? ST.d.valores.pop_estimada[c] : null;
     return '<tr' + (m.destaque ? ' class="dest"' : '') + '><td>' + esc(m.nome) + '</td><td class="n">' + fmtN(m.pop2022) + '</td><td class="n">' + fmtN(est) + '</td><td class="n">' + fmtN(m.area_km2, 1) + '</td><td class="n">' + fmtN(dens, 1) + '</td><td>' + esc(m.regiao_saude) + '</td></tr>'; }).join('');
   const ts = territoriosRecorte();
   return '<section class="bloco"><h2>Onde estamos</h2><p class="desc">O Sertão do Pajeú fica no semiárido pernambucano, na bacia do Rio Pajeú, na divisa com a Paraíba. São 17 municípios, divididos entre a X Região de Saúde (Afogados da Ingazeira) e a XI Região de Saúde (Serra Talhada), na Macrorregião do Sertão.</p>'
-    + '<div class="tab-wrap"><table><thead><tr><th>Município</th><th class="n">População 2022</th><th class="n">Estimada 2025</th><th class="n">Área (km²)</th><th class="n">hab./km²</th><th>Região de saúde</th></tr></thead><tbody>' + lin + '</tbody></table></div>'
+    + '<div class="tab-wrap"><table><thead><tr><th>Município</th><th class="n">População 2022</th><th class="n">Estimada ' + (IND.pop_estimada ? IND.pop_estimada.ano : '') + '</th><th class="n">Área (km²)</th><th class="n">hab./km²</th><th>Região de saúde</th></tr></thead><tbody>' + lin + '</tbody></table></div>'
     + '<p class="small muted">Fonte: IBGE, Censo 2022 e estimativas de população; Ministério da Saúde, regiões de saúde.</p></section>'
     + ts.map(t => { const d = t.diagnostico[0]; return d ? '<section class="bloco"><h2>' + esc(d.titulo) + '</h2><div class="prosa">' + d.paragrafos.slice(0, 3).map(p => '<p>' + esc(p) + '</p>').join('') + '</div><button class="btn sm" data-act="sub" data-v="diagnostico" style="align-self:flex-start">Ler o diagnóstico completo</button></section>' : ''; }).join('');
 }
@@ -296,11 +339,13 @@ function detalheInd(ind) {
     + (ind.descricao ? '<p class="desc">' + esc(ind.descricao) + '</p>' : '')
     + '<div class="contas">' + conta(fmt(ind, a.v), esc(nomeRecorte()) + (a.n > 1 ? (a.soma ? ' (soma)' : a.razao ? '' : ' (média ponderada)') : ''), 'var(--anil)') + (r.PE != null ? conta(fmt(ind, r.PE), 'Pernambuco', 'var(--line-strong)') : '') + (r.BR != null ? conta(fmt(ind, r.BR), 'Brasil', 'var(--line-strong)') : '') + '</div>'
     + comparar(ind, a.v)
+    + '<div class="verif ' + esc((ind.verificacao || {}).status || '') + '">' + seloVerif(ind) + ' <span>' + esc((ind.verificacao || {}).texto || '') + '</span></div>'
+    + graficoSerie(ind, cs)
     + '<h3>Os 17 municípios</h3><div class="legenda"><span><i style="background:var(--bar)"></i>' + esc(nomeRecorte()) + '</span><span><i style="background:var(--bar-dim)"></i>demais municípios</span>' + (r.PE != null ? '<span><i class="tracejado"></i>Pernambuco</span>' : '') + '</div>'
     + '<div class="barras" role="list">' + barras + '</div>'
     + (ms.length < 17 ? '<p class="small muted">' + (17 - ms.length) + ' município(s) sem dado para este indicador.</p>' : '')
     + (compTxt ? '<h3>Números por trás do valor</h3><ul class="small">' + compTxt + '</ul>' : '')
-    + '<p class="small muted">Este indicador tem um único ano na base: ainda não há série anual. ' + (ind.url ? '<a href="' + esc(ind.url) + '" target="_blank" rel="noopener">Ver a fonte</a>' : '') + '</p></section>';
+    + '<p class="small muted">' + (ST.d.series[ind.slug] ? 'Valor do ano ' + ind.ano + '; a série completa está acima. ' : 'Este indicador tem um único ano na base: ainda não há série anual. ') + (ind.url ? '<a href="' + esc(ind.url) + '" target="_blank" rel="noopener">Ver a fonte</a>' : '') + '</p></section>';
 }
 function subDiagnostico() {
   const ts = territoriosRecorte();
@@ -364,6 +409,24 @@ function subFontes() {
     + ST.d.fontes.map(f => '<tr><td>' + (f.url ? '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.nome) + '</a>' : esc(f.nome)) + '</td><td>' + esc(f.uso || (f.indicadores + ' indicador' + (f.indicadores > 1 ? 'es' : ''))) + '</td></tr>').join('')
     + '</tbody></table></div><p class="small muted">Médias de Pernambuco e do Brasil ponderadas pela população de cada município. Quando o recorte tem mais de um município, os indicadores de taxa e percentual são ponderados pela população; contagens são somadas. Última carga de indicadores: ' + dataBR(ST.d.cargas.indicadores) + '; montagem desta versão: ' + dataBR(ST.d.cargas.montagem) + '.</p></section>';
 }
+function subConferencia() {
+  const c = ST.d.conferencia || {}, n = c.indicadores || {};
+  const ordem = ['corrigido', 'conferido', 'oficial', 'conferido internamente', 'nao_conferido'];
+  const TIT = { corrigido: 'Corrigidos com a fonte oficial', conferido: 'Conferidos com uma segunda fonte', oficial: 'Baixados direto da fonte oficial', 'conferido internamente': 'Conferidos na própria base (contas refeitas)', nao_conferido: 'Ainda não conferidos' };
+  const grupo = st => { const l = ST.d.indicadores.filter(i => (i.verificacao || {}).status === st); return l.length ? '<details class="it"' + (st === 'corrigido' ? ' open' : '') + '><summary><span><b>' + TIT[st] + '</b> <span class="muted">(' + l.length + ')</span></span>' + seloVerif(l[0]) + '</summary><div class="corpo"><div class="tab-wrap"><table><thead><tr><th>Indicador</th><th>Tabira</th><th>Solidão</th><th>O que foi feito</th></tr></thead><tbody>'
+    + l.map(i => '<tr><td><button class="linkbtn" data-act="ind" data-v="' + i.slug + '">' + esc(i.curto) + '</button><br><span class="small muted">' + esc(i.ano) + ' · ' + esc(i.fonte) + '</span></td><td class="n">' + fmt(i, (ST.d.valores[i.slug] || {})[TABIRA]) + '</td><td class="n">' + fmt(i, (ST.d.valores[i.slug] || {})[SOLIDAO]) + '</td><td class="small">' + esc(i.verificacao.texto) + '</td></tr>').join('') + '</tbody></table></div></div></details>' : ''; };
+  return '<section class="bloco"><h2>Conferência dos dados</h2><p class="desc">Cada indicador foi comparado com a fonte oficial (IBGE, INEP, Ministério da Saúde) ou teve as contas refeitas a partir dos números de origem. Onde havia diferença, vale a fonte oficial. Conferência feita em ' + dataBR(c.feita_em) + '.</p>'
+    + '<div class="contas">' + conta(n.corrigido || 0, 'corrigidos', 'var(--ocre)') + conta((n.conferido || 0) + (n.oficial || 0), 'conferidos ou oficiais', 'var(--agua)') + conta(n['conferido internamente'] || 0, 'com as contas refeitas', 'var(--anil)') + conta(n.nao_conferido || 0, 'ainda não conferidos', 'var(--line-strong)') + '</div>'
+    + '<div class="lista">' + ordem.map(grupo).join('') + '</div>'
+    + (ST.d.retirados.length ? '<h3>Retirados</h3><ul class="small">' + ST.d.retirados.map(r => '<li>' + esc(r.texto) + '</li>').join('') + '</ul>' : '') + '</section>'
+    + '<section class="bloco"><h2>Plano popular e cartografia social</h2><p class="desc">As linhas das tabelas dos planos de Tabira e de Solidão foram extraídas do PDF e conferidas palavra por palavra com o documento.</p><div class="tab-wrap"><table><thead><tr><th>Cidade</th><th class="n">Linhas de estratégia</th><th class="n">Campos conferidos</th><th class="n">Palavras encontradas no PDF</th><th>Observação</th></tr></thead><tbody>'
+    + (c.agora || []).map(a => '<tr><td>' + esc(a.cidade) + '</td><td class="n">' + a.linhas + '</td><td class="n">' + (a.campos || '—') + '</td><td class="n">' + (a.cobertura != null ? fmtN(a.cobertura, 1) + '%' : '—') + '</td><td class="small">' + (a.sem_nota ? a.sem_nota + ' linha sem nota de importância no próprio documento' : '') + '</td></tr>').join('') + '</tbody></table></div>'
+    + '<p class="small muted">Uma versão anterior desta sala juntava linhas iguais de fatores diferentes e mostrava menos ações (75 em Tabira e 59 em Solidão). Corrigido.</p></section>'
+    + '<section class="bloco"><h2>Mapa e cadastros</h2><ul class="prosa small">'
+    + '<li>Limites dos municípios: malha oficial atual do IBGE.</li>'
+    + '<li>Setores censitários: a soma dos moradores de cada município ' + (c.setores_soma_ok ? 'bate exatamente' : 'não bate') + ' com a população do Censo 2022.</li>'
+    + '<li>Equipamentos públicos: ' + (c.equipamentos_aprox || 0) + ' de ' + ST.d.equipamentos.length + ' têm o ponto do cadastro fora do próprio município (localização aproximada, avisada no mapa).</li></ul></section>';
+}
 function subExportar() {
   return '<section class="bloco"><h2>Exportar relatório</h2><p class="desc">Leve os dados de ' + esc(nomeRecorte()) + ' para uma reunião, um conselho ou um ofício.</p><div class="botoes"><button class="btn primario" data-act="imprimir">Imprimir ou salvar em PDF</button><button class="btn" data-act="csv-todos">Indicadores (CSV)</button>'
     + (territoriosRecorte().length ? '<button class="btn" data-act="csv-plano">Ações do plano popular (CSV)</button>' : '') + '<button class="btn" data-act="csv-eq">Equipamentos públicos (CSV)</button><a class="btn" href="territorio/pajeu.json" download>Todos os dados (JSON)</a></div>'
@@ -426,7 +489,7 @@ function viewMapa() {
   }
   const eq = ST.d.equipamentos.filter(e => ST.camadas[e.cat] && (ST.recorte === 'pajeu' || cs.includes(e.mun)));
   const r = (ST.recorte === 'pajeu' || ST.mapaTudo ? 3.2 : 5.5) * px;
-  eq.forEach(e => { const [x, y] = P.p(e.x, e.y); svg += simbolo(SIMB[e.cat], +x.toFixed(1), +y.toFixed(1), +r.toFixed(2)) + ' class="pt" style="fill:var(--k-' + e.cat + ');--k:var(--k-' + e.cat + ')" data-dica="' + esc(e.nome + ' · ' + e.ofertas.join(', ') + (e.end ? ' · ' + e.end : '') + (e.tel ? ' · ' + e.tel : '')) + '"/>'; });
+  eq.forEach(e => { const [x, y] = P.p(e.x, e.y); svg += simbolo(SIMB[e.cat], +x.toFixed(1), +y.toFixed(1), +r.toFixed(2)) + ' class="pt" style="fill:var(--k-' + e.cat + ');--k:var(--k-' + e.cat + ')" data-dica="' + esc(e.nome + ' · ' + e.ofertas.join(', ') + (e.end ? ' · ' + e.end : '') + (e.tel ? ' · ' + e.tel : '') + (e.aprox ? ' · localização aproximada: o ponto do cadastro cai fora do município' : '')) + '"/>'; });
   ST.d.municipios.forEach(m => { const [x, y] = P.p(m.centro[0], m.centro[1]); if (x < vb[0] || x > vb[0] + vb[2] || y < vb[1] || y > vb[1] + vb[3]) return; svg += '<text class="rot' + (m.destaque ? ' dest' : '') + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="middle" style="font-size:' + ((m.destaque ? 14 : 12) * px).toFixed(2) + 'px;stroke-width:' + (3 * px).toFixed(2) + 'px">' + esc(m.nome) + '</text>'; });
   svg += '</svg>';
   const escala = (lista, rot, fmtv) => '<div class="escala">' + rot + [0, ...lista].map((v, i) => '<div><i style="background:var(--q' + (i + 1) + ')"></i>' + (i === 0 ? 'até ' + fmtv(lista[0]) : i === lista.length ? fmtv(v) + ' ou mais' : fmtv(v) + ' a ' + fmtv(lista[i])) + '</div>').join('') + '</div>';
@@ -435,7 +498,7 @@ function viewMapa() {
   const setSel = '<label class="sr" for="mapa-set">Variável dos setores</label><select id="mapa-set" class="in" data-input="mapaSet"><option value="rm"' + (ST.mapaSet === 'rm' ? ' selected' : '') + '>Renda média do responsável</option><option value="rmd"' + (ST.mapaSet === 'rmd' ? ' selected' : '') + '>Renda mediana do responsável</option><option value="pop"' + (ST.mapaSet === 'pop' ? ' selected' : '') + '>Moradores</option><option value="dom"' + (ST.mapaSet === 'dom' ? ' selected' : '') + '>Domicílios</option><option value="dens"' + (ST.mapaSet === 'dens' ? ' selected' : '') + '>Moradores por domicílio</option></select>';
   const fmtSet = v => ST.mapaSet === 'dens' ? fmtN(v, 1) : (ST.mapaSet[0] === 'r' ? 'R$ ' : '') + fmtN(v);
   const lista = eq.filter(e => !ST.buscaEq || (e.nome + ' ' + e.ofertas.join(' ') + ' ' + e.end).toLowerCase().includes(ST.buscaEq.toLowerCase()));
-  return '<div class="mapa-wrap"><div class="mapa" id="mapa">' + svg + '<div class="dica" id="dica" role="status"></div>' + (usarSet && !ST.set ? '<p class="small muted" style="position:absolute;left:12px;bottom:8px;margin:0">Carregando setores censitários…</p>' : '') + '</div>'
+  return '<div class="mapa-wrap"><div class="mapa tem-dica" id="mapa">' + svg + '<div class="dica" role="status"></div>' + (usarSet && !ST.set ? '<p class="small muted" style="position:absolute;left:12px;bottom:8px;margin:0">Carregando setores censitários…</p>' : '') + '</div>'
     + '<div class="painel-mapa"><fieldset><legend>Municípios</legend>' + (usarSet ? '<p class="small muted" style="margin:0">Com os setores ligados, a cor do mapa mostra os setores. Desligue para colorir os municípios por indicador.</p>' : indSel + escala(q, '', v => fmt(ind, v))) + (usarSet ? '' : '<span class="small muted">' + esc(ind.unidade) + ', ' + esc(ind.ano) + ' · ' + esc(ind.fonte) + '</span>') + '</fieldset>'
     + (ST.recorte !== 'pajeu' ? '<fieldset><legend>Setores censitários</legend><label><input type="checkbox" data-camada="setores"' + (ST.camadas.setores ? ' checked' : '') + '>Mostrar setores (Censo 2022)</label>' + (ST.camadas.setores ? setSel + (qs.length ? escala(qs, '', fmtSet) : '') : '') + '</fieldset>' : '')
     + '<fieldset><legend>Equipamentos públicos</legend>' + camadas + '</fieldset>'
@@ -594,10 +657,13 @@ document.addEventListener('change', e => {
 });
 // dica ao passar sobre o mapa e as barras
 function dica(e) {
-  const alvo = e.target.closest && e.target.closest('[data-dica]'), box = $('#dica');
+  const cont = e.target.closest && e.target.closest('.tem-dica');
+  document.querySelectorAll('.tem-dica .dica').forEach(b => { if (!cont || b.parentNode !== cont) b.style.display = 'none'; });
+  if (!cont) return;
+  const alvo = e.target.closest('[data-dica]'), box = cont.querySelector('.dica');
   if (!box) return;
-  if (!alvo || !alvo.closest('#mapa')) { box.style.display = 'none'; return; }
-  const m = $('#mapa').getBoundingClientRect();
+  if (!alvo) { box.style.display = 'none'; return; }
+  const m = cont.getBoundingClientRect();
   box.textContent = alvo.dataset.dica; box.style.display = 'block';
   const x = (e.clientX || m.left + 20) - m.left, y = (e.clientY || m.top + 20) - m.top;
   box.style.left = Math.min(x + 14, m.width - box.offsetWidth - 6) + 'px'; box.style.top = Math.max(6, y - box.offsetHeight - 12) + 'px';

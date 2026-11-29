@@ -49,6 +49,27 @@ test('dados: os 17 municípios do Pajeú, com Tabira e Solidão em destaque', ()
   assert.ok(d.equipamentos.length > 500);
 });
 
+test('conferência: indicadores verificados e números oficiais de Tabira e Solidão', () => {
+  const d = JSON.parse(fs.readFileSync(path.join(raiz, 'public/territorio/pajeu.json'), 'utf8'));
+  const ind = Object.fromEntries(d.indicadores.map(i => [i.slug, i]));
+  for (const i of d.indicadores) assert.ok(i.verificacao && i.verificacao.status && i.verificacao.texto, 'sem verificação: ' + i.slug);
+  const v = (s, c) => d.valores[s][String(c)];
+  // valores do IBGE conferidos na fonte (Censo 2022, IBGE Cidades)
+  assert.equal(v('censo22_domicilios', 2614600), 9976);
+  assert.equal(v('censo22_pct_agua_rede', 2614600), 77.5);
+  assert.equal(v('censo22_pct_pobreza', 2614402), 60.43);
+  assert.equal(v('pib_percapita', 2614600), 12968.28);
+  assert.equal(v('pib_percapita', 2614402), 11961.91);
+  assert.equal(v('ideb', 2614402), 7.6);
+  assert.equal(d.series.sim_taxa_mortalidade_infantil['2614600']['2022'], 13.55);
+  assert.equal(ind.pib_percapita.verificacao.status, 'corrigido');
+  assert.ok(!ind.censo22_renda_domiciliar && !ind.censo22_populacao, 'indicadores retirados continuam');
+  // plano popular completo (linhas iguais em fatores diferentes ficam)
+  const n = Object.fromEntries(d.territorios.map(t => [t.nome, t.plano.length]));
+  assert.equal(n.Tabira, 105); assert.equal(n['Solidão'], 64);
+  assert.ok(d.conferencia.setores_soma_ok);
+});
+
 test('dados públicos sem telefone pessoal nem jargão de sistema de origem', () => {
   const bruto = fs.readFileSync(path.join(raiz, 'public/territorio/pajeu.json'), 'utf8');
   const d = JSON.parse(bruto);

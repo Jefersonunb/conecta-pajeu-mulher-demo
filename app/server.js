@@ -28,7 +28,7 @@ import { PERFIS_INFO, ESCRITA as ESCRITA_PERFIS, naUnidade, ehAdmin, veTudo, pod
 import { cnsValido, cpfValido, cnpjValido, telefoneBR, LINHAS, classificarPA, SINTOMAS_PA, TIPOS_EXAME, situacaoCuidados, ASSUNTOS, SERVICOS_ACAO } from './lib/dominio.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const VERSAO = '1.10.0';
+const VERSAO = '1.10.1';
 // Modo integrado (padrão desde a v1.9): o Conecta não é aplicativo da cidadã. Agenda, avisos, exames e cartão da gestante
 // ficam no Meu SUS Digital; o acompanhamento da gestante, no Colo de Mãe (SES-PE); o registro clínico, no PEC e no e-SUS
 // Território. O Conecta faz a teleinterconsulta regional, a lista de pendências e a página pública de ajuda.
