@@ -22,7 +22,7 @@ SETOR = {1: 'Recursos hídricos', 2: 'Segurança alimentar', 3: 'Segurança ener
 def get(url):
     for i in range(4):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'sala-situacao-pajeu'}), timeout=120) as r: return json.load(r)
+            with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'sala-cooperacao-pajeu'}), timeout=120) as r: return json.load(r)
         except Exception:
             if i == 3: raise
             time.sleep(3 * (i + 1))

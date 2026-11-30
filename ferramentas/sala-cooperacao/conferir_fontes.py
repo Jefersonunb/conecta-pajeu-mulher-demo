@@ -31,7 +31,7 @@ def baixar(url, data=None, enc=None):
     k = hashlib.md5((url + str(data)).encode()).hexdigest()
     arq = os.path.join(a.cache, k) if a.cache else None
     if arq and os.path.exists(arq): return open(arq, 'rb').read()
-    hdr = {'User-Agent': 'Mozilla/5.0 (sala-situacao-pajeu)'}
+    hdr = {'User-Agent': 'Mozilla/5.0 (sala-cooperacao-pajeu)'}
     if data: hdr['Content-Type'] = 'application/x-www-form-urlencoded'
     for i in range(4):
         try:

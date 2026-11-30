@@ -20,13 +20,13 @@ before(async () => {
 after(() => { proc && proc.kill(); try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} });
 
 test('a sala é pública: página, script e dados abrem sem login', async () => {
-  const h = await fetch(BASE + '/situacao.html');
+  const h = await fetch(BASE + '/cooperacao.html');
   assert.equal(h.status, 200);
   const html = await h.text();
   assert.match(html, /Sala de Cooperação Social do Pajeú/);
-  assert.match(html, /js\/situacao\.js/);
+  assert.match(html, /js\/cooperacao\.js/);
   assert.match(h.headers.get('content-security-policy') || '', /script-src 'self'/);
-  assert.equal((await fetch(BASE + '/js/situacao.js')).status, 200);
+  assert.equal((await fetch(BASE + '/js/cooperacao.js')).status, 200);
   const d = await fetch(BASE + '/territorio/pajeu.json');
   assert.equal(d.status, 200);
   assert.match(d.headers.get('content-type'), /application\/json/);
@@ -109,7 +109,7 @@ test('v1.11: AdaptaBrasil, recorte de gênero e estúdio de mapas', async () => 
 });
 
 test('a sala é só de exibição: não grava nada e não fala com a API', async () => {
-  const js = fs.readFileSync(path.join(raiz, 'public/js/situacao.js'), 'utf8');
+  const js = fs.readFileSync(path.join(raiz, 'public/js/cooperacao.js'), 'utf8');
   // só lê arquivos estáticos do território
   const fetches = [...js.matchAll(/fetch\(([^)]*)\)/g)].map(m => m[1]);
   assert.ok(fetches.length >= 3);
@@ -122,25 +122,25 @@ test('a sala é só de exibição: não grava nada e não fala com a API', async
   const chaves = [...js.matchAll(/(?:lsSet|localStorage\.setItem)\('([^']+)'/g)].map(m => m[1]);
   assert.deepEqual([...new Set(chaves)].sort(), ['cpm-letra', 'cpm-sala-ind']);
   // o servidor recusa escrita na página e nos dados da sala, e a página não envia formulários
-  for (const u of ['/situacao.html', '/territorio/pajeu.json', '/territorio/pajeu-adapta.json', '/js/situacao.js'])
+  for (const u of ['/cooperacao.html', '/territorio/pajeu.json', '/territorio/pajeu-adapta.json', '/js/cooperacao.js'])
     for (const m of ['POST', 'PUT', 'DELETE', 'PATCH']) assert.equal((await fetch(BASE + u, { method: m, body: m === 'DELETE' ? undefined : '{}' })).status, 405, m + ' ' + u);
-  const h = await fetch(BASE + '/situacao.html');
+  const h = await fetch(BASE + '/cooperacao.html');
   assert.match(h.headers.get('content-security-policy'), /form-action 'none'/);
-  assert.match(await h.text(), /só para consulta|situacao\.js/);
+  assert.match(await h.text(), /só para consulta|cooperacao\.js/);
 });
 
 test('logos da PICAPS, Fiocruz e Ágora no rodapé, com link', async () => {
   for (const f of ['picaps_logo.png', 'fiocruz_logo.png', 'agora_logo.png']) {
     const r = await fetch(BASE + '/img/parceiros/' + f); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/png');
   }
-  for (const arq of ['public/js/portal.js', 'public/js/situacao.js']) {
+  for (const arq of ['public/js/portal.js', 'public/js/cooperacao.js']) {
     const js = fs.readFileSync(path.join(raiz, arq), 'utf8');
     for (const u of ['https://agora.fiocruz.br/picaps', 'https://www.fiocruzbrasilia.fiocruz.br/', 'https://agora.fiocruz.br/']) assert.ok(js.includes('href="' + u + '" target="_blank" rel="noopener"'), arq + ' ' + u);
   }
 });
 
 test('modo escuro: tema.js em todas as páginas, antes do conteúdo, e tokens escuros por escolha e pelo aparelho', async () => {
-  for (const pg of ['index.html', 'situacao.html', 'sala.html']) {
+  for (const pg of ['index.html', 'cooperacao.html', 'sala.html']) {
     const h = fs.readFileSync(path.join(raiz, 'public', pg), 'utf8');
     const i = h.indexOf('<script src="js/tema.js"></script>');
     assert.ok(i > 0 && i < h.indexOf('</head>'), pg + ': tema.js no <head>');
@@ -179,6 +179,19 @@ test('conferência de 30/11/2026: números oficiais do TabNet, IBGE, IDSC e SDS-
   assert.ok(!d.equipamentos.some(e => /(^|\D)9\d{3,4}[-\s]?\d{4}/.test(e.tel || '')));
   const urls = JSON.stringify(d.fontes) + JSON.stringify(d.indicadores.map(i => i.url));
   for (const u of ['sim.saude.gov.br', 'sinasc.saude.gov.br', 'atlasviolencia/downloads']) assert.ok(!urls.includes(u), u);
-  const js = fs.readFileSync(path.join(raiz, 'public/js/situacao.js'), 'utf8');
+  const js = fs.readFileSync(path.join(raiz, 'public/js/cooperacao.js'), 'utf8');
   assert.match(js, /divergente: \['!', 'Diverge da fonte'/);
+});
+
+test('nome da sala: Sala de Cooperação Social do Pajeú, e o endereço antigo leva ao novo', async () => {
+  const h = await (await fetch(BASE + '/cooperacao.html')).text();
+  assert.match(h, /Sala de Cooperação Social do Pajeú/);
+  const velho = await fetch(BASE + '/situacao.html');
+  assert.equal(velho.status, 200);
+  const t = await velho.text();
+  assert.match(t, /js\/ir-cooperacao\.js/); assert.match(t, /url=cooperacao\.html/);
+  assert.match(fs.readFileSync(path.join(raiz, 'public/js/ir-cooperacao.js'), 'utf8'), /location\.replace\('cooperacao\.html' \+ location\.hash\)/);
+  const tudo = ['public/cooperacao.html', 'public/js/cooperacao.js', 'public/js/portal.js', 'public/js/equipe.js', 'public/js/gestao.js', 'public/territorio/pajeu.json']
+    .map(f => fs.readFileSync(path.join(raiz, f), 'utf8')).join('\n');
+  assert.ok(!/sala de situa/i.test(tudo));
 });

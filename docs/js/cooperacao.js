@@ -1,11 +1,11 @@
 'use strict';
 /* Conecta Pajeú Mulher — Sala de Cooperação Social do Pajeú (página pública, SÓ DE EXIBIÇÃO).
    A sala não grava nada: só lê arquivos estáticos (GET em territorio/*.json) e nunca chama a API.
-   Os registros entram pelo back end, pelo desenvolvedor (ferramentas/sala-situacao/montar.py).
+   Os registros entram pelo back end, pelo desenvolvedor (ferramentas/sala-cooperacao/montar.py).
    No aparelho ficam apenas preferências de tela (indicadores escolhidos, letra grande).
    Tudo o que se sabe sobre os 17 municípios do Sertão do Pajeú, em um lugar só:
    indicadores, mapa, diagnóstico, cartografia social e plano popular (Tabira e Solidão).
-   Os dados vêm de territorio/pajeu.json (montado por ferramentas/sala-situacao/montar.py);
+   Os dados vêm de territorio/pajeu.json (montado por ferramentas/sala-cooperacao/montar.py);
    os setores censitários, mais pesados, só são baixados quando o mapa precisa deles. */
 (function () {
 const $ = s => document.querySelector(s);
