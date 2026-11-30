@@ -75,7 +75,7 @@ async function criarProfissional(admin, dados) {
 
 test('sem login não há dados; escrita exige o cabeçalho X-Cliente', async () => {
   const c = new Cliente();
-  const s = ok(await c.req('GET', '/api/saude')); assert.equal(s.versao, '1.11.1'); assert.equal(s.demo, undefined); assert.equal(s.versaoDemo, true);
+  const s = ok(await c.req('GET', '/api/saude')); assert.equal(s.versao, '1.11.2'); assert.equal(s.demo, undefined); assert.equal(s.versaoDemo, true);
   assert.equal((await c.req('GET', '/api/estado')).status, 401);
   assert.equal((await c.req('POST', '/api/entrar', { login: 'admin', senha: SENHA_ADMIN }, { semCabecalho: true })).status, 400);
   assert.equal((await c.req('POST', '/api/entrar', { login: 'admin', senha: 'errada' })).status, 401);
