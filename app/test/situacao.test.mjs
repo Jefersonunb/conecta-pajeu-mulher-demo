@@ -128,3 +128,13 @@ test('a sala é só de exibição: não grava nada e não fala com a API', async
   assert.match(h.headers.get('content-security-policy'), /form-action 'none'/);
   assert.match(await h.text(), /só para consulta|situacao\.js/);
 });
+
+test('logos da PICAPS, Fiocruz e Ágora no rodapé, com link', async () => {
+  for (const f of ['picaps_logo.png', 'fiocruz_logo.png', 'agora_logo.png']) {
+    const r = await fetch(BASE + '/img/parceiros/' + f); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'image/png');
+  }
+  for (const arq of ['public/js/portal.js', 'public/js/situacao.js']) {
+    const js = fs.readFileSync(path.join(raiz, arq), 'utf8');
+    for (const u of ['https://agora.fiocruz.br/picaps', 'https://fiocruz.br/', 'https://agora.fiocruz.br/']) assert.ok(js.includes('href="' + u + '" target="_blank" rel="noopener"'), arq + ' ' + u);
+  }
+});

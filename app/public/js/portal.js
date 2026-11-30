@@ -33,7 +33,12 @@ function viewPublicoIntegrado() {
   }
   return '<div class="portal">' + topo + '<main class="main fadein portal-main">' + corpo + (m === 'privacidade' ? '' : '<p class="small" style="text-align:center;margin:18px 0 0"><button class="linkbtn" data-act="login-modo" data-v="privacidade">Como usamos seus dados</button></p>') + '</main>' + CREDITOS + '</div>';
 }
-const CREDITOS = '<footer class="creditos">Desenvolvido por: Fernanda Machiner, Maria Eduarda Silva, Jeferson Martins de Castro</footer>';
+const PARCEIROS = '<section class="parceiros" aria-label="Realização e plataforma">'
+  + '<div class="grupo-p"><span class="rot-p">Realização</span><div class="logos-p">'
+  + '<a href="https://agora.fiocruz.br/picaps" target="_blank" rel="noopener" class="lk-p" aria-label="PICAPS, Plataforma de Inteligência Cooperativa com a Atenção Primária à Saúde (abre em nova aba)"><img src="img/parceiros/picaps_logo.png" alt="" class="lg-picaps" width="592" height="341"></a>'
+  + '<a href="https://fiocruz.br/" target="_blank" rel="noopener" class="lk-p" aria-label="Fiocruz (abre em nova aba)"><img src="img/parceiros/fiocruz_logo.png" alt="" class="lg-fiocruz" width="900" height="254"></a></div></div>'
+  + '<div class="grupo-p"><span class="rot-p">Plataforma</span><div class="logos-p"><a href="https://agora.fiocruz.br/" target="_blank" rel="noopener" class="lk-p" aria-label="Plataforma Ágora, da Fiocruz (abre em nova aba)"><img src="img/parceiros/agora_logo.png" alt="" class="lg-agora" width="900" height="152"></a></div></div></section>';
+const CREDITOS = PARCEIROS + '<footer class="creditos">Desenvolvido por: Fernanda Machiner, Maria Eduarda Silva, Jeferson Martins de Castro</footer>';
 function viewPublico() {
   if (!S.publico && !S.pubTentou && !lsGet('cpm-integrado', null)) return '<div class="portal"><main class="main portal-main"><div class="loading" role="status">Carregando…</div></main></div>';
   if (integrado()) return viewPublicoIntegrado();

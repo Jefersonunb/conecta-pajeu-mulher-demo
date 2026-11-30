@@ -1117,6 +1117,13 @@ function mNotas() {
     + '<p class="small muted">Os registros policiais e os registros civis dependem de a ocorrência chegar ao serviço. Números pequenos mudam muito de um ano para outro: olhe a série e mais de um município antes de concluir.</p></section>';
 }
 
+/* logos de quem realiza e da plataforma de origem dos dados (rodapé) */
+const PARCEIROS = '<section class="parceiros" aria-label="Realização e plataforma">'
+  + '<div class="grupo-p"><span class="rot-p">Realização</span><div class="logos-p">'
+  + '<a href="https://agora.fiocruz.br/picaps" target="_blank" rel="noopener" class="lk-p" aria-label="PICAPS, Plataforma de Inteligência Cooperativa com a Atenção Primária à Saúde (abre em nova aba)"><img src="img/parceiros/picaps_logo.png" alt="" class="lg-picaps" width="592" height="341"></a>'
+  + '<a href="https://fiocruz.br/" target="_blank" rel="noopener" class="lk-p" aria-label="Fiocruz (abre em nova aba)"><img src="img/parceiros/fiocruz_logo.png" alt="" class="lg-fiocruz" width="900" height="254"></a></div></div>'
+  + '<div class="grupo-p"><span class="rot-p">Plataforma</span><div class="logos-p"><a href="https://agora.fiocruz.br/" target="_blank" rel="noopener" class="lk-p" aria-label="Plataforma Ágora, da Fiocruz (abre em nova aba)"><img src="img/parceiros/agora_logo.png" alt="" class="lg-agora" width="900" height="152"></a></div></div></section>';
+
 /* ---------------------------------------------------------------- linha do tempo */
 const COR_TIPO = { historia: 'var(--line-strong)', agua: 'var(--anil)', mulheres: 'var(--rosa)', ambiente: 'var(--agua)', dados: 'var(--fg)', moradia: 'var(--ocre)', participacao: 'var(--agua)', clima: 'var(--telha)' };
 function viewTempo() {
@@ -1222,7 +1229,7 @@ function render() {
   const corpo = { painel: viewPainel, dados: viewDados, mapa: viewMapa, tempo: viewTempo, sinais: viewSinais, resposta: viewResposta, ciclo: viewCiclo, mulher: viewMulher }[ST.aba]();
   app.innerHTML = topo() + '<main id="conteudo"><section class="abertura"><h1>Sala de Situação Territorial - Pajeú</h1><p class="lead">O que se sabe sobre o Pajeú, reunido em um lugar só, para a comunidade e a gestão decidirem juntas.</p></section>'
     + filtroCidades() + faixaRecorte() + abas() + '<div id="aba" class="conteudo">' + corpo + '</div></main>'
-    + '<footer class="pe">Conecta Pajeú Mulher · Sala de Situação Territorial · página só de consulta, com dados públicos; as atualizações são feitas pela equipe de desenvolvimento. <a href="./">Página inicial</a><br>Desenvolvido por: Fernanda Machiner, Maria Eduarda Silva, Jeferson Martins de Castro</footer>';
+    + PARCEIROS + '<footer class="pe">Conecta Pajeú Mulher · Sala de Situação Territorial · página só de consulta, com dados públicos; as atualizações são feitas pela equipe de desenvolvimento. <a href="./">Página inicial</a><br>Desenvolvido por: Fernanda Machiner, Maria Eduarda Silva, Jeferson Martins de Castro</footer>';
   document.title = (ST.aba === 'mulher' ? 'Sala de Situação Territorial Pajeú Mulher · ' : 'Sala de Situação Territorial - Pajeú · ') + nomeRecorte();
   if (ST.aba === 'mapa') montarEstudio();
   if (foco) { const el = document.querySelector('[data-input="' + foco + '"]'); if (el) { el.focus(); if (el.setSelectionRange && el.type === 'search') { const n = el.value.length; el.setSelectionRange(n, n); } } }
