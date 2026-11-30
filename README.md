@@ -1,4 +1,4 @@
-# Conecta Pajeú Mulher — versão demo (v1.9.0)
+# Conecta Pajeú Mulher — versão demo (v1.14.0)
 
 > [!WARNING]
 > **VERSÃO DE DEMONSTRAÇÃO, SÓ PARA TESTE.**
@@ -8,13 +8,13 @@
 > - Todas as telas mostram a faixa "Versão de demonstração" (`MODO_DEMO=1`, o padrão).
 > - Integrações com WhatsApp, SMS, telefonia, PEC e RNDS foram testadas apenas com servidores simulados.
 
-Teleinterconsulta regional para a saúde da mulher no Pajeú (Tabira e Solidão, PE). Desde a v1.9 o Conecta não é aplicativo da cidadã: ele trabalha por trás do Meu SUS Digital, do Colo de Mãe (SES-PE) e do e-SUS APS.
+Teleinterconsulta regional e Portal da Cidadã para a saúde da mulher no Pajeú (Tabira e Solidão, PE). Desde a v1.14 todas as funções do Conecta voltam a funcionar como recurso e alternativa ao Meu SUS Digital, que aparece ao lado, junto do Colo de Mãe (SES-PE). O modo enxuto da v1.9 continua disponível com `MODO_INTEGRADO=1`.
 
 ## Demo online (sem instalar nada)
 
 **https://jefersonunb.github.io/conecta-pajeu-mulher-demo/**
 
-Na faixa amarela do alto, entre com um toque como **Serviço de saúde** (administração, acesso total) ou veja a **Página da cidadã**, que só aponta para os canais oficiais. Não há cadastro.
+Na faixa amarela do alto, entre com um toque como **Serviço de saúde** (administração, acesso total) ou como **Cidadã** (Portal da Mulher com consultas, avisos, exames e unidade móvel). Não há cadastro.
 
 O próprio servidor do sistema roda dentro do navegador de quem abre a página, com SQLite em WebAssembly (sql.js). Não existe servidor nem banco de dados externo. O que você fizer fica guardado só no seu navegador, e o botão **Recomeçar** apaga tudo.
 
@@ -41,11 +41,19 @@ No Windows, dê dois cliques em `iniciar.cmd`. Depois abra http://localhost:8080
 | Lado | Onde entrar | Login | Senha |
 |---|---|---|---|
 | Serviço (administrador, acesso total) | "Sou profissional de saúde" | `demo@conecta-pajeu.exemplo` | `demo-servico` |
-| Cidadã (só com `MODO_INTEGRADO=0`) | "Entrar no meu Portal" | `demo@conecta-pajeu.exemplo` | `demo-cidada` |
+| Cidadã | "Entrar no meu Portal" | `demo@conecta-pajeu.exemplo` | `demo-cidada` |
 
 Sem Docker (Node 22 ou mais recente, sem dependências), rode `cd app && CONTAS_TESTE=1 node server.js`. Os testes rodam com `cd app && npm test`.
 
 O logo, no alto de todas as telas, volta à página inicial: o início do Portal para a cidadã e a primeira tela do perfil para a equipe.
+
+## Novidades da v1.14: todas as funções de volta, ao lado do Meu SUS Digital
+
+- **Modo completo como padrão** (`MODO_INTEGRADO=0`): Portal da Cidadã com login, pedido de atendimento, agenda da unidade, avisos e lembretes, exames e laudos, cartão da gestante, unidade móvel com inscrição, Saiba mais, registro do cuidado na ficha, liberação de exames no Portal e teleconsulta.
+- **Os canais oficiais ficam ao lado, não no lugar:** a página inicial e o início do Portal têm o bloco "Também pelos canais oficiais do SUS" (Meu SUS Digital e Colo de Mãe, 155 ou PE.GOV). A mulher escolhe por onde: o Conecta, a unidade ou o Meu SUS Digital. O "Preciso de ajuda" sempre mostra o teleatendimento do SUS para mulheres em situação de violência.
+- **Modo enxuto continua disponível:** `MODO_INTEGRADO=1` volta à v1.9 (só a página pública com os canais oficiais, a teleinterconsulta e a lista de pendências).
+- **Demo:** o botão "Cidadã" da faixa entra de novo no Portal da Mulher.
+- Antes de uso real: `CONTAS_TESTE=0`, e combinar com as Secretarias que o registro que conta para o C3 e o C7 continua sendo o do PEC.
 
 ## Novidades da v1.10: Sala de Cooperação Social do Pajeú
 
@@ -72,7 +80,7 @@ Reúne o que se sabe sobre os 17 municípios do Sertão do Pajeú, com destaque 
   - **Estúdio de mapas (aba Mapas):** Leaflet 1.9.4 (BSD-2, em `public/vendor/leaflet`), mapas de fundo OpenStreetMap e OpenTopoMap, paletas do ColorBrewer. Cinco tipos de mapa (cores por faixa, círculos proporcionais, acima ou abaixo de PE, dois indicadores juntos e lado a lado sincronizado), três jeitos de dividir as faixas (quantis, intervalos iguais, quebras naturais de Jenks, além das faixas da fonte), setores censitários, equipamentos públicos e download em PNG (com o mapa de fundo), SVG, GeoJSON e CSV. A CSP libera só os ladrilhos desses dois mapas de fundo (`TILES` em `lib/seguranca.js`).
   - **Sala de Cooperação Social do Pajeú Mulher (aba Pajeú Mulher):** painel da mulher, ciclo de vida (pirâmide etária), trabalho e renda, educação, saúde da mulher, violência e rede de proteção, clima e cuidado, a escuta no território (o plano popular com recorte de gênero), mapas da mulher em miniatura e fontes e lacunas. `baixar_mulher.py` traz 17 tabelas do IBGE com recorte de sexo (Censo 2022 e Registro Civil); `agregar_sds.py` conta, a partir dos microdados públicos da SDS-PE, as mulheres vítimas de violência doméstica, estupro e mortes violentas por município e ano (sem nada que identifique pessoas; idades de 1 a 4 casos aparecem como "menos de 5").
 
-## Novidades da v1.9: modo integrado, sem concorrer com o SUS Digital
+## Novidades da v1.9: modo integrado (hoje opcional, com `MODO_INTEGRADO=1`)
 
 A reavaliação de 28/11/2026 mostrou que 20 das 24 funções da v1.8 repetiam ou sombreavam o que a cidadã e a equipe já têm. Ter um Portal próprio criaria mais um canal e mais uma senha para a cidadã. A equipe também teria de registrar tudo duas vezes, porque só o que está no PEC conta para o C3 e o C7.
 - **Meu SUS Digital:** agendamento online ligado ao PEC, lembretes, exames, vacinas, Caderneta da Gestante e teleatendimento para mulheres em situação de violência.

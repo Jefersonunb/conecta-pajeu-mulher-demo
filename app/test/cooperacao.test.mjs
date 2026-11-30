@@ -195,3 +195,16 @@ test('nome da sala: Sala de Cooperação Social do Pajeú, e o endereço antigo 
     .map(f => fs.readFileSync(path.join(raiz, f), 'utf8')).join('\n');
   assert.ok(!/sala de situa/i.test(tudo));
 });
+
+test('modo completo é o padrão: Portal da Cidadã de volta, com o Meu SUS Digital ao lado', async () => {
+  const p = await (await fetch(BASE + '/api/publico')).json();
+  assert.equal(p.integrado, false);
+  assert.match(p.canais.meuSus.url, /^https:\/\/meususdigital\.saude\.gov\.br/);
+  assert.equal(p.canais.coloDeMae.telefone, '155');
+  const js = fs.readFileSync(path.join(raiz, 'public/js/portal.js'), 'utf8');
+  assert.match(js, /function canaisSUS\(logada\)/);
+  assert.match(js, /canaisSUS\(false\)/); assert.match(js, /canaisSUS\(true\)/);
+  assert.match(js, /Também pelos canais oficiais do SUS/);
+  const r = await fetch(BASE + '/api/portal/entrar', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Cliente': 't' }, body: JSON.stringify({ documento: '00000000000', senha: 'x' }) });
+  assert.notEqual(r.status, 410, 'o login do Portal não pode estar desligado');
+});

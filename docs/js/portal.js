@@ -33,6 +33,16 @@ function viewPublicoIntegrado() {
   }
   return '<div class="portal">' + topo + '<main class="main fadein portal-main">' + corpo + (m === 'privacidade' ? '' : '<p class="small" style="text-align:center;margin:18px 0 0"><button class="linkbtn" data-act="login-modo" data-v="privacidade">Como usamos seus dados</button></p>') + '</main>' + CREDITOS + '</div>';
 }
+/* Modo completo: o Conecta é um recurso a mais, ao lado dos canais oficiais do SUS (a mulher escolhe por onde) */
+function canaisSUS(logada) {
+  const C = (S.publico && S.publico.canais) || {}, ms = C.meuSus || { url: 'https://meususdigital.saude.gov.br' }, cm = C.coloDeMae || { telefone: '155' };
+  return '<section class="canais-sus" aria-labelledby="canais-sus-t"><h2 id="canais-sus-t">Também pelos canais oficiais do SUS</h2>'
+    + '<p class="small muted" style="margin:0">' + (logada ? 'Você pode usar o Conecta, ir à sua unidade ou usar os canais oficiais. Vale o que for mais fácil para você.' : 'O Conecta é mais um caminho. Você também pode usar os canais oficiais, com a sua conta gov.br, ou ir direto à sua unidade.') + '</p>'
+    + '<div class="casas pubgrid">'
+    + casa({ tag: 'a href="' + esc(ms.url) + '" target="_blank" rel="noopener"', cor: 'anil', forma: 'stp', ico: 'agenda', titulo: 'Meu SUS Digital', texto: 'Consultas na sua unidade, exames, vacinas e a Caderneta da Gestante.' })
+    + casa({ tag: 'a href="tel:' + esc(cm.telefone) + '"', cor: 'rosa', forma: 'arc', ico: 'cuidados', titulo: 'Gestante: Colo de Mãe', texto: 'Ligue ' + esc(cm.telefone) + ' ou use o app PE.GOV. Gestação, pós-parto e bebê até 2 anos.' })
+    + '</div></section>';
+}
 const PARCEIROS = '<section class="parceiros" aria-label="Realização e plataforma">'
   + '<div class="grupo-p"><span class="rot-p">Realização</span><div class="logos-p">'
   + '<a href="https://agora.fiocruz.br/picaps" target="_blank" rel="noopener" class="lk-p" aria-label="PICAPS, Plataforma de Inteligência Cooperativa com a Atenção Primária à Saúde (abre em nova aba)"><img src="img/parceiros/picaps_logo.png" alt="" class="lg-picaps" width="592" height="341"></a>'
@@ -68,7 +78,7 @@ function viewPublico() {
       + casa({ cor: 'agua', forma: 'stp', ico: 'saiba', titulo: 'Saiba mais', texto: 'Folhetos sobre a sua saúde.', act: 'login-modo', v: 'saiba' })
       + casa({ larga: true, cor: 'telha', forma: 'arc', ico: 'ajuda', titulo: 'Preciso de ajuda', texto: 'Ligar ou pedir contato com sigilo.', act: 'login-modo', v: 'ajuda' })
       + casa({ tag: 'a href="cooperacao.html"', larga: true, cor: 'ocre', forma: 'stp', ico: 'indicadores', titulo: 'Sala de Cooperação Social do Pajeú', texto: 'Dados, mapa, diagnóstico e plano popular das 17 cidades do Pajeú.' })
-      + '</div></div>';
+      + '</div></div>' + canaisSUS(false);
   }
   return '<div class="portal">' + topo + '<main class="main fadein portal-main">' + corpo + (m === 'privacidade' ? '' : '<p class="small" style="text-align:center;margin:18px 0 0"><button class="linkbtn" data-act="login-modo" data-v="privacidade">Como usamos seus dados</button></p>') + '</main>' + CREDITOS + '</div>';
 }
@@ -113,7 +123,7 @@ function viewAjuda(logada) {
     + '<p class="small" style="margin:0">O botão <b>Sair rápido</b> fecha esta página na hora e abre uma busca sobre o tempo.</p>'
     + '<div class="stack" style="gap:8px">' + tel('190', 'Polícia', 'Em perigo agora') + tel('180', 'Central de Atendimento à Mulher', 'Gratuito, 24 horas, não precisa dizer o nome') + tel('192', 'SAMU', 'Emergência de saúde') + tel('188', 'CVV', 'Apoio emocional, 24 horas') + '</div>'
     + '<p class="small" style="margin:0"><b>Violência sexual:</b> procure um serviço de saúde o quanto antes, de preferência em até 72 horas. O atendimento é imediato, gratuito e não depende de boletim de ocorrência.</p>'
-    + (integrado() ? '<p class="small" style="margin:0"><b>Apoio psicológico gratuito, a distância:</b> o SUS tem teleatendimento para mulheres em situação de violência. Peça na sua unidade de saúde ou procure no <a href="https://meususdigital.saude.gov.br" target="_blank" rel="noopener">Meu SUS Digital</a>.</p>' : '') + '</section>'
+    + ('<p class="small" style="margin:0"><b>Apoio psicológico gratuito, a distância:</b> o SUS tem teleatendimento para mulheres em situação de violência. Peça na sua unidade de saúde ou procure no <a href="https://meususdigital.saude.gov.br" target="_blank" rel="noopener">Meu SUS Digital</a>.</p>') + '</section>'
     + (logada ? formPedidoSigilosoPortal() : formPedidoPublico(true));
 }
 function viewMovelPublico() {
@@ -307,6 +317,7 @@ function portalInicio(P) {
   if (S.avisos === undefined || (S.avisos && ['inativo', 'ios', 'erro'].includes(S.avisos.estado))) h += blocoAvisos(true);
   if (P.solicitacoes.length) h += '<p class="small muted" style="margin:0">Seus pedidos: ' + P.solicitacoes.map(s => esc(s.assunto) + ' (' + ({ nova: 'enviado', em_contato: 'em contato', resolvida: 'resolvido' }[s.status] || s.status) + ')').join('; ') + '.</p>';
   h += '<section class="card" style="background:var(--surface-2)"><h2>Em caso de emergência</h2><p class="small" style="margin:0">Sangramento, dor forte, falta de ar, convulsão, dor de cabeça forte com vista embaçada: procure a maternidade ou o pronto-atendimento ou ligue <a href="tel:192"><b>192 (SAMU)</b></a>. Não espere resposta por mensagem.</p>' + (P.unidade.telefone ? '<a class="btn outline sm" style="align-self:flex-start" href="' + esc(telLink(P.unidade.telefone) || 'tel:' + P.unidade.telefone) + '">' + ico('telefone', 18) + ' Ligar para a unidade</a>' : '') + '</section>';
+  h += canaisSUS(true);
   h += '</div><button class="linkbtn" style="align-self:center" data-act="portal-aba" data-v="conta">Meus dados, senha e avisos no celular</button>';
   return h;
 }

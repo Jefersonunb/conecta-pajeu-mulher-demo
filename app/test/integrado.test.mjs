@@ -30,7 +30,7 @@ const ok = (r, st = 200) => { assert.equal(r.status, st, JSON.stringify(r.corpo)
 before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cpm-int-'));
   const env = { ...process.env, PORT: String(PORTA), DATA_DIR: dir, ADMIN_SENHA: 'admin-int-123', BACKUP_ATRASO_MS: '999999', CONTAS_TESTE: '1', CONTAS_TESTE_EMAIL: 'teste@exemplo.org', CONTAS_TESTE_SENHA_SERVICO: 'servico-teste-1', CONTAS_TESTE_SENHA_CIDADA: 'cidada-teste-1' };
-  delete env.MODO_INTEGRADO; // o padrão é o modo integrado
+  env.MODO_INTEGRADO = '1'; // modo enxuto (o padrão desde a v1.14 é o modo completo)
   proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server.js'], { cwd: raiz, stdio: 'pipe', env });
   await esperar(BASE + '/api/saude');
 });

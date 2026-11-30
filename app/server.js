@@ -28,12 +28,13 @@ import { PERFIS_INFO, ESCRITA as ESCRITA_PERFIS, naUnidade, ehAdmin, veTudo, pod
 import { cnsValido, cpfValido, cnpjValido, telefoneBR, LINHAS, classificarPA, SINTOMAS_PA, TIPOS_EXAME, situacaoCuidados, ASSUNTOS, SERVICOS_ACAO } from './lib/dominio.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const VERSAO = '1.13.2';
-// Modo integrado (padrão desde a v1.9): o Conecta não é aplicativo da cidadã. Agenda, avisos, exames e cartão da gestante
-// ficam no Meu SUS Digital; o acompanhamento da gestante, no Colo de Mãe (SES-PE); o registro clínico, no PEC e no e-SUS
-// Território. O Conecta faz a teleinterconsulta regional, a lista de pendências e a página pública de ajuda.
-// MODO_INTEGRADO=0 volta ao comportamento da v1.8 (protótipo com Portal próprio).
-const INTEGRADO = process.env.MODO_INTEGRADO !== '0';
+const VERSAO = '1.14.0';
+// Modo completo (padrão desde a v1.14): todas as funções do Conecta (Portal da Cidadã com login, agenda, avisos,
+// lembretes, exames, unidade móvel, Saiba mais e registro do cuidado) funcionam como recurso e alternativa ao Meu SUS
+// Digital, que aparece ao lado como canal oficial, junto do Colo de Mãe (SES-PE).
+// MODO_INTEGRADO=1 liga o modo enxuto da v1.9: sem Portal com login, só a página pública que aponta para os canais
+// oficiais, a teleinterconsulta regional e a lista de pendências.
+const INTEGRADO = process.env.MODO_INTEGRADO === '1';
 const CANAIS_OFICIAIS = {
   meuSus: { nome: 'Meu SUS Digital', url: 'https://meususdigital.saude.gov.br', para: 'marcar consultas na sua unidade, ver exames, vacinas e a Caderneta da Gestante' },
   coloDeMae: { nome: 'Colo de Mãe', telefone: '155', app: 'PE.GOV', para: 'acompanhamento da gestação, do pós-parto e do bebê até 2 anos, com as madrinhas da SES-PE' },
