@@ -165,7 +165,8 @@ function faixaRecorte() {
 }
 function abas() {
   return '<nav class="abas" aria-label="Seções da sala">' + ABAS.map(g => '<div class="grupo"><span class="gr">' + g[0] + '</span><div class="lin">'
-    + g[1].map(a => '<button class="aba" data-act="aba" data-v="' + a[0] + '"' + (ST.aba === a[0] ? ' aria-current="page"' : '') + '>' + a[1] + '</button>').join('') + '</div></div>').join('') + '</nav>';
+    + g[1].map(a => '<button class="aba' + (a[0] === 'mulher' ? ' aba-mulher' : '') + '" data-act="aba" data-v="' + a[0] + '"' + (ST.aba === a[0] ? ' aria-current="page"' : '') + '>'
+      + (a[0] === 'mulher' ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V22M8.5 18.5h7"/></svg>' : '') + a[1] + '</button>').join('') + '</div></div>').join('') + '</nav>';
 }
 
 /* ---------------------------------------------------------------- painel */

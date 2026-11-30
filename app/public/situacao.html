@@ -138,6 +138,12 @@ nav.abas{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;border-bottom
 .grupo .lin{display:flex;gap:2px;overflow-x:auto}
 .aba{border:0;background:none;padding:10px 12px;min-height:44px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
 .aba[aria-current="page"]{color:var(--fg);border-bottom-color:var(--anil)}
+/* Pajeú Mulher: aba em destaque (seção própria, recorte de gênero) */
+.aba.aba-mulher{display:inline-flex;align-items:center;gap:7px;background:var(--rosa);color:var(--rosa-ink);border-radius:999px;padding:8px 16px 8px 13px;min-height:40px;margin:0 0 5px 4px;border-bottom:0;box-shadow:0 0 0 2px var(--rosa-ink) inset}
+.aba.aba-mulher:hover{background:#EE97AD}
+.aba.aba-mulher[aria-current="page"]{background:#AD1457;color:#fff;box-shadow:inset 0 0 0 2px #AD1457,inset 0 0 0 4px #fff}
+.aba.aba-mulher:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .aba[aria-current="page"]{border-bottom-color:var(--accent)}}
 :root[data-theme="dark"] .aba[aria-current="page"]{border-bottom-color:var(--accent)}
 
