@@ -10,7 +10,7 @@ name: conecta-pajeu-mulher
 services:
   app:
     build: .
-    image: conecta-pajeu-mulher:1.14.0
+    image: conecta-pajeu-mulher:1.15.0
     ports:
       - "${PORTA:-8080}:8080"
     environment:

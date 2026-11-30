@@ -40,9 +40,9 @@ const CIDS = [
 ];
 const DESFECHOS = ['Orientada, segue em casa', 'Encaminhada à maternidade ou pronto-atendimento', 'Atendimento marcado na UBS', 'Teleinterconsulta pedida', 'Não atendeu, nova tentativa', 'Número errado ou sem contato'];
 const CANAIS = { telefone: 'Ligação', whatsapp: 'WhatsApp', sms: 'SMS', presencial: 'Presencial', video: 'Videochamada', portal: 'Portal' };
-const PERFIL_NOME = { admin: 'Administração do sistema', secretario: 'Secretaria municipal de Saúde', gestao: 'Coordenação do consórcio', supervisor: 'Supervisão / gerência da UBS', medico: 'Medicina (eSF)', enfermeira: 'Enfermagem', dentista: 'Odontologia', emulti: 'eMulti', tecenf: 'Técnica(o) de enfermagem', saudebucal: 'Saúde bucal (TSB/ASB)', recepcao: 'Recepção', acs: 'Agente comunitário de saúde', ace: 'Agente de endemias', regulacao: 'Regulação', especialista: 'Especialista' };
+const PERFIL_NOME = { admin: 'Administração do sistema', secretario: 'Secretaria municipal de Saúde', gestao: 'Coordenação do consórcio', supervisor: 'Supervisão / gerência da UBS', medico: 'Medicina (eSF)', enfermeira: 'Enfermagem', dentista: 'Odontologia', emulti: 'eMulti', tecenf: 'Técnica(o) de enfermagem', saudebucal: 'Saúde bucal (TSB/ASB)', recepcao: 'Recepção', acs: 'Agente comunitário de saúde', ace: 'Agente de endemias', regulacao: 'Regulação', especialista: 'Especialista', assistencia: 'Assistência social (CRAS/CREAS)' };
 // Perfis da UBS (escopo unidade ou microárea) e o que cada um faz
-const ESCOPO = { admin: 'tudo', gestao: 'tudo', regulacao: 'tudo', secretario: 'municipio', especialista: 'especialista', acs: 'microarea' };
+const ESCOPO = { admin: 'tudo', gestao: 'tudo', regulacao: 'tudo', secretario: 'municipio', especialista: 'especialista', acs: 'microarea', assistencia: 'rede' };
 const escopoDe = pf => ESCOPO[pf] || 'unidade';
 const naUnidadeF = () => !!S.eu && ['unidade', 'microarea'].includes(escopoDe(S.eu.perfil));
 const ehAdminF = () => !!S.eu && S.eu.perfil === 'admin';
@@ -61,6 +61,7 @@ function viewsDe(r) {
 }
 function viewsDe0(r) {
   const vs = ROLES[r].views, pf = S.eu ? S.eu.perfil : '';
+  if (r === 'rede') return typeof rdViewsDe === 'function' ? rdViewsDe(vs) : vs;
   if (r !== 'enfermeira') return r === 'gestao' && !ehAdminF() ? vs.filter(([v]) => !['usuarios', 'unidades', 'integracoes'].includes(v) && (pf !== 'secretario' || !['acessos'].includes(v))) : vs;
   if (pf === 'acs') return vs.filter(([v]) => ['dia', 'inicio', 'mensagens', 'mulheres', 'agenda', 'teleconsultas'].includes(v)).map(([v, l]) => [v, v === 'mensagens' ? 'Pedidos da área' : v === 'mulheres' ? 'Minha microárea' : l]);
   if (pf === 'ace') return vs.filter(([v]) => ['inicio', 'mulheres', 'agenda', 'teleconsultas'].includes(v));
@@ -72,9 +73,17 @@ const ROLES = {
   enfermeira:   { label: 'Unidade de saúde', curto: 'Unidade', views: [['inicio', 'Início'], ['agenda', 'Agenda'], ['mensagens', 'Pedidos'], ['mulheres', 'Mulheres'], ['dia', 'Lista do dia'], ['indicadores', 'Indicadores'], ['alertas', 'Alertas'], ['novo', 'Teleinterconsulta'], ['teleconsultas', 'Teleconsultas']] },
   regulacao:    { label: 'Regulação', curto: 'Regulação', views: [['fila', 'Fila regional'], ['agenda', 'Agenda'], ['teleconsultas', 'Teleconsultas']] },
   especialista: { label: 'Especialista', curto: 'Especialista', views: [['consultas', 'Consultas'], ['atendimento', 'Atendimento'], ['teleconsultas', 'Teleconsultas']] },
-  gestao:       { label: 'Gestão', curto: 'Gestão', views: [['painel', 'Painel'], ['movel', 'Unidade móvel'], ['teleconsultas', 'Teleconsultas'], ['conteudos', 'Conteúdos'], ['unidades', 'Unidades'], ['usuarios', 'Usuários'], ['integracoes', 'Integrações'], ['registros', 'Registros'], ['acessos', 'Acessos (LGPD)']] }
+  gestao:       { label: 'Gestão', curto: 'Gestão', views: [['painel', 'Painel'], ['movel', 'Unidade móvel'], ['teleconsultas', 'Teleconsultas'], ['conteudos', 'Conteúdos'], ['unidades', 'Unidades'], ['usuarios', 'Usuários'], ['integracoes', 'Integrações'], ['registros', 'Registros'], ['acessos', 'Acessos (LGPD)']] },
+  rede:         { label: 'Rede de proteção', curto: 'Rede', views: [['recebidos', 'Encaminhamentos'], ['encaminhamentos', 'Encaminhamentos'], ['comunicacoes', 'Comunicações (Lei 13.931)'], ['servicos', 'Rede de serviços'], ['participacao', 'Participação'], ['relatorio', 'Relatório']] }
 };
 const ICONS = {
+  recebidos: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',
+  encaminhamentos: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  comunicacoes: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  servicos: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  participacao: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
+  relatorio: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  direitos: '<path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/>',
   inicio: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   novo: '<path d="M12 5v14M5 12h14"/>',
   mulheres: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
@@ -314,9 +323,11 @@ function rolesPermitidos() {
   const pf = S.eu && S.eu.perfil;
   if (pf === 'regulacao') return ['regulacao'];
   if (pf === 'especialista') return ['especialista'];
-  if (pf === 'secretario') return ['enfermeira', 'gestao'];
+  if (pf === 'assistencia') return ['rede'];
+  if (pf === 'secretario') return ['enfermeira', 'rede', 'gestao'];
   if (pf === 'admin' || pf === 'gestao') return Object.keys(ROLES);
-  return ['enfermeira'];
+  if (pf === 'ace') return ['enfermeira'];
+  return ['enfermeira', 'rede'];
 }
 function aplicarPerfil() {
   const u = S.eu; if (!u || u.perfil === 'cidada') return;
@@ -472,7 +483,7 @@ function freshDraft() {
 }
 const UI = Object.assign({ role: 'enfermeira', view: 'inicio', ubs: '', esp: '', sel: {}, draft: freshDraft(), modal: null, filtroLinha: '', filtroUn: '', portalAba: 'inicio', artigo: null }, lsGet(LS_UI, {}));
 UI.draft = Object.assign(freshDraft(), UI.draft || {}); UI.modal = null;
-const saveUI = () => { const { modal, ...rest } = UI; const draft = Object.assign({}, rest.draft); delete draft.integ; delete draft.usrEd; delete draft.sol; delete draft.insc; lsSet(LS_UI, Object.assign(rest, { draft })); };
+const saveUI = () => { const { modal, ...rest } = UI; const draft = Object.assign({}, rest.draft); delete draft.integ; delete draft.usrEd; delete draft.sol; delete draft.insc; for (const k of Object.keys(draft)) if (/^rd[A-Z]/.test(k)) delete draft[k]; lsSet(LS_UI, Object.assign(rest, { draft })); };
 
 function parseHash() {
   const h = (location.hash || '').replace('#', ''); if (!h || /^portal/.test(h)) return;

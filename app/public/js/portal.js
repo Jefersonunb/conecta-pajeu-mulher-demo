@@ -20,6 +20,8 @@ function viewPublicoIntegrado() {
   if (m === 'ajuda') corpo = '<div class="coluna">' + voltar + viewAjuda(false) + '</div>';
   else if (m === 'unidades') corpo = voltar + viewUnidades(null);
   else if (m === 'privacidade') corpo = '<div class="coluna">' + voltar + viewPrivacidade(P && P.lgpd) + '</div>';
+  else if (m === 'rede') corpo = '<div class="coluna">' + voltar + viewRedeDireitos(false) + '</div>';
+  else if (m === 'participe') corpo = '<div class="coluna">' + voltar + viewParticipe() + '</div>';
   else {
     const ms = C.meuSus || { url: 'https://meususdigital.saude.gov.br' }, cm = C.coloDeMae || { telefone: '155' };
     corpo = '<div class="home"><div class="home-txt"><h1 class="ola">Saúde da mulher no Pajeú</h1><p class="muted">Os serviços digitais do SUS ficam no Meu SUS Digital, com a sua conta gov.br. Gestante tem também o acompanhamento do Colo de Mãe, do Governo de Pernambuco.</p></div>'
@@ -27,6 +29,8 @@ function viewPublicoIntegrado() {
       + casa({ tag: 'a href="' + esc(ms.url) + '" target="_blank" rel="noopener"', larga: true, cor: 'anil', forma: 'stp', ico: 'agenda', titulo: 'Meu SUS Digital', texto: 'Marcar consulta na sua unidade, ver exames, vacinas e a Caderneta da Gestante.' })
       + casa({ tag: 'a href="tel:' + esc(cm.telefone) + '"', cor: 'rosa', forma: 'arc', ico: 'cuidados', titulo: 'Gestante: Colo de Mãe', texto: 'Ligue ' + esc(cm.telefone) + ' ou use o app PE.GOV. Acompanha a gestação, o pós-parto e o bebê até 2 anos.' })
       + casa({ cor: 'agua', forma: 'arc', ico: 'unidades', titulo: 'Unidades de saúde', texto: 'Endereços, telefones e horários em Tabira e Solidão.', act: 'login-modo', v: 'unidades' })
+      + casa({ cor: 'rosa', forma: 'tri', ico: 'direitos', titulo: 'Direitos e rede de proteção', texto: 'CRAS, CREAS, delegacia, Defensoria e Ministério Público: qual porta procurar.', act: 'login-modo', v: 'rede' })
+      + casa({ cor: 'agua', forma: 'stp', ico: 'participacao', titulo: 'Participe', texto: 'Avalie os serviços, mande propostas e veja as respostas da gestão.', act: 'login-modo', v: 'participe' })
       + casa({ larga: true, cor: 'telha', forma: 'tri', ico: 'ajuda', titulo: 'Preciso de ajuda', texto: 'Telefones de emergência, apoio psicológico pelo SUS e contato com sigilo.', act: 'login-modo', v: 'ajuda' })
       + casa({ tag: 'a href="cooperacao.html"', larga: true, cor: 'ocre', forma: 'stp', ico: 'indicadores', titulo: 'Sala de Cooperação Social do Pajeú', texto: 'Dados, mapa, diagnóstico e plano popular das 17 cidades do Pajeú.' })
       + '</div></div>';
@@ -65,6 +69,8 @@ function viewPublico() {
   else if (m === 'privacidade') corpo = col(viewPrivacidade(P && P.lgpd));
   else if (m === 'unidades') corpo = voltar + viewUnidades(null);
   else if (m === 'saiba') corpo = (UI.artigo ? '' : voltar) + viewSaiba();
+  else if (m === 'rede') corpo = col(viewRedeDireitos(false));
+  else if (m === 'participe') corpo = col(viewParticipe());
   else {
     const prox = P && P.acoes && P.acoes[0];
     const jaUsou = lsGet('cpm-portal-usado', false);
@@ -76,6 +82,8 @@ function viewPublico() {
       + casa({ cor: 'anil', forma: 'arc', ico: 'unidades', titulo: 'Unidades de saúde', texto: 'Endereços, telefones e horários em Tabira e Solidão.', act: 'login-modo', v: 'unidades' })
       + casa({ cor: 'ocre', forma: 'tri', ico: 'movel', titulo: 'Unidade móvel', texto: prox ? 'Próxima: ' + esc(prox.municipio) + ', ' + esc(fmtDia(acaoInicio(prox))) : 'Datas e inscrição', act: 'login-modo', v: 'movel' })
       + casa({ cor: 'agua', forma: 'stp', ico: 'saiba', titulo: 'Saiba mais', texto: 'Folhetos sobre a sua saúde.', act: 'login-modo', v: 'saiba' })
+      + casa({ cor: 'rosa', forma: 'tri', ico: 'direitos', titulo: 'Direitos e rede de proteção', texto: 'CRAS, CREAS, delegacia, Defensoria e Ministério Público: qual porta procurar.', act: 'login-modo', v: 'rede' })
+      + casa({ cor: 'agua', forma: 'stp', ico: 'participacao', titulo: 'Participe', texto: 'Avalie os serviços, mande propostas e veja as respostas da gestão.', act: 'login-modo', v: 'participe' })
       + casa({ larga: true, cor: 'telha', forma: 'arc', ico: 'ajuda', titulo: 'Preciso de ajuda', texto: 'Ligar ou pedir contato com sigilo.', act: 'login-modo', v: 'ajuda' })
       + casa({ tag: 'a href="cooperacao.html"', larga: true, cor: 'ocre', forma: 'stp', ico: 'indicadores', titulo: 'Sala de Cooperação Social do Pajeú', texto: 'Dados, mapa, diagnóstico e plano popular das 17 cidades do Pajeú.' })
       + '</div></div>' + canaisSUS(false);
@@ -267,11 +275,11 @@ function viewPortal() {
   const P = S.portal;
   if (!P) return '<div class="login"><div class="loading" role="status">' + (S.online ? 'Carregando…' : 'Sem conexão. Tentando de novo…') + '</div></div>';
   const abas = [['inicio', 'Início', 'inicio'], ['agenda', 'Agenda', 'agenda'], ['mensagens', 'Avisos', 'mensagens'], ['cuidados', 'Cuidados', 'cuidados'], ['saiba', 'Saiba mais', 'saiba'], ['ajuda', 'Ajuda', 'ajuda']];
-  if (!['inicio', 'agenda', 'mensagens', 'cuidados', 'unidades', 'saiba', 'conta', 'pressao', 'ajuda', 'pedir', 'movel', 'privacidade'].includes(UI.portalAba)) UI.portalAba = 'inicio';
+  if (!['inicio', 'agenda', 'mensagens', 'cuidados', 'unidades', 'saiba', 'conta', 'pressao', 'ajuda', 'pedir', 'movel', 'privacidade', 'rede', 'participe'].includes(UI.portalAba)) UI.portalAba = 'inicio';
   if (UI.portalAba === 'mensagens') lsSet(LS_VISTO, now());
   const nl = naoLidas();
-  const corpo = { inicio: portalInicio, agenda: portalAgenda, mensagens: portalMensagens, cuidados: portalCuidados, unidades: () => viewUnidades(P.unidade.id), pressao: portalPressao, saiba: viewSaiba, conta: portalConta, ajuda: () => viewAjuda(true), pedir: portalPedir, movel: portalMovel, privacidade: () => viewPrivacidade() }[UI.portalAba](P);
-  const voltar = ['pressao', 'pedir', 'movel', 'conta', 'unidades', 'privacidade'].includes(UI.portalAba) && UI.portalAba !== 'unidades' ? '<button class="btn ghost sm" data-act="portal-aba" data-v="inicio" style="align-self:flex-start">‹ Início</button>' : '';
+  const corpo = { inicio: portalInicio, agenda: portalAgenda, mensagens: portalMensagens, cuidados: portalCuidados, unidades: () => viewUnidades(P.unidade.id), pressao: portalPressao, saiba: viewSaiba, conta: portalConta, ajuda: () => viewAjuda(true), pedir: portalPedir, movel: portalMovel, privacidade: () => viewPrivacidade(), rede: () => viewRedeDireitos(true), participe: () => viewParticipe() }[UI.portalAba](P);
+  const voltar = ['pressao', 'pedir', 'movel', 'conta', 'unidades', 'privacidade', 'rede', 'participe'].includes(UI.portalAba) && UI.portalAba !== 'unidades' ? '<button class="btn ghost sm" data-act="portal-aba" data-v="inicio" style="align-self:flex-start">‹ Início</button>' : '';
   const a = UI.portalAba;
   const conteudo = a === 'inicio' ? '<div class="inicio">' + corpo + '</div>' : a === 'saiba' || a === 'unidades' ? corpo : '<div class="coluna' + (a === 'mensagens' ? ' larga' : '') + '">' + voltar + corpo + '</div>';
   const botaoAba = ([k, l, i], cls) => '<button data-act="portal-aba" data-v="' + k + '"' + (UI.portalAba === k ? ' aria-current="page"' : '') + (k === 'ajuda' ? ' style="color:var(--urg-fg)"' : '') + '>' + ico(i) + '<span>' + l + '</span>' + (k === 'mensagens' && nl ? '<span class="dot">' + nl + '</span>' : '') + (k === 'cuidados' && P.cuidados.itens.some(x => ['atrasado', 'pendente', 'acompanhar'].includes(x.status)) ? '<span class="dot">!</span>' : '') + '</button>';
@@ -311,6 +319,8 @@ function portalInicio(P) {
   if (acao) cs.push({ cor: P.monitorarPressao ? 'anil' : 'ocre', ico: 'movel', titulo: 'Unidade móvel', texto: esc(acao.municipio) + ', ' + esc(fmtDia(acaoInicio(acao))) + (acao.inscrita ? '. Você está inscrita.' : '.'), act: 'portal-aba', v: 'movel' });
   cs.push({ cor: 'agua', ico: 'novo', titulo: 'Pedir atendimento', texto: 'Escolha um horário na agenda da unidade ou peça ao seu agente de saúde.', act: 'portal-aba', v: 'pedir' });
   cs.push({ cor: 'rosa', ico: 'unidades', titulo: 'Unidades de saúde', texto: 'Endereços, telefones e horários.', act: 'portal-aba', v: 'unidades' });
+  cs.push({ cor: 'ocre', ico: 'direitos', titulo: 'Direitos e rede de proteção', texto: 'CRAS, CREAS, Defensoria, delegacia e Ministério Público.' + (RD.meus && (RD.meus.encaminhamentos || []).some(e => e.podeRevogar) ? ' Veja os seus encaminhamentos.' : ''), act: 'portal-aba', v: 'rede' });
+  cs.push({ cor: 'anil', ico: 'participacao', titulo: 'Participe', texto: 'Avalie os serviços e mande propostas.', act: 'portal-aba', v: 'participe' });
   cs.push({ cor: 'telha', ico: 'ajuda', titulo: 'Preciso de ajuda', texto: 'Ligar ou pedir contato com sigilo.', act: 'portal-aba', v: 'ajuda' });
   h += '<div class="casas">' + cs.map((c, k) => casa({ forma: FORMAS[k % 3], ...c })).join('') + '</div>';
   h += '<div class="inicio-pe">';

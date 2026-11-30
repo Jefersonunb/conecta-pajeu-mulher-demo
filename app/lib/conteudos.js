@@ -133,6 +133,26 @@ export const CONTEUDOS_PADRAO = [
     fontes: [
       { titulo: 'Nota Técnica Conjunta nº 72/2026: transição menopausal e menopausa (Ministério da Saúde)', url: 'https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/notas-tecnicas/2026/nota-tecnica-conjunta-no-72-2026-dgci-desf-depros' },
       { titulo: 'Manual de atenção às mulheres na transição menopausal e menopausa (Ministério da Saúde, 2026)', url: 'https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/guias-e-manuais/2026/manual-de-atencao-as-mulheres-na-transicao-menopausal-e-menopausa.pdf' }] },
+  // v1.15 (30/11/2026): rede de proteção e direitos sociais
+  { id: 'medida-protetiva', titulo: 'Medida protetiva: proteção sem esperar o processo', resumo: 'Não precisa de boletim de ocorrência para pedir.', corpo: [
+    'A medida protetiva de urgência é uma ordem para proteger você: por exemplo, o agressor sair de casa, não se aproximar e não falar com você nem com sua família.',
+    'Desde 2023, a lei diz que a medida protetiva é concedida mesmo sem boletim de ocorrência, sem inquérito e sem processo. O que vale é o risco que você está vivendo.',
+    'Onde pedir:',
+    ['Na delegacia (a Delegacia da Mulher do Pajeú fica em Afogados da Ingazeira) ou na delegacia da sua cidade', 'Na Defensoria Pública, que atende de graça quem não pode pagar advogado', 'No Ministério Público (Promotoria de Justiça)', 'Ligando 180 para receber orientação'],
+    'Se há risco para a sua vida, o agressor pode ser afastado de casa na hora. Em cidade que não é sede de comarca, como Solidão, o delegado ou, sem delegado, o policial pode determinar o afastamento, e o juiz é avisado em até 24 horas.',
+    'Em perigo agora: ligue 190.'],
+    fontes: [
+      { titulo: 'Lei nº 14.550/2023: medidas protetivas sem boletim de ocorrência (Planalto)', url: 'https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/l14550.htm' },
+      { titulo: 'Lei nº 13.827/2019: afastamento do agressor pelo delegado ou policial (Planalto)', url: 'https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2019/lei/l13827.htm' },
+      { titulo: 'Ligue 180: Central de Atendimento à Mulher (gov.br)', url: 'https://www.gov.br/pt-br/servicos/denunciar-e-buscar-ajuda-a-vitimas-de-violencia-contra-mulheres' }] },
+  { id: 'cadunico', titulo: 'CadÚnico, Bolsa Família e outros benefícios', resumo: 'O cadastro é feito no CRAS e é sempre gratuito.', corpo: [
+    'O Cadastro Único (CadÚnico) é a porta de entrada para o Bolsa Família, a Tarifa Social de Energia, o BPC e mais de 40 programas sociais.',
+    'O cadastro e a atualização são feitos no CRAS da sua cidade ou no posto do CadÚnico. São gratuitos: ninguém pode cobrar por isso. Desconfie de mensagens com links pedindo dados ou pagamento.',
+    'Leve documento com foto e CPF de todas as pessoas da casa e um comprovante de endereço, se tiver.',
+    'Dúvidas: Disque Social 121 (ligação gratuita, de segunda a sexta, das 7h às 19h).'],
+    fontes: [
+      { titulo: 'Cadastro Único (Ministério do Desenvolvimento e Assistência Social)', url: 'https://www.gov.br/mds/pt-br/acoes-e-programas/cadastro-unico' },
+      { titulo: 'Disque Social 121 (MDS)', url: 'https://www.gov.br/mds/pt-br/canais_atendimento/disque-social-121' }] },
 ];
 
 // Temas do Saiba mais (ordem de exibição)
@@ -141,7 +161,7 @@ const TEMA_POR_ID = {
   'gravidez-alerta': 'gravidez', prenatal: 'gravidez', 'vacinas-gestacao': 'gravidez', 'pressao-gravidez': 'gravidez', 'diabetes-gestacional': 'gravidez', 'suplementos-gestacao': 'gravidez', 'sifilis-hiv-gestacao': 'gravidez', 'dengue-gestacao': 'gravidez',
   puerperio: 'posparto', amamentacao: 'posparto',
   preventivo: 'prevencao', mama: 'prevencao', 'hpv-vacina': 'prevencao',
-  violencia: 'protecao', 'direitos-gestante': 'protecao', pep: 'protecao',
+  violencia: 'protecao', 'direitos-gestante': 'protecao', pep: 'protecao', 'medida-protetiva': 'protecao', cadunico: 'protecao',
   planejamento: 'vida', climaterio: 'vida',
 };
 for (const c of CONTEUDOS_PADRAO) c.tema = TEMA_POR_ID[c.id] || 'vida';

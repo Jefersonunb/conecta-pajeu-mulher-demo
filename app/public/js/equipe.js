@@ -49,10 +49,12 @@ function render() {
   const b = badges();
   const role = ROLES[UI.role];
   const permitidos = rolesPermitidos();
-  const cnt = (k, v) => k === 'enfermeira' && v === 'alertas' && b.alertas ? b.alertas : k === 'enfermeira' && v === 'mensagens' && b.msgs ? b.msgs : 0;
+  if (typeof RD !== 'undefined' && !RD.pend && S.online && permitidos.includes('rede')) rdCarregar('pend', 'rede/pendencias');
+  const rdP = (typeof RD !== 'undefined' && RD.pend && !RD.pend.erro) ? RD.pend : {};
+  const cnt = (k, v) => k === 'rede' && v === 'recebidos' && rdP.aReceber ? rdP.aReceber : k === 'rede' && v === 'comunicacoes' && rdP.comunicacoesPendentes ? rdP.comunicacoesPendentes : k === 'enfermeira' && v === 'alertas' && b.alertas ? b.alertas : k === 'enfermeira' && v === 'mensagens' && b.msgs ? b.msgs : 0;
   const roleNav = Object.entries(ROLES).filter(([k]) => permitidos.includes(k)).map(([k, r]) => {
     const on = k === UI.role;
-    const tot = k === 'enfermeira' ? b.alertas + b.msgs : 0;
+    const tot = k === 'enfermeira' ? b.alertas + b.msgs : k === 'rede' ? (rdP.aReceber || 0) + (rdP.comunicacoesAtrasadas || 0) : 0;
     let html = '<button class="navbtn role" data-act="role" data-v="' + k + '"' + (on ? ' aria-current="true"' : '') + '><span>' + esc(r.label) + '</span>' + (tot ? '<span class="count">' + tot + '</span>' : '') + '</button>';
     if (on) html += viewsDe(k).map(([v, l]) => '<button class="navbtn sub" data-act="view" data-v="' + v + '"' + (UI.view === v ? ' aria-current="page"' : '') + '>' + esc(l) + (cnt(k, v) ? '<span class="count">' + cnt(k, v) + '</span>' : '') + '</button>').join('');
     return html;
@@ -74,7 +76,7 @@ function render() {
   let body;
   if (!ready() || !CFG) body = '<div class="loading" role="status">Carregando…</div>';
   else if (S.pend && S.pend.bloqueado) body = viewBloqueio();
-  else body = UI.view === 'teleconsultas' ? viewTeleconsultas() : ({ enfermeira: viewEnfermeira, regulacao: viewRegulacao, especialista: viewEspecialista, gestao: viewGestao }[UI.role])();
+  else body = UI.view === 'teleconsultas' ? viewTeleconsultas() : ({ enfermeira: viewEnfermeira, regulacao: viewRegulacao, especialista: viewEspecialista, gestao: viewGestao, rede: viewRede }[UI.role])();
   const offBanner = !S.online && ready() ? '<div class="banner warn" role="status"><b>Sem conexão.</b>&nbsp;O que você fizer fica guardado neste aparelho e é enviado quando a rede voltar' + (nPend ? ' (' + nPend + ' pendente' + (nPend > 1 ? 's' : '') + ')' : '') + '.</div>' : '';
   app.innerHTML = '<div class="shell">' + side + '<div style="min-width:0">' + top + '<main class="main fadein" id="main">' + offBanner + body + '</main></div></div>' + bottom + (UI.modal ? viewModal() : '');
   const tb = document.getElementById('threadbody'); if (tb) tb.scrollTop = tb.scrollHeight;
@@ -205,6 +207,7 @@ function fichaPaciente(id) {
   h += '</section>';
   h += painelContato(p);
   h += blocoAcompanhamento(p);
+  if (typeof blocoRedePaciente === 'function') h += blocoRedePaciente(Object.assign({ id }, p));
   h += examesPaciente(p);
   if (p.gestante || p.monitorarPA || meds.length) h += '<section class="card"><h2>Pressão arterial</h2>' + bpChart(meds) + '</section>';
   h += '<section class="card"><h2>Pedidos de teleinterconsulta</h2>' + (peds.length ? '<div class="list">' + peds.map(x => '<div class="item"><div class="grow"><div class="t">' + esc(LINHAS[x.linha].nome) + '</div><div class="small muted">' + fmtD(x.criadoEm) + (x.quando && x.status === 'agendado' ? ' · marcado ' + fmtDH(x.quando) + (x.confirmado ? ' · confirmado pela mulher' : '') : '') + '</div>' + anexosHtml(x.anexos) + '</div>' + (pendente('pedidos', x.id) ? statusTag('offline') : statusTag(x.status)) + (x.status === 'concluido' ? '<button class="btn ghost sm" data-act="ver-interop" data-id="' + x.id + '">Registro</button>' : '') + '</div>').join('') + '</div>' : '<p class="muted">Sem pedidos.</p>') + '</section>';

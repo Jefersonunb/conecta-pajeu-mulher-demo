@@ -20,6 +20,7 @@ import { criarFeriados } from './lib/feriados.js';
 import { MENSAGENS_GESTACAO, MENSAGENS_PUERPERIO } from './lib/mensagens-gestacao.js';
 import { criarGovbr } from './lib/govbr.js';
 import { criarRnds } from './lib/rnds.js';
+import { criarRede } from './lib/rede.js';
 import zlib from 'node:zlib';
 import './public/js/regras-cuidado.js'; // regras de cuidado compartilhadas com o navegador (globalThis.REGRAS_CUIDADO)
 const RC = globalThis.REGRAS_CUIDADO;
@@ -28,7 +29,7 @@ import { PERFIS_INFO, ESCRITA as ESCRITA_PERFIS, naUnidade, ehAdmin, veTudo, pod
 import { cnsValido, cpfValido, cnpjValido, telefoneBR, LINHAS, classificarPA, SINTOMAS_PA, TIPOS_EXAME, situacaoCuidados, ASSUNTOS, SERVICOS_ACAO } from './lib/dominio.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const VERSAO = '1.14.0';
+const VERSAO = '1.15.0';
 // Modo completo (padrão desde a v1.14): todas as funções do Conecta (Portal da Cidadã com login, agenda, avisos,
 // lembretes, exames, unidade móvel, Saiba mais e registro do cuidado) funcionam como recurso e alternativa ao Meu SUS
 // Digital, que aparece ao lado como canal oficial, junto do Colo de Mãe (SES-PE).
@@ -840,6 +841,10 @@ const processarRnds = () => rnds.processar(montarRnds).catch(e => console.error(
 setInterval(processarRnds, 5 * 60e3).unref();
 const agenda = criarAgenda({ aoRealizar: a => { if (a.modalidade === 'teleconsulta' && rnds.configurado()) { rnds.enfileirar('RAC-TC', a.id, a.pac); setTimeout(processarRnds, 1500); } }, feriados, param, db, auth, json, lerCorpo, erro, auditar, doc, docs, unidade, unidadeNoEscopo, solicitacaoNoEscopo, avisarCidada, notificar, enfermeirasDaUnidade, difundir, ID_RE, tele });
 
+/* ---------- Rede de proteção, cidadania e participação social (lib/rede.js) ---------- */
+const servicoAssist = sid => { const s = sid && rede.servico(String(sid)); return s && ['cras', 'creas'].includes(s.tipo) ? s : null; };
+const rede = criarRede({ db, json, lerCorpo, auditar, auth, doc, unidade, podeAcessarPaciente, notificar, limitado, PERFIS_INFO, arqTerritorio: path.join(PUBLIC_DIR, 'territorio', 'pajeu.json') });
+
 /* ---------- Rotas ---------- */
 async function rotasPortalPublicas(req, res, p, ip) {
   if (p === '/api/publico' && req.method === 'GET') {
@@ -920,6 +925,7 @@ async function rotasPortalPublicas(req, res, p, ip) {
 
 async function rotasPortal(req, res, p, u, ip, url) {
   if (INTEGRADO && p !== '/api/portal/meus-dados') return desligado(res); // a cidadã ainda baixa os dados guardados aqui
+  if (await rede.rotasPortal(req, res, p, u, ip)) return;
   if (p === '/api/portal' && req.method === 'GET') return json(res, 200, resumoPortal(u));
   if (await agenda.rotasPortal(req, res, p, u, ip)) return;
   if (p === '/api/portal/solicitacao' && req.method === 'POST') {
@@ -1081,6 +1087,7 @@ async function api(req, res, url, u) {
     res.writeHead(302, { Location: '/#portal', 'Set-Cookie': cookieSessao(req, s3.token, s3.maxAge), 'Cache-Control': 'no-store', ...SEG }); return res.end();
   }
   const pub = await rotasPortalPublicas(req, res, p, ip); if (pub !== null) return;
+  if (await rede.rotasPublicas(req, res, p, ip)) return;
   if (!u) return json(res, 401, { erro: 'Faça login.' });
   if (p === '/api/sair' && req.method === 'POST') {
     const tk = lerCookie(req, COOKIE); auth.sair(tk); encerrarCanalToken(tk); auditar(u, 'Saiu do sistema', { ip, paciente: u.paciente });
@@ -1155,6 +1162,7 @@ async function api(req, res, url, u) {
   if (u.trocarSenha) return json(res, 403, { erro: 'Troque a senha inicial antes de continuar.', trocarSenha: true });
 
   /* ----- Equipe ----- */
+  if (await rede.rotas(req, res, p, u, ip, url)) return;
   /* ----- Programa Colo de Mãe (SES-PE): lista de busca ativa ----- */
   // Importa a lista que a central do programa envia ao município (CSV). Cada linha vira um pedido de busca ativa
   // para o ACS da microárea da gestante (ou para a unidade, quando ela não tem cadastro ou microárea).
@@ -1434,6 +1442,7 @@ async function api(req, res, url, u) {
       if (!PERFIS_EQUIPE.includes(c.perfil)) return json(res, 400, { erro: 'Perfil inválido.' });
       if (c.perfil === 'admin' && u.perfil !== 'admin') return json(res, 403, { erro: 'Só a administração cria administradores.' });
       if (naUnidade({ perfil: c.perfil }) && !unidade(c.unidade)) return json(res, 400, { erro: 'Escolha a unidade de saúde do profissional.' });
+      if (c.perfil === 'assistencia' && !servicoAssist(c.area)) return json(res, 400, { erro: 'Escolha o CRAS ou o CREAS do profissional.' });
       const novo = auth.criarUsuario({ ...c, unidade: naUnidade({ perfil: c.perfil }) ? c.unidade : null, trocarSenha: true });
       auditar(u, `Criou o usuário ${novo.login} (${novo.perfil})`, { ip });
       return json(res, 201, novo);
@@ -1450,6 +1459,7 @@ async function api(req, res, url, u) {
       const perfilFinal = (c.dados && c.dados.perfil) || alvo.perfil;
       if (perfilFinal === 'admin' && u.perfil !== 'admin') return json(res, 403, { erro: 'Só a administração cria administradores.' });
       if (naUnidade({ perfil: perfilFinal }) && c.dados.unidade !== undefined && !unidade(c.dados.unidade)) return json(res, 400, { erro: 'Unidade inválida.' });
+      if (perfilFinal === 'assistencia' && !servicoAssist(c.dados.area !== undefined ? c.dados.area : alvo.area)) return json(res, 400, { erro: 'Escolha o CRAS ou o CREAS do profissional.' });
       auth.atualizar(alvo.id, c.dados); auditar(u, `Atualizou o cadastro de ${alvo.login}`, { ip });
     }
     // Conta desativada, senha redefinida ou perfil/unidade mudados: o canal ao vivo antigo é fechado

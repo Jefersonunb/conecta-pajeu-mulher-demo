@@ -1,4 +1,4 @@
-# Conecta Pajeú Mulher — versão demo (v1.14.0)
+# Conecta Pajeú Mulher — versão demo (v1.15.0)
 
 > [!WARNING]
 > **VERSÃO DE DEMONSTRAÇÃO, SÓ PARA TESTE.**
@@ -46,6 +46,28 @@ No Windows, dê dois cliques em `iniciar.cmd`. Depois abra http://localhost:8080
 Sem Docker (Node 22 ou mais recente, sem dependências), rode `cd app && CONTAS_TESTE=1 node server.js`. Os testes rodam com `cd app && npm test`.
 
 O logo, no alto de todas as telas, volta à página inicial: o início do Portal para a cidadã e a primeira tela do perfil para a equipe.
+
+## Novidades da v1.15: rede de proteção, cidadania e participação social
+
+O Conecta passa a ligar a saúde à rede de direitos do Pajeú. São cinco partes:
+
+1. **Direitos e rede de proteção** (página pública e Portal). A pessoa escolhe o que precisa ("estou em perigo agora", "preciso de CadÚnico", "um serviço público falhou"...) e a cidade. A página mostra a porta certa: CRAS, CREAS, Delegacia da Mulher, Defensoria, Promotoria, Conselho Tutelar e canais 180, 100, 121 e 136. Os 38 CRAS e CREAS das 17 cidades vêm do Censo SUAS. Os contatos marcados "a confirmar" ficam para a gestão completar em **Rede de proteção > Rede de serviços**.
+2. **Encaminhamento ao CRAS e ao CREAS com consentimento.** Na ficha da mulher, a equipe usa "Encaminhar à rede". O envio de dados só acontece com a autorização dela, e a equipe escolhe o que vai: só o nome, ou nome e telefone com o melhor horário, e um cuidado de segurança se for preciso. O motivo vai sem diagnóstico.
+   - A equipe do CRAS/CREAS tem um perfil próprio, **Assistência social (CRAS/CREAS)**. Ela vê só os encaminhamentos do seu serviço e nunca o prontuário. Ela confirma o recebimento e manda o retorno (contrarreferência).
+   - A mulher vê os encaminhamentos no Portal e pode **retirar a autorização** a qualquer momento: o contato dela é apagado do registro do serviço.
+   - Para Defensoria, delegacia, Promotoria e Conselho Tutelar, fica registrado apenas que ela foi orientada. Nenhum dado é enviado.
+3. **Comunicação à autoridade policial (Lei 10.778/2003, art. 1º, § 4º, incluído pela Lei 13.931/2019).** Casos com indícios de violência contra a mulher são registrados com o prazo de 24 horas, junto com um ofício pronto para imprimir e o registro do envio.
+   - Por padrão, a comunicação vai **sem o nome da mulher**. Identificar é exceção (art. 3º) e exige três coisas: o risco descrito, a autoridade sanitária que decidiu e o aviso prévio à mulher.
+   - ACS e recepção não registram comunicações. A polícia não tem conta no sistema.
+4. **Ministério Público e conselhos:** um relatório agregado, sem nomes, com CSV e versão para imprimir. Valores de 1 a 4 aparecem como "<5". O MP também não tem conta no sistema.
+5. **Participe** (página pública e Portal):
+   - avaliação dos serviços, com nota de 1 a 5; a média só aparece a partir de 5 avaliações;
+   - propostas, que passam por moderação e recebem resposta pública da gestão;
+   - consultas públicas, com um voto por aparelho e devolutiva da gestão;
+   - agenda dos conselhos e conferências;
+   - ouvidorias.
+
+   Telefones e e-mails escritos nos textos são apagados automaticamente. A moderação fica em **Rede de proteção > Participação**. A Sala de Cooperação continua só de exibição.
 
 ## Novidades da v1.14: todas as funções de volta, ao lado do Meu SUS Digital
 

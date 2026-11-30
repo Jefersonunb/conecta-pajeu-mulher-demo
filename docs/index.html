@@ -472,6 +472,28 @@ html[data-letra="grande"] .portal-main,html[data-letra="grande"] .portal .bottom
 .un-contatos{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 @media (min-width:900px){.un-contatos{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:no-preference){.fadein{animation:fi .18s ease-out}@keyframes fi{from{opacity:.4}to{opacity:1}}}
+.rd-portas{display:flex;flex-wrap:wrap;gap:8px}
+.rd-porta{font:inherit;font-weight:600;padding:10px 14px;border-radius:999px;border:2px solid var(--line-strong);background:var(--surface);color:var(--fg);cursor:pointer;min-height:44px;text-align:left}
+.rd-porta.on{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.rd-porta.urg{border-color:var(--urg-solid);color:var(--urg-fg)}.rd-porta.urg.on{background:var(--urg-solid);color:#fff}
+.rd-sv{align-items:flex-start;gap:12px;flex-wrap:wrap}.rd-sv>.grow{flex:1 1 220px;min-width:0}.rd-sv-acoes{display:flex;flex-direction:column;gap:6px;align-items:flex-end}@media (max-width:560px){.rd-sv-acoes{flex-direction:row;flex-wrap:wrap;align-items:center;width:100%}}
+.rd-op{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;min-height:44px}
+.rd-op:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.rd-notas{display:flex;flex-direction:row;gap:6px;flex-wrap:wrap}.rd-notas legend{margin-bottom:6px}
+.rd-nota{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;min-width:58px;padding:8px 4px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.rd-nota input{position:absolute;opacity:0;pointer-events:none}.rd-nota span{font-weight:700;font-size:20px}.rd-nota small{font-size:11px;color:var(--muted);text-align:center}
+.rd-nota:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}.rd-nota:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.rd-armadilha{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0}
+.rd-resposta{border-left:3px solid var(--accent);padding:6px 10px;background:var(--accent-soft);border-radius:0 8px 8px 0;font-size:14px}
+.rd-barras{display:flex;flex-direction:column;gap:6px}
+.rd-barra{display:grid;grid-template-columns:minmax(90px,1fr) 2fr 44px;gap:8px;align-items:center;font-size:14px}
+.rd-trilho{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.rd-trilho span{display:block;height:100%;background:var(--accent);border-radius:5px}
+.rd-form{border:1px solid var(--line-strong);border-radius:12px;padding:14px;background:var(--bg)}
+.rd-consent{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.rd-aut{padding:8px;border-radius:8px;background:var(--warn-bg);color:var(--warn-fg)}
+.rd-contato{display:flex;flex-direction:column;gap:6px}
+.rd-vencido{border-color:var(--warn-line)}
+.rd-oficio p{margin:0 0 10px}.rd-oficio{font-family:Georgia,serif;line-height:1.55;border:1px solid var(--line);padding:18px;border-radius:8px;background:#fff;color:#111}
+@media print{.rd-porta,.bottomnav,.topnav{display:none!important}}
 </style>
 
 
@@ -491,6 +513,7 @@ html[data-letra="grande"] .portal-main,html[data-letra="grande"] .portal .bottom
 <script src="js/tele.js"></script>
 <script src="js/agenda.js"></script>
 <script src="js/cuidado.js"></script>
+<script src="js/rede.js"></script>
 <script src="js/acoes.js"></script>
 
 </body>

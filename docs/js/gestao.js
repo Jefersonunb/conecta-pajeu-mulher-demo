@@ -114,6 +114,7 @@ function camposProfissional(d, p) {
     h += '<label class="f">CNS do profissional<input class="in num" inputmode="numeric" data-bind="' + p + '.cns" value="' + esc(d.cns || '') + '">' + (cns ? '<span class="hint">' + (cnsValido(cns) ? 'CNS válido' : '<span class="err">CNS inválido</span>') + '</span>' : '') + '</label>'
       + '<label class="f">CBO (ocupação)<input class="in num" list="cbos" inputmode="numeric" data-bind="' + p + '.cbo" value="' + esc(d.cbo || '') + '" placeholder="' + ({ enfermeira: '223505', medico: '225142', dentista: '223293', tecenf: '322205', saudebucal: '322430', acs: '515105', ace: '515140' }[pf] || '225250') + '"><datalist id="cbos">' + CBO_SUG.map(c => '<option value="' + c[0] + '">' + esc(c[1]) + '</option>').join('') + '</datalist></label>';
   }
+  if (pf === 'assistencia') { const svs = RD.svTodos && RD.svTodos.servicos ? RD.svTodos.servicos.filter(s => s.tipo === 'cras' || s.tipo === 'creas') : null; if (!svs) rdCarregar('svTodos', 'rede/servicos/todos'); h += '<label class="f">CRAS ou CREAS em que trabalha<select class="in" data-bind="' + p + '.area" required><option value="">' + (svs ? 'Escolha…' : 'Carregando…') + '</option>' + (svs || []).map(s => opt(s.id, s.nome + ' (' + rdMunNome(s.mun) + ')', d.area)).join('') + '</select><span class="hint">Vê só os encaminhamentos feitos a este serviço, com autorização da mulher. Não vê prontuário.</span></label>'; }
   if (pf === 'emulti') h += '<label class="f">Categoria (aparece para a mulher)<input class="in" data-bind="' + p + '.area" value="' + esc(d.area || '') + '" placeholder="Psicologia, Nutrição, Fisioterapia"></label>';
   if (pf === 'especialista') {
     h += '<label class="f">Especialidade (aparece para a mulher)<input class="in" data-bind="' + p + '.area" value="' + esc(d.area || '') + '" placeholder="Obstetrícia"></label>'
@@ -140,7 +141,7 @@ function gUsuarios() {
       + (bloq ? '' : '<button class="btn ghost sm" data-act="editar-usr" data-id="' + u.id + '">Editar</button>') + (eu || bloq ? '' : '<button class="btn ghost sm" data-act="usr-ativo" data-id="' + u.id + '" data-v="' + (u.ativo ? '0' : '1') + '">' + (u.ativo ? 'Desativar' : 'Reativar') + '</button><button class="btn ghost sm" data-act="usr-senha" data-id="' + u.id + '">Nova senha</button>') + (u.segundoFator && !eu && !bloq ? '<button class="btn ghost sm" data-act="usr-2fa-off" data-id="' + u.id + '">Remover 2º fator</button>' : '') + '</td></tr>';
   }).join('') + '</tbody></table></div>';
   const opt = (v, l, sel) => '<option value="' + v + '"' + (v === sel ? ' selected' : '') + '>' + esc(l) + '</option>';
-  const perfis = ['admin', 'secretario', 'gestao', 'supervisor', 'medico', 'enfermeira', 'dentista', 'emulti', 'tecenf', 'saudebucal', 'recepcao', 'acs', 'ace', 'regulacao', 'especialista'];
+  const perfis = ['admin', 'secretario', 'gestao', 'supervisor', 'medico', 'enfermeira', 'dentista', 'emulti', 'tecenf', 'saudebucal', 'recepcao', 'acs', 'ace', 'regulacao', 'especialista', 'assistencia'];
   const form = '<section class="card"><h2>Novo profissional</h2><form id="formusuario" class="stack">'
     + '<div class="grid g2" style="gap:10px"><label class="f" for="us-nome">Nome completo<input id="us-nome" class="in" data-bind="usr.nome" value="' + esc(d.nome) + '" required></label>'
     + '<label class="f" for="us-login">Login<input id="us-login" class="in" data-bind="usr.login" value="' + esc(d.login) + '" autocapitalize="none" spellcheck="false" placeholder="nome.sobrenome ou e-mail" required></label>'
@@ -369,6 +370,7 @@ function blocoTema() {
 function viewModal() {
   const m = UI.modal;
   if (m.tipo === 'conta') return janela(esc(S.eu.nome), esc(S.eu.perfil === 'cidada' ? 'Portal da Mulher' : S.eu.login + ' · ' + PERFIL_NOME[S.eu.perfil]), (S.eu.perfil !== 'cidada' ? '<section class="card"><h2>Segundo fator de login</h2>' + blocoSegundoFator() + '</section>' + blocoCacheLocal() + blocoAvisos(false) : '') + blocoTema() + viewSenha(false) + '<div class="row"><button class="btn outline" data-act="sair">Sair</button></div>');
+  if (m.tipo === 'rd-oficio') return janela('Ofício à autoridade policial', 'Lei 10.778/2003, art. 1º, § 4º', m.html + '<div class="row" style="margin-top:12px"><button class="btn primary" data-act="rd-print-oficio">Imprimir</button><button class="btn ghost" data-act="fechar">Fechar</button></div>');
   if (m.tipo === 'registro') {
     const p = S.data.pacientes[m.pac]; const r = UI.draft.reg;
     return janela('Registrar contato', esc(p ? p.nome : ''), '<form id="formreg" class="stack"><div class="grid g2" style="gap:10px"><label class="f">Canal<select class="in" data-bind="reg.canal">' + Object.entries(CANAIS).filter(([k]) => k !== 'portal' && k !== 'video').map(([k, l]) => '<option value="' + k + '"' + (r.canal === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>'

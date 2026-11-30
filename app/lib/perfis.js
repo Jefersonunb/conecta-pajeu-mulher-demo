@@ -24,6 +24,9 @@ export const PERFIS_INFO = {
   ace:         { nome: 'Agente de combate às endemias (ACE)', escopo: 'unidade', ui: 'ubs', cbo: '515140' },
   regulacao:   { nome: 'Regulação', escopo: 'tudo', ui: 'regulacao' },
   especialista:{ nome: 'Especialista', escopo: 'especialista', ui: 'especialista', clinico: true, exigeCns: true },
+  // v1.15: equipe do CRAS ou do CREAS. Não vê nenhum dado da saúde: só os encaminhamentos feitos ao seu serviço
+  // (campo area = identificador do serviço na rede, ver lib/rede.js).
+  assistencia: { nome: 'Assistência social (CRAS/CREAS)', escopo: 'rede', ui: 'rede' },
   cidada:      { nome: 'Cidadã', escopo: 'proprio', ui: 'portal' }
 };
 export const ORDEM_PERFIS = Object.keys(PERFIS_INFO);
@@ -49,7 +52,8 @@ export const ESCRITA = {
   acs: new Set(['pacientes', 'solicitacoes', 'cuidados']),
   ace: new Set([]),
   regulacao: new Set(['pedidos']),
-  especialista: new Set(['pedidos'])
+  especialista: new Set(['pedidos']),
+  assistencia: new Set([])
 };
 // Quem atende às demandas vencidas de cada tipo (e por isso fica bloqueado quando elas passam do prazo)
 export const RESPONDE_AGENDA = u => naUnidade(u) && podeAgenda(u);

@@ -40,6 +40,8 @@
     window.__SQL = await window.initSqlJs({ locateFile: function (f) { return BASE + 'vendor/' + f; } });
     var salvo = lsGet(CH_DB);
     if (salvo) { try { window.__DB_BYTES = deB64(salvo); } catch (e) { window.__DB_BYTES = null; } }
+    // CRAS e CREAS do Censo SUAS: a rede de proteção lê do território (v1.15)
+    try { var tr = await fetch(BASE + 'territorio/pajeu.json'); if (tr.ok) window.__CPM_EMBUTIDOS = { 'pajeu.json': await tr.text() }; } catch (e) {}
     await import(BASE + 'servidor.js');
     for (var i = 0; i < 100 && !window.__demoAtender; i++) await new Promise(function (r) { setTimeout(r, 20); });
     if (!salvo) salvarBanco();

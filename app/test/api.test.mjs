@@ -75,7 +75,7 @@ async function criarProfissional(admin, dados) {
 
 test('sem login não há dados; escrita exige o cabeçalho X-Cliente', async () => {
   const c = new Cliente();
-  const s = ok(await c.req('GET', '/api/saude')); assert.equal(s.versao, '1.14.0'); assert.equal(s.demo, undefined); assert.equal(s.versaoDemo, true);
+  const s = ok(await c.req('GET', '/api/saude')); assert.equal(s.versao, '1.15.0'); assert.equal(s.demo, undefined); assert.equal(s.versaoDemo, true);
   assert.equal((await c.req('GET', '/api/estado')).status, 401);
   assert.equal((await c.req('POST', '/api/entrar', { login: 'admin', senha: SENHA_ADMIN }, { semCabecalho: true })).status, 400);
   assert.equal((await c.req('POST', '/api/entrar', { login: 'admin', senha: 'errada' })).status, 401);
@@ -387,7 +387,7 @@ test('endereço público detectado atrás de HTTPS e cookie seguro', async () =>
 
 test('conteúdos educativos: revisão e edição pela coordenação', async () => {
   const pub = ok(await new Cliente().req('GET', '/api/publico'));
-  assert.equal(pub.conteudos.length, 18); assert.equal(pub.conteudos.find(c => c.id === 'mama').revisadoPor, undefined);
+  assert.equal(pub.conteudos.length, 20); assert.equal(pub.conteudos.find(c => c.id === 'mama').revisadoPor, undefined);
   assert.ok(pub.temasConteudo && pub.temasConteudo.gravidez, 'temas do Saiba mais');
   assert.ok(pub.conteudos.every(c => c.tema && pub.temasConteudo[c.tema]), 'todo folheto padrão tem tema');
   const novos = ['vacinas-gestacao', 'sifilis-hiv-gestacao', 'pressao-gravidez', 'diabetes-gestacional', 'suplementos-gestacao', 'dengue-gestacao', 'direitos-gestante', 'amamentacao', 'hpv-vacina', 'pep', 'climaterio'];
