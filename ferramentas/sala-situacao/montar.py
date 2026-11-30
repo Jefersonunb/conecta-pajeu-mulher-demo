@@ -205,6 +205,11 @@ def sentido(slug):
 fontes = {}
 for k, f in A['fontes'].items():
     fontes[int(k)] = {'nome': f['nome'], 'url': f.get('url') or ''}
+# endereços que saíram do ar ou mudaram (conferidos em 30/11/2026)
+TROCA_URL = {'http://sim.saude.gov.br/': 'http://tabnet.datasus.gov.br/cgi/deftohtm.exe?sim/cnv/obt10pe.def',
+             'http://sinasc.saude.gov.br/': 'http://tabnet.datasus.gov.br/cgi/deftohtm.exe?sinasc/cnv/nvpe.def',
+             'https://www.ipea.gov.br/atlasviolencia/downloads': 'https://www.ipea.gov.br/atlasviolencia/'}
+for f in fontes.values(): f['url'] = TROCA_URL.get(f['url'], f['url'])
 
 indicadores, valores, comp, anos, refs = [], {}, {}, {}, {}
 por_ind = collections.defaultdict(list)
@@ -376,6 +381,7 @@ if OF:
 # as estruturas para os gráficos (pirâmide, séries, diferenças entre mulheres e homens) vão em "mulher".
 MU = ler(O('mulher.json'))['consultas'] if os.path.exists(O('mulher.json')) else None
 SDS = ler(O('sds.json')) if os.path.exists(O('sds.json')) else None
+CF = ler(O('conferencia.json')) if os.path.exists(O('conferencia.json')) else None  # conferir_fontes.py
 mulher = {}
 AUX = {}  # numeradores e denominadores das razões (não aparecem como indicadores)
 def add_ind(slug, nome, curto, unidade, sentido, ano, fonte, url, vals, ref, texto, tema='mulher', agregacao='intensivo', num=None, den=None, fator=100, descricao=''):
@@ -527,29 +533,59 @@ if SDS:
         return s
     URL_SDS = 'https://www.sds.pe.gov.br/estatisticas/indicadores-criminais'
     FONTE_SDS = 'Secretaria de Defesa Social de Pernambuco (SDS-PE), microdados'
-    vd = serie_sds('violencia_domestica')
+    TXT_SDS = 'Contado a partir dos microdados públicos da SDS-PE (vítimas do sexo feminino), atualizados até %s.' % ult_fato
+    OFI = (CF or {}).get('sds') or {}
+    def serie_oficial(chave):
+        """Vítimas distintas por município e ano, da planilha anual oficial da SDS-PE (conferir_fontes.py)."""
+        s = {c: dict(v) for c, v in OFI[chave]['anual'].items()}
+        for c in [str(m) for m in geo_pk_para_cod.values()]: s.setdefault(c, {})
+        return s
+    if 'vd' in OFI:
+        # Os microdados têm uma linha por vítima e por crime: a mesma mulher aparece de novo se o boletim tem ameaça e lesão.
+        # A contagem oficial da SDS-PE (desde março de 2026) é de vítimas distintas; vale ela.
+        vd = serie_oficial('vd'); ano_cheio = OFI['vd']['ate']
+        FONTE_VD = 'Secretaria de Defesa Social de Pernambuco (SDS-PE), vítimas por município'
+        TXT_VD = ('Conferido com a planilha anual oficial da SDS-PE por município (vítimas distintas em ocorrências consumadas, até %d). '
+                  'Antes a sala contava as linhas dos microdados, em que a mesma vítima aparece uma vez por crime: em 2025 isso dava 34%% a mais no estado '
+                  '(Tabira: %d registros para %d vítimas).') % (ano_cheio, b['violencia_domestica']['ano'].get('2614600|%d' % ano_cheio, 0), vd['2614600'].get(str(ano_cheio), 0))
+    else:
+        vd = serie_sds('violencia_domestica'); FONTE_VD = FONTE_SDS; TXT_VD = TXT_SDS
     cnt = {c: s.get(str(ano_cheio), 0) for c, s in vd.items() if c != 'PE'}
     den = {c: POPF[c] for c in cnt if POPF.get(c)}
-    TXT_SDS = 'Contado a partir dos microdados públicos da SDS-PE (vítimas do sexo feminino), atualizados até %s.' % ult_fato
-    add_ind('mulher_vd_taxa', 'Mulheres vítimas de violência doméstica e familiar, por 10 mil mulheres', 'Violência doméstica (taxa)', 'vítimas por 10 mil mulheres', 0, ano_cheio, FONTE_SDS, URL_SDS,
-            {c: 10000 * cnt[c] / den[c] for c in den}, {'PE': 10000 * vd['PE'].get(str(ano_cheio), 0) / POPF['PE']}, TXT_SDS + ' Taxa sobre a população feminina do Censo 2022.',
+    add_ind('mulher_vd_taxa', 'Mulheres vítimas de violência doméstica e familiar, por 10 mil mulheres', 'Violência doméstica (taxa)', 'vítimas por 10 mil mulheres', 0, ano_cheio, FONTE_VD, URL_SDS,
+            {c: 10000 * cnt[c] / den[c] for c in den}, {'PE': 10000 * vd['PE'].get(str(ano_cheio), 0) / POPF['PE']}, TXT_VD + ' Taxa sobre a população feminina do Censo 2022.',
             num={int(c): v for c, v in cnt.items()}, den={int(c): v for c, v in den.items()}, fator=10000,
             descricao='Registros policiais de violência doméstica e familiar contra a mulher (Lei Maria da Penha) pelo município do fato. Mede o que chega à polícia: onde há mais confiança e mais serviço, aparecem mais registros.')
     series['mulher_vd_taxa'] = {c: {a: round(10000 * v / (POPF[c] if c in POPF else POPF['PE']), 2) for a, v in s.items() if int(a) <= ano_cheio} for c, s in vd.items() if c in POPF or c == 'PE'}
-    add_ind('mulher_vd_vitimas', 'Mulheres vítimas de violência doméstica e familiar (registros policiais)', 'Violência doméstica (vítimas)', 'vítimas no ano', 0, ano_cheio, FONTE_SDS, URL_SDS,
-            {int(c): v for c, v in cnt.items()}, {}, TXT_SDS, agregacao='extensivo')
+    add_ind('mulher_vd_vitimas', 'Mulheres vítimas de violência doméstica e familiar (registros policiais)', 'Violência doméstica (vítimas)', 'vítimas no ano', 0, ano_cheio, FONTE_VD, URL_SDS,
+            {int(c): v for c, v in cnt.items()}, {}, TXT_VD, agregacao='extensivo',
+            descricao='Mulheres distintas vítimas de violência doméstica e familiar em ocorrências consumadas, pelo município do fato. Uma mulher que sofreu dois crimes no mesmo boletim conta uma vez.')
     series['mulher_vd_vitimas'] = {c: {a: v for a, v in s.items()} for c, s in vd.items() if c != 'PE'}
-    es = serie_sds('estupro')
-    add_ind('mulher_estupro', 'Mulheres e meninas vítimas de estupro, incluindo estupro de vulnerável (registros policiais)', 'Estupros de mulheres e meninas', 'vítimas no ano', 0, ano_cheio, FONTE_SDS, URL_SDS,
-            {int(c): s.get(str(ano_cheio), 0) for c, s in es.items() if c != 'PE'}, {}, TXT_SDS, agregacao='extensivo',
+    if 'estupro' in OFI:
+        es = serie_oficial('estupro')
+        es_mic = serie_sds('estupro')
+        ndif = sum(1 for c in es if c != 'PE' and es[c].get(str(ano_cheio), 0) != es_mic.get(c, {}).get(str(ano_cheio), 0))
+        TXT_ES = ('Conferido com a planilha anual oficial da SDS-PE por município (vítimas distintas, até %d). Em %d município(s) os microdados davam 1 vítima a mais em %d; vale o oficial.'
+                  % (ano_cheio, ndif, ano_cheio)) if ndif else 'Igual à planilha anual oficial da SDS-PE por município (vítimas distintas, até %d).' % ano_cheio
+    else:
+        es = serie_sds('estupro'); TXT_ES = TXT_SDS
+    add_ind('mulher_estupro', 'Mulheres e meninas vítimas de estupro, incluindo estupro de vulnerável (registros policiais)', 'Estupros de mulheres e meninas', 'vítimas no ano', 0, ano_cheio, FONTE_VD if 'estupro' in OFI else FONTE_SDS, URL_SDS,
+            {int(c): s.get(str(ano_cheio), 0) for c, s in es.items() if c != 'PE'}, {}, TXT_ES, agregacao='extensivo',
             descricao='Números pequenos: um caso a mais muda muito. A subnotificação de violência sexual é alta.')
     series['mulher_estupro'] = {c: s for c, s in es.items() if c != 'PE'}
     mv = serie_sds('mvi')
     for c in mv:
         for a in range(2004, 2012): mv[c].setdefault(str(a), 0)
+    TXT_MV = TXT_SDS
+    if 'mvi_total' in OFI:
+        TXT_MV += ' A planilha oficial da SDS-PE por município traz só o total (homens e mulheres); o total dos microdados confere com ela de 2004 a %d.' % OFI['mvi_total']['ate']
     add_ind('mulher_mvi', 'Mulheres vítimas de mortes violentas intencionais (homicídio, feminicídio, latrocínio e outras)', 'Mortes violentas de mulheres', 'vítimas no ano', -1, ano_cheio, FONTE_SDS, URL_SDS,
-            {int(c): s.get(str(ano_cheio), 0) for c, s in mv.items() if c != 'PE'}, {}, TXT_SDS, agregacao='extensivo')
+            {int(c): s.get(str(ano_cheio), 0) for c, s in mv.items() if c != 'PE'}, {}, TXT_MV, agregacao='extensivo')
     series['mulher_mvi'] = {c: {a: v for a, v in s.items() if int(a) >= 2004} for c, s in mv.items() if c != 'PE'}
+    if 'vd' in OFI:
+        for s_ in ('mulher_vd_taxa', 'mulher_vd_vitimas'): verif[s_]['status'] = 'corrigido'
+    if 'estupro' in OFI: verif['mulher_estupro']['status'] = 'corrigido' if ndif else 'conferido'
+    if 'mvi_total' in OFI: verif['mulher_mvi']['status'] = 'conferido'
     def por_mun(base, campo):
         o = collections.defaultdict(dict)
         for k, v in b[base][campo].items():
@@ -599,6 +635,100 @@ if AD:
         IND[slug]['adapta_id'] = n['id']
         projecoes[slug] = {k: {c: v[0] for c, v in vv.items()} for k, vv in d.items() if not k.endswith('|')}
 
+# ---------------------------------------------------------------- conferência com TabNet, SIDRA, IDSC e SDS (conferencia.json)
+# Gerado por conferir_fontes.py. Onde a fonte oficial diverge, vale o número oficial; a sala mostra o que mudou.
+TABNET = 'http://tabnet.datasus.gov.br/cgi/deftohtm.exe?'
+def br(x, casas=2): return ('%.*f' % (casas, x)).replace('.', ',')
+def nomes(cods): return ', '.join(NOME_MUN[int(c)] for c in cods)
+NOME_MUN = {int(it['pk']): it['nm_municip'] for it in D['itens'] if it['model'] == 'ibge.municipio'}
+PAJ_COD = [str(c) for c in geo_pk_para_cod.values()]
+if CF:
+    POPC = {str(k): v for k, v in S['sidra_pop_2022'].items() if isinstance(k, int)}
+    dia = '/'.join(reversed(CF['gerado_em'].split('-')))
+    # SINAN 2022: casos por município de residência; município sem caso é 0, não "sem dado"
+    for slug, x in CF['sinan'].items():
+        if slug not in valores: continue
+        antes = valores[slug]
+        novos = {c: round(1e5 * n / POPC[c], 4) for c, n in x['casos'].items()}
+        zeros = [c for c in novos if c not in antes]
+        mud = [c for c in novos if c in antes and abs(antes[c] - novos[c]) > 0.01]
+        valores[slug] = novos
+        comp[slug] = {c: {'notificacoes': x['casos'][c], 'populacao_referencia': POPC[c]} for c in novos}
+        refs[slug] = {'PE': round(1e5 * x['PE'] / 9058931, 4), 'BR': round(1e5 * x['BR'] / 203080756, 4)}
+        IND[slug]['url'] = x['tabnet']
+        tx = 'Refeito com o TabNet/SINAN em %s (casos de 2022 por município de residência, população do Censo 2022).' % dia
+        if mud: tx += ' Mudou em %s: a base atual do SINAN tem outro número de casos que a base de origem.' % nomes(mud)
+        if zeros: tx += (' %s não tiveram casos' % nomes(zeros) if len(zeros) <= 4 else ' %d municípios não tiveram casos' % len(zeros)) + ': agora aparecem com 0, e não como "sem dado".'
+        tx += ' A referência de PE e do Brasil agora é a taxa do estado e do país no TabNet.'
+        verif[slug] = {'status': 'corrigido' if (mud or zeros) else 'conferido', 'texto': tx}
+    # Homicídios 2024 (SIM): municípios sem óbito por agressão passam a 0
+    if 'taxa_homicidios' in valores:
+        h = CF['homicidios']['obitos']; z = [c for c, n in h.items() if n == 0 and c not in valores['taxa_homicidios']]
+        for c in z: valores['taxa_homicidios'][c] = 0.0
+        IND['taxa_homicidios']['url'] = 'https://www.ipea.gov.br/atlasviolencia/'
+        verif['taxa_homicidios'] = {'status': 'corrigido' if z else 'conferido', 'texto':
+            'Conferido com o SIM no TabNet em %s: os óbitos por agressão e intervenção legal de 2024 por residência batem com as taxas (Tabira %d, Solidão %d, Serra Talhada %d) sobre a população estimada de 2024.%s Em municípios pequenos, um homicídio muda muito a taxa.'
+            % (dia, h['2614600'], h['2614402'], h['2613909'], (' %s não tiveram homicídio em 2024: agora aparecem com 0.' % nomes(z)) if z else '')}
+    # CNES dez/2022: estabelecimentos (todos os cadastrados, públicos e privados)
+    if 'cnes_estab_por_mil' in valores:
+        q = CF['cnes_estab']['quantidade']
+        antes = comp.get('cnes_estab_por_mil', {})
+        valores['cnes_estab_por_mil'] = {c: round(1000 * n / POPC[c], 4) for c, n in q.items()}
+        comp['cnes_estab_por_mil'] = {c: {'quantidade': n, 'populacao_referencia': POPC[c]} for c, n in q.items()}
+        refs['cnes_estab_por_mil'] = {'PE': round(1000 * CF['cnes_estab']['PE'] / 9058931, 4), 'BR': round(1000 * CF['cnes_estab']['BR'] / 203080756, 4)}
+        IND['cnes_estab_por_mil'].update({'url': CF['cnes_estab']['tabnet'], 'descricao': 'Todos os estabelecimentos de saúde cadastrados no CNES no município (públicos e privados, incluindo consultórios), por mil habitantes, em dezembro de 2022.'})
+        verif['cnes_estab_por_mil'] = {'status': 'corrigido', 'texto': 'Trocado pela contagem oficial do TabNet/CNES de dezembro de 2022 (todos os estabelecimentos). A base de origem contava menos: Tabira %s, agora %d; Serra Talhada %s, agora %d.'
+            % (antes.get('2614600', {}).get('quantidade', '?'), q['2614600'], antes.get('2613909', {}).get('quantidade', '?'), q['2613909'])}
+    for slug, k, rot in (('cnes_medicos_por_mil', 'medicos', 'médicos'), ('cnes_enfermeiros_por_mil', 'enfermeiros', 'enfermeiros'), ('cnes_dentistas_por_mil', 'dentistas', 'dentistas')):
+        if slug not in valores: continue
+        t = CF['cnes_prof'][k]
+        sala = {c: round(valores[slug][c] * POPC[c] / 1000) for c in ('2614600', '2614402', '2613909') if c in valores[slug]}
+        igual = sum(1 for c, n in t.items() if c in valores[slug] and abs(valores[slug][c] * POPC[c] / 1000 - n) < 0.6)
+        verif[slug] = {'status': 'divergente' if igual < 15 else 'conferido', 'texto':
+            ('O TabNet/CNES (profissionais, indivíduos, dez/2022) dá números menores: Tabira %d %s (aqui %d), Solidão %d (aqui %d), Serra Talhada %d (aqui %d). '
+             'A base de origem conta cada profissional com vínculo no município, inclusive quem atende em mais de um; o TabNet agrupa de outro jeito. Use com cautela.')
+            % (t['2614600'], rot, sala.get('2614600', 0), t['2614402'], sala.get('2614402', 0), t['2613909'], sala.get('2613909', 0)) if igual < 15 else
+            'Igual ao TabNet/CNES (profissionais, indivíduos, dez/2022) em %d dos 17 municípios.' % igual}
+        IND[slug]['url'] = CF['cnes_prof']['tabnet']
+    for slug in ('cnes_leitos_por_mil', 'cnes_leitos_sus_por_mil'):
+        if slug in valores:
+            verif[slug] = {'status': 'conferido', 'texto': 'Igual ao TabNet/CNES (leitos de internação, dezembro de 2022) nos 17 municípios, conferido em %s.' % dia}
+            IND[slug]['url'] = TABNET + 'cnes/cnv/leiintpe.def'
+    # % de mulheres (Censo 2022, Tabela 9514)
+    if 'censo22_pct_mulheres' in valores:
+        v = CF['pct_mulheres']['valores']; antes = valores['censo22_pct_mulheres']
+        mud = [c for c in PAJ_COD if c in antes and abs(antes[c] - v[c]) > 0.01]
+        valores['censo22_pct_mulheres'] = {c: v[c] for c in PAJ_COD}
+        refs['censo22_pct_mulheres'] = {'PE': v['PE'], 'BR': v['BR']}
+        IND['censo22_pct_mulheres'].update({'url': 'https://sidra.ibge.gov.br/tabela/9514', 'fonte': 'IBGE, Censo 2022, Tabela 9514'})
+        verif['censo22_pct_mulheres'] = {'status': 'corrigido' if mud else 'conferido', 'texto': (
+            'Conferido com o IBGE (Tabela 9514). ' + '; '.join('%s estava com %s, o oficial é %s' % (NOME_MUN[int(c)], br(antes[c]), br(v[c])) for c in mud) + '.') if mud
+            else 'Igual ao IBGE (Tabela 9514) nos 17 municípios.'}
+    # Pesquisa Urbanística do Entorno (Censo 2022): moradores em setores selecionados
+    for slug, x in CF['entorno'].items():
+        if slug not in valores: continue
+        v = x['valores']; antes = valores[slug]
+        mud = [c for c in PAJ_COD if c in antes and abs(antes[c] - v[c]) > 0.06]
+        valores[slug] = {c: v[c] for c in PAJ_COD if c in v}
+        refs[slug] = {'PE': v['PE'], 'BR': v['BR']}
+        IND[slug]['url'] = 'https://sidra.ibge.gov.br/tabela/%d' % x['tabela']
+        verif[slug] = {'status': 'corrigido' if mud else 'conferido', 'texto': 'Conferido com o IBGE (Tabela %d, moradores em setores da Pesquisa do Entorno): igual nos municípios%s. As referências de PE e do Brasil foram refeitas com a mesma tabela.'
+            % (x['tabela'], (' exceto %s, corrigido' % nomes(mud)) if mud else '')}
+    # IDSC-BR: edição mais recente
+    if 'idsc' in valores:
+        x = CF['idsc']; ed = str(x['edicao']); ant = str(IND['idsc']['ano'])
+        iguais = sum(1 for c, s_ in x['serie'].items() if c in valores['idsc'] and abs(s_.get(ant, -1) - valores['idsc'][c]) < 0.01)
+        valores['idsc'] = {c: s_[ed] for c, s_ in x['serie'].items() if ed in s_}
+        series['idsc'] = {c: {a: v for a, v in s_.items()} for c, s_ in x['serie'].items()}
+        refs['idsc'] = {'PE': x['PE'], 'BR': x['BR']}
+        IND['idsc']['ano'] = int(ed)
+        verif['idsc'] = {'status': 'corrigido' if ed != ant else 'conferido', 'texto': ('A edição %s conferia com o painel do IDSC-BR em %d dos 17 municípios; atualizado para a edição %s, com a série desde 2015. ' % (ant, iguais, ed) if ed != ant else 'Igual ao painel do IDSC-BR. ')
+            + 'Referência de PE e do Brasil: média simples dos municípios.'}
+if 'queimadas25_focos_calor' in valores:
+    verif['queimadas25_focos_calor'] = {'status': 'conferido', 'texto': 'Igual à contagem de focos do satélite de referência do INPE em 2025 (BDQueimadas, arquivo anual), nos 17 municípios.'}
+if 'ibp' in valores:
+    verif['ibp'] = {'status': 'nao_conferido', 'texto': 'Não deu para conferir: a base municipal do IBP é entregue pelo CIDACS/Fiocruz mediante cadastro. É do Censo 2010 e não terá atualização.'}
+
 # conferências feitas fora do código (registradas aqui para aparecer na sala)
 CONF_EXTERNA = {
     'ips': ('conferido', 'Conferido com a lista oficial do IPS Brasil 2026 para 13 dos 17 municípios (iguais) e com a média do Brasil (63,40).'),
@@ -610,11 +740,12 @@ CONF_EXTERNA = {
     'sidra_area_km2': ('conferido', 'Igual à área de 2022 do IBGE Cidades. O IBGE revisou a área em 2023 (Tabira 388,46 km²; Solidão 138,60 km²).'),
     'censo22_pct_extrema_pobreza': ('conferido', 'Igual ao resultado oficial do IBGE (Tabela 10296) nos 17 municípios.'),
     'censo22_pct_pobreza': ('conferido', 'Igual ao resultado oficial do IBGE (Tabela 10296) nos 17 municípios.'),
-    'sinasc_taxa_natalidade': ('conferido internamente', 'Nascimentos do Sinasc batem com o Registro Civil do IBGE em 2022 (Tabira 369 e 368; Solidão 75 e 74).'),
-    'sim_taxa_mortalidade_geral': ('conferido internamente', 'Óbitos do SIM próximos do Registro Civil do IBGE em 2022 (Tabira 238 e 229; Solidão 43 e 40).'),
-    'sinasc_pct_baixo_peso': ('conferido internamente', 'Recalculado a partir dos números de nascidos e de baixo peso. Em municípios pequenos o percentual oscila muito (Solidão: 11 de 75).'),
-    'sih_internacoes_sus_por_mil': ('conferido internamente', 'Recalculado a partir das internações e da população.'),
-    'sih_letalidade_hospitalar': ('conferido internamente', 'Recalculado a partir de óbitos e internações em todos os municípios.'),
+    'sinasc_taxa_natalidade': ('conferido', 'Igual ao Sinasc no TabNet (nascidos vivos de 2022 por residência da mãe) nos 17 municípios. Também bate com o Registro Civil do IBGE (Tabira 369 e 368; Solidão 75 e 74).'),
+    'sim_taxa_mortalidade_geral': ('conferido', 'Igual ao SIM no TabNet (óbitos de 2022 por residência) nos 17 municípios. Próximo do Registro Civil do IBGE (Tabira 238 e 229; Solidão 43 e 40).'),
+    'sinasc_pct_baixo_peso': ('conferido', 'Igual ao Sinasc no TabNet (nascidos com menos de 2,5 kg em 2022) nos 17 municípios. Em municípios pequenos o percentual oscila muito (Solidão: 11 de 75).'),
+    'sih_internacoes_sus_por_mil': ('conferido', 'Igual ao SIH no TabNet (internações de janeiro a dezembro de 2022 por residência) nos 17 municípios.'),
+    'sih_letalidade_hospitalar': ('conferido', 'Igual ao SIH no TabNet (óbitos sobre internações em 2022) nos 17 municípios.'),
+    'censo2010_populacao': ('conferido', 'Igual ao Censo 2010 do IBGE (SIDRA) nos 17 municípios.'),
     'cobertura_esf': ('conferido internamente', 'Valor limitado a 100%: o cálculo bruto do Ministério passa de 100% em Tabira (168%) e Solidão (194%).'),
 }
 for s in [i['slug'] for i in indicadores]:
@@ -627,7 +758,7 @@ for i in indicadores:
     i['verificacao'] = verif.get(i['slug'], {'status': 'nao_conferido', 'texto': 'Ainda não conferido com uma segunda fonte. Valor da base de origem.'})
 NAO_CONF_NOTA = {'taxa_homicidios': 'Ainda não conferido com o Atlas da Violência. Em municípios pequenos, um homicídio muda muito a taxa (Solidão: 1 caso).',
                  'queimadas25_focos_calor': 'Ainda não conferido com o painel do INPE.', 'idsc': 'Ainda não conferido com o painel do IDSC-BR.',
-                 'ibp': 'Ainda não conferido com o CIDACS/Fiocruz.', 'entorno22_pct_sem_iluminacao_publica': 'Ainda não conferido com a tabela do entorno do IBGE.',
+                 'ibp': 'Não deu para conferir: a base municipal do IBP é entregue pelo CIDACS/Fiocruz mediante cadastro. É do Censo 2010 e não terá atualização.', 'entorno22_pct_sem_iluminacao_publica': 'Ainda não conferido com a tabela do entorno do IBGE.',
                  'entorno22_pct_sem_calcada': 'Ainda não conferido com a tabela do entorno do IBGE.', 'entorno22_pct_sem_arborizacao': 'Ainda não conferido com a tabela do entorno do IBGE.'}
 for i in indicadores:
     if i['verificacao']['status'] == 'nao_conferido' and i['slug'] in NAO_CONF_NOTA: i['verificacao']['texto'] = NAO_CONF_NOTA[i['slug']]
@@ -675,6 +806,10 @@ def rotulo(camada):
     for k in sorted(ROTULO, key=len, reverse=True):
         if k in camada: return ROTULO[k]
     return ('outro', camada)
+def tel_institucional(t):
+    """Só telefone fixo: número de celular no cadastro pode ser de uma pessoa, e a sala não publica dado pessoal."""
+    t = (t or '').strip()
+    return '' if re.search(r'(?<!\d)9\d{3,4}[-\s]?\d{4}', t) else t
 eq = {}
 for it in C['itens']:
     cod = int(it.get('cod_municipio') or 0)
@@ -685,7 +820,7 @@ for it in C['itens']:
     e = eq.get(k)
     if not e:
         end = ', '.join(p for p in [((it.get('logradouro') or '') + (' ' + it['numero'] if it.get('numero') and it['numero'] not in ('s/n', 'S/N', '') else '')).strip(), it.get('bairro') or ''] if p)
-        e = eq[k] = {'nome': it['nome'].strip(), 'cat': cat, 'ofertas': [], 'mun': cod, 'end': end, 'tel': (it.get('telefone') or '').strip(), 'x': round(x, 5), 'y': round(y, 5)}
+        e = eq[k] = {'nome': it['nome'].strip(), 'cat': cat, 'ofertas': [], 'mun': cod, 'end': end, 'tel': tel_institucional(it.get('telefone')), 'x': round(x, 5), 'y': round(y, 5)}
     if rot not in e['ofertas']: e['ofertas'].append(rot)
 equipamentos = sorted(eq.values(), key=lambda e: (e['mun'], e['cat'], e['nome']))
 def dentro(x, y, g):
@@ -822,7 +957,8 @@ for i in indicadores:
 lista_fontes.sort(key=lambda f: -f['indicadores'])
 lista_fontes += [{'nome': f['nome'], 'url': f['url'], 'uso': f['uso']} for f in CUR['fontes_extra']]
 if MU: lista_fontes.append({'nome': 'IBGE, Censo 2022 e Registro Civil: tabelas com recorte de sexo (SIDRA)', 'url': 'https://sidra.ibge.gov.br/', 'uso': '%d indicadores da Sala Pajeú Mulher, pirâmide etária e comparação entre mulheres e homens' % sum(1 for i in indicadores if i['tema'] == 'mulher' and i['fonte'].startswith('IBGE'))})
-if SDS: lista_fontes.append({'nome': 'Secretaria de Defesa Social de Pernambuco (SDS-PE), microdados de violência doméstica, estupro e mortes violentas', 'url': 'https://www.sds.pe.gov.br/estatisticas/indicadores-criminais', 'uso': 'Violência contra a mulher por município, de 2012 a ' + SDS['ultimo_fato'][:4] + ' (só vítimas do sexo feminino, contagens anuais)'})
+if SDS: lista_fontes.append({'nome': 'Secretaria de Defesa Social de Pernambuco (SDS-PE), planilhas anuais por município e microdados de violência doméstica, estupro e mortes violentas', 'url': 'https://www.sds.pe.gov.br/estatisticas/indicadores-criminais', 'uso': 'Violência contra a mulher por município, de 2012 a ' + SDS['ultimo_fato'][:4] + ' (só vítimas do sexo feminino). Os totais por ano vêm das planilhas oficiais de vítimas distintas; os microdados dão só a divisão por tipo de crime e idade.'})
+if CF: lista_fontes.append({'nome': 'DATASUS TabNet (SINAN, SIM, Sinasc, SIH e CNES)', 'url': 'http://tabnet.datasus.gov.br/', 'uso': 'Conferência e correção dos indicadores de saúde por município, em ' + '/'.join(reversed(CF['gerado_em'].split('-')))})
 if AD: lista_fontes.append({'nome': 'AdaptaBrasil MCTI', 'url': AD['url'], 'uso': '%d índices e indicadores de risco climático do Pajeú, com projeções para 2030 e 2050' % len(AD['dados'])})
 
 hoje = date.today().isoformat()

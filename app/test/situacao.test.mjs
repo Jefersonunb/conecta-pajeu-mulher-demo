@@ -94,7 +94,7 @@ test('v1.11: AdaptaBrasil, recorte de gênero e estúdio de mapas', async () => 
   assert.ok(d.indicadores.filter(i => i.tema === 'mulher').length >= 20);
   for (const s of d.padrao_mulher) assert.ok(ind[s], s);
   assert.equal(Math.round(v('mulher_pct_chefia', 2614600) * 10) / 10, 53.8);
-  assert.equal(v('mulher_vd_vitimas', 2614600), 175);
+  assert.equal(v('mulher_vd_vitimas', 2614600), 147); // vítimas distintas (planilha oficial da SDS-PE)
   assert.ok(d.series.mulher_vd_taxa['2614600']['2012'] > 0 && d.series.mulher_vd_taxa.PE);
   assert.equal(d.mulher.piramide.grupos.length, 21);
   assert.equal(d.mulher.pop['2614600'].M, 14162);
@@ -150,4 +150,35 @@ test('modo escuro: tema.js em todas as páginas, antes do conteúdo, e tokens es
   const t = fs.readFileSync(path.join(raiz, 'public/js/tema.js'), 'utf8');
   assert.match(t, /'cpm-tema'/); assert.match(t, /data-act="modo-tema"/);
   assert.equal((await fetch(BASE + '/js/tema.js')).status, 200);
+});
+
+test('conferência de 30/11/2026: números oficiais do TabNet, IBGE, IDSC e SDS-PE', () => {
+  const d = JSON.parse(fs.readFileSync(path.join(raiz, 'public/territorio/pajeu.json'), 'utf8'));
+  const ind = Object.fromEntries(d.indicadores.map(i => [i.slug, i]));
+  const v = (s, c) => d.valores[s][String(c)];
+  // SINAN: município sem caso é 0, e os casos que saíram da base atual não aparecem mais
+  for (const s of Object.keys(ind).filter(s => s.startsWith('sinan_'))) assert.equal(Object.keys(d.valores[s]).length, 17, s);
+  assert.equal(v('sinan_casos_leptospirose', 2615904), 0);
+  assert.equal(v('sinan_casos_coqueluche', 2613909), 0);
+  assert.ok(Math.abs(d.referencias.sinan_casos_leptospirose.PE - 6.248) < 0.01);
+  // homicídios, % de mulheres, estabelecimentos, entorno, IDSC
+  assert.equal(v('taxa_homicidios', 2607109), 0); assert.equal(v('taxa_homicidios', 2612471), 0);
+  assert.equal(Math.round(v('censo22_pct_mulheres', 2615706) * 100) / 100, 52.06);
+  assert.equal(d.componentes.cnes_estab_por_mil['2614600'].quantidade, 29);
+  assert.equal(ind.idsc.ano, 2026); assert.equal(v('idsc', 2614600), 44.37); assert.ok(d.series.idsc['2614600']['2025']);
+  assert.ok(Math.abs(d.referencias.entorno22_pct_sem_calcada.PE - 28.546) < 0.01);
+  // violência: vítimas distintas da SDS-PE; estupro pela planilha oficial
+  assert.equal(v('mulher_estupro', 2600104), 11);
+  assert.equal(d.mulher.violencia.pe.vd['2025'], 42933);
+  // status de conferência: nenhum indicador sem status conhecido, e os divergentes avisam
+  const ok = new Set(['oficial', 'conferido', 'corrigido', 'conferido internamente', 'divergente', 'nao_conferido']);
+  for (const i of d.indicadores) assert.ok(ok.has(i.verificacao.status), i.slug);
+  assert.equal(ind.cnes_medicos_por_mil.verificacao.status, 'divergente');
+  assert.ok(d.indicadores.filter(i => i.verificacao.status === 'nao_conferido').length <= 1);
+  // sem celular publicado e sem endereço fora do ar
+  assert.ok(!d.equipamentos.some(e => /(^|\D)9\d{3,4}[-\s]?\d{4}/.test(e.tel || '')));
+  const urls = JSON.stringify(d.fontes) + JSON.stringify(d.indicadores.map(i => i.url));
+  for (const u of ['sim.saude.gov.br', 'sinasc.saude.gov.br', 'atlasviolencia/downloads']) assert.ok(!urls.includes(u), u);
+  const js = fs.readFileSync(path.join(raiz, 'public/js/situacao.js'), 'utf8');
+  assert.match(js, /divergente: \['!', 'Diverge da fonte'/);
 });
