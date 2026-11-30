@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baixa do IBGE (API do SIDRA) os dados com recorte de sexo para a Sala de Situação Pajeú Mulher.
+"""Baixa do IBGE (API do SIDRA) os dados com recorte de sexo para a Sala de Cooperação Social do Pajeú Mulher.
 
 Uso:  python3 baixar_mulher.py --saida ORIGEM/mulher.json
 

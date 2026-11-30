@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Monta os dados públicos da Sala de Situação Territorial do Pajeú.
+"""Monta os dados públicos da Sala de Cooperação Social do Pajeú.
 
 Uso:  python3 montar.py --origem PASTA_COM_AS_EXTRACOES [--saida ../../app/public/territorio]
 
@@ -973,7 +973,7 @@ conferencia = {
     'setores_soma_ok': all(abs(sum((s_['pop'] or 0) for s_ in setores if s_['m'] == m['codigo']) - m['pop2022']) < 1 for m in municipios),
 }
 saida = {
-    'versao': 1, 'gerado_em': hoje, 'titulo': 'Sala de Situação Territorial - Pajeú',
+    'versao': 1, 'gerado_em': hoje, 'titulo': 'Sala de Cooperação Social do Pajeú',
     'municipios': municipios, 'destaques': DESTAQUES, 'temas': [{'chave': k, 'nome': n} for k, n in TEMAS], 'padrao': PADRAO, 'padrao_mulher': [s for s in PADRAO_MULHER if s in IND],
     'indicadores': indicadores, 'valores': dict(valores, **AUX), 'projecoes': projecoes if AD else {}, 'mulher': mulher, 'series': series, 'retirados': retirados, 'conferencia': conferencia, 'componentes': comp, 'referencias': refs,
     'equipamentos': equipamentos,

@@ -1,4 +1,4 @@
-// Sala de Situação Territorial - Pajeú: página pública, sem login, com os dados do território.
+// Sala de Cooperação Social do Pajeú: página pública, sem login, com os dados do território.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -23,7 +23,7 @@ test('a sala é pública: página, script e dados abrem sem login', async () => 
   const h = await fetch(BASE + '/situacao.html');
   assert.equal(h.status, 200);
   const html = await h.text();
-  assert.match(html, /Sala de Situação Territorial - Pajeú/);
+  assert.match(html, /Sala de Cooperação Social do Pajeú/);
   assert.match(html, /js\/situacao\.js/);
   assert.match(h.headers.get('content-security-policy') || '', /script-src 'self'/);
   assert.equal((await fetch(BASE + '/js/situacao.js')).status, 200);

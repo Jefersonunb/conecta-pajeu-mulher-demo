@@ -124,11 +124,11 @@ export const uriTotp = (segredo, conta, emissor = 'Conecta Pajeú Mulher') =>
 
 /* ---------- Cabeçalhos de proteção ----------
  * O app não usa scripts externos nem scripts embutidos no HTML; estilos embutidos são usados nos templates.
- * Imagens externas: só os ladrilhos dos mapas de fundo abertos da Sala de Situação (OpenStreetMap e OpenTopoMap). */
+ * Imagens externas: só os ladrilhos dos mapas de fundo abertos da Sala de Cooperação Social (OpenStreetMap e OpenTopoMap). */
 export const TILES = ['https://tile.openstreetmap.org', 'https://a.tile.opentopomap.org', 'https://b.tile.opentopomap.org', 'https://c.tile.opentopomap.org'];
 export const CSP = ["default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: " + TILES.join(' '),
   "media-src 'self' blob:", "font-src 'self'", "connect-src 'self'", "worker-src 'self'", "manifest-src 'self'",
   "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'"].join('; ');
-// Sala de Situação: página só de exibição. Nenhum formulário pode ser enviado a partir dela.
+// Sala de Cooperação Social: página só de exibição. Nenhum formulário pode ser enviado a partir dela.
 export const CSP_SALA = CSP.replace("form-action 'self'", "form-action 'none'");
 export const HSTS = 'max-age=31536000; includeSubDomains';

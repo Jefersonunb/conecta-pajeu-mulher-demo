@@ -1,5 +1,5 @@
 {
-  "_sobre": "Conteúdo levantado e conferido à mão para a Sala de Situação Territorial do Pajeú: estudos, contexto regional, linha do tempo e fontes. Cada item traz o link de onde veio. Revisar a cada carga.",
+  "_sobre": "Conteúdo levantado e conferido à mão para a Sala de Cooperação Social do Pajeú: estudos, contexto regional, linha do tempo e fontes. Cada item traz o link de onde veio. Revisar a cada carga.",
   "levantado_em": "2026-11-29",
   "estudos": [
     { "titulo": "Plano Popular de Territórios Saudáveis, Sustentáveis e Solidários: Tabira/PE", "autoria": "Fiocruz Brasília, PICAPS (Radar de Territórios)", "ano": 2025, "tipo": "Diagnóstico, cartografia social e plano popular", "municipios": [2614600], "url": "https://api.agora.fiocruz.br/api/downloads/plano_popular_territorios_pajeu.pdf" },

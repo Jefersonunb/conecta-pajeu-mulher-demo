@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baixa das fontes oficiais os números usados para conferir e corrigir a Sala de Situação do Pajeú.
+"""Baixa das fontes oficiais os números usados para conferir e corrigir a Sala de Cooperação Social do Pajeú.
 
 Uso: python3 baixar_oficiais.py --saida PASTA_DE_ORIGEM   (grava oficial.json)
 

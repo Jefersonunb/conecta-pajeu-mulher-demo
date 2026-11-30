@@ -1,5 +1,5 @@
 'use strict';
-/* Conecta Pajeú Mulher — Sala de Situação Territorial - Pajeú (página pública, SÓ DE EXIBIÇÃO).
+/* Conecta Pajeú Mulher — Sala de Cooperação Social do Pajeú (página pública, SÓ DE EXIBIÇÃO).
    A sala não grava nada: só lê arquivos estáticos (GET em territorio/*.json) e nunca chama a API.
    Os registros entram pelo back end, pelo desenvolvedor (ferramentas/sala-situacao/montar.py).
    No aparelho ficam apenas preferências de tela (indicadores escolhidos, letra grande).
@@ -134,7 +134,7 @@ function topo() {
   const grande = document.documentElement.dataset.letra === 'grande';
   return '<div class="util"><div class="util-in"><span><a href="tel:192">SAMU <b>192</b></a><a href="tel:180">Central da Mulher <b>180</b></a><a href="tel:190">Polícia <b>190</b></a></span><span>Página pública, só para consulta</span></div></div>'
     + rua(44, 8, 'rua-m') + rua(52, 18, 'rua-d')
-    + '<header class="topo"><div class="topo-in"><a class="brand" href="./" title="Ir para o Conecta Pajeú Mulher">' + MARK + '<div><b>Conecta Pajeú Mulher</b><span>Sala de Situação Territorial</span></div></a>'
+    + '<header class="topo"><div class="topo-in"><a class="brand" href="./" title="Ir para o Conecta Pajeú Mulher">' + MARK + '<div><b>Conecta Pajeú Mulher</b><span>Sala de Cooperação Social do Pajeú</span></div></a>'
     + (window.TEMA ? TEMA.botao('btn sm tema-topo') : '') + '<button class="btn sm letra" data-act="letra" aria-pressed="' + grande + '" aria-label="Letra maior">A+</button><a class="btn sm" href="./">Voltar ao Conecta</a></div></header>';
 }
 function filtroCidades() {
@@ -817,7 +817,7 @@ async function baixarPNG(k) {
   }
   c.font = '400 11.5px Atkinson Hyperlegible, sans-serif'; c.fillStyle = T.texto;
   c.fillText(('Fonte: ' + (info.fonte || '') + '. Limites: IBGE.' + (comFundo ? ' Mapa de fundo: ' + (ST.mp.fundo === 'topo' ? 'OpenTopoMap (CC-BY-SA), dados ' : '') + '© colaboradores do OpenStreetMap.' : '')).slice(0, 170), 14, TOP + H + 18);
-  c.fillText('Sala de Situação Territorial - Pajeú · Conecta Pajeú Mulher · ' + dataBR(new Date().toISOString().slice(0, 10)), 14, TOP + H + 34);
+  c.fillText('Sala de Cooperação Social do Pajeú · Conecta Pajeú Mulher · ' + dataBR(new Date().toISOString().slice(0, 10)), 14, TOP + H + 34);
   const fim = blob => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nomeArquivo(m) + '.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); };
   try { cv.toBlob(b => b ? fim(b) : aviso('Não foi possível gerar a imagem.'), 'image/png'); }
   catch (e) { aviso('O mapa de fundo não pôde entrar na imagem. Escolha "Sem mapa de fundo" e baixe de novo.'); }
@@ -836,7 +836,7 @@ function baixarSVG(k) {
   s += '</g>';
   const itens = info.biv ? [] : info.itens;
   itens.forEach((it, i) => { s += '<rect x="' + (W - 250) + '" y="' + (TOP + H - 18 * itens.length - 10 + i * 18) + '" width="18" height="12" fill="' + it[0] + '"/><text x="' + (W - 226) + '" y="' + (TOP + H - 18 * itens.length + i * 18) + '" font-size="12" fill="' + T.texto + '">' + esc(it[1]) + '</text>'; });
-  s += '<text x="14" y="' + (TOP + H + 18) + '" font-size="11.5" fill="' + T.texto + '">' + esc('Fonte: ' + (info.fonte || '') + '. Limites: IBGE. Sala de Situação Territorial - Pajeú.') + '</text></svg>';
+  s += '<text x="14" y="' + (TOP + H + 18) + '" font-size="11.5" fill="' + T.texto + '">' + esc('Fonte: ' + (info.fonte || '') + '. Limites: IBGE. Sala de Cooperação Social do Pajeú.') + '</text></svg>';
   baixarTexto(nomeArquivo(m) + '.svg', s, 'image/svg+xml');
 }
 function baixarTexto(nome, txt, tipo) {
@@ -1000,7 +1000,7 @@ const somaAux = (k, cs) => cs.reduce((a, c) => a + ((ST.d.valores[k] || {})[c] |
 function cartoes(slugs, cs) { return '<div class="grade g4">' + slugs.filter(s => IND[s]).map(s => cartaoInd(IND[s], cs)).join('') + '</div>'; }
 function faixaMulher(cs) {
   const pm = popM(cs), pt = cs.reduce((a, c) => a + (MUN[c].pop2022 || 0), 0), chef = somaAux('_n_mulher_pct_chefia', cs);
-  return '<section class="faixa faixa-m" aria-label="Sala de Situação Territorial Pajeú Mulher"><div><h2>Sala de Situação Territorial Pajeú Mulher</h2><p class="sub">O território visto pela vida das mulheres de ' + esc(nomeRecorte()) + ': quantas são, como vivem, trabalham e estudam, como adoecem, a violência que sofrem e o que a comunidade propõe.</p></div>'
+  return '<section class="faixa faixa-m" aria-label="Sala de Cooperação Social do Pajeú Mulher"><div><h2>Sala de Cooperação Social do Pajeú Mulher</h2><p class="sub">O território visto pela vida das mulheres de ' + esc(nomeRecorte()) + ': quantas são, como vivem, trabalham e estudam, como adoecem, a violência que sofrem e o que a comunidade propõe.</p></div>'
     + '<dl><div><dt>Mulheres (Censo 2022)</dt><dd class="num">' + fmtN(pm) + '</dd></div><div><dt>Da população</dt><dd class="num">' + fmtN(pt ? 100 * pm / pt : null, 1) + '%</dd></div>'
     + '<div><dt>Casas chefiadas por mulheres</dt><dd class="num">' + fmtN(chef) + '</dd></div></dl></section>';
 }
@@ -1265,10 +1265,10 @@ function render() {
   if (ST.aba !== 'mapa' && ST.mp.max) { ST.mp.max = false; document.documentElement.classList.remove('mapa-max'); }
   const foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.input : null;
   const corpo = { painel: viewPainel, dados: viewDados, mapa: viewMapa, tempo: viewTempo, sinais: viewSinais, resposta: viewResposta, ciclo: viewCiclo, mulher: viewMulher }[ST.aba]();
-  app.innerHTML = topo() + '<main id="conteudo"><section class="abertura"><h1>Sala de Situação Territorial - Pajeú</h1><p class="lead">O que se sabe sobre o Pajeú, reunido em um lugar só, para a comunidade e a gestão decidirem juntas.</p></section>'
+  app.innerHTML = topo() + '<main id="conteudo"><section class="abertura"><h1>Sala de Cooperação Social do Pajeú</h1><p class="lead">O que se sabe sobre o Pajeú, reunido em um lugar só, para a comunidade e a gestão decidirem juntas.</p></section>'
     + filtroCidades() + faixaRecorte() + abas() + '<div id="aba" class="conteudo">' + corpo + '</div></main>'
-    + PARCEIROS + '<footer class="pe">Conecta Pajeú Mulher · Sala de Situação Territorial · página só de consulta, com dados públicos; as atualizações são feitas pela equipe de desenvolvimento. <a href="./">Página inicial</a><br>Desenvolvido por: Fernanda Machiner, Maria Eduarda Silva, Jeferson Martins de Castro</footer>';
-  document.title = (ST.aba === 'mulher' ? 'Sala de Situação Territorial Pajeú Mulher · ' : 'Sala de Situação Territorial - Pajeú · ') + nomeRecorte();
+    + PARCEIROS + '<footer class="pe">Conecta Pajeú Mulher · Sala de Cooperação Social do Pajeú · página só de consulta, com dados públicos; as atualizações são feitas pela equipe de desenvolvimento. <a href="./">Página inicial</a><br>Desenvolvido por: Fernanda Machiner, Maria Eduarda Silva, Jeferson Martins de Castro</footer>';
+  document.title = (ST.aba === 'mulher' ? 'Sala de Cooperação Social do Pajeú Mulher · ' : 'Sala de Cooperação Social do Pajeú · ') + nomeRecorte();
   if (ST.aba === 'mapa') montarEstudio();
   if (foco) { const el = document.querySelector('[data-input="' + foco + '"]'); if (el) { el.focus(); if (el.setSelectionRange && el.type === 'search') { const n = el.value.length; el.setSelectionRange(n, n); } } }
   if (ST.rolar) { ST.rolar = false; const a = $('nav.abas'); if (a && a.getBoundingClientRect().top < 0) a.scrollIntoView({ block: 'start' }); }

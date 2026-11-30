@@ -364,7 +364,7 @@ const janela = (titulo, sub, corpo) => '<div class="modalwrap" data-act="fechar-
 function blocoTema() {
   if (!window.TEMA) return '';
   const t = TEMA.ler(), op = (v, txt) => '<label><input type="radio" name="escolha-tema" value="' + v + '"' + (t === v ? ' checked' : '') + '>' + txt + '</label>';
-  return '<section class="card"><h2>Aparência</h2><p class="small muted" style="margin:0 0 10px">Vale para este aparelho, em todas as telas do Conecta e na Sala de Situação.</p><div class="escolha-tema" role="radiogroup" aria-label="Tema">' + op('auto', 'Igual ao aparelho') + op('claro', 'Claro') + op('escuro', 'Escuro') + '</div></section>';
+  return '<section class="card"><h2>Aparência</h2><p class="small muted" style="margin:0 0 10px">Vale para este aparelho, em todas as telas do Conecta e na Sala de Cooperação Social.</p><div class="escolha-tema" role="radiogroup" aria-label="Tema">' + op('auto', 'Igual ao aparelho') + op('claro', 'Claro') + op('escuro', 'Escuro') + '</div></section>';
 }
 function viewModal() {
   const m = UI.modal;
