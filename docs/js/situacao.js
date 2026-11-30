@@ -1222,7 +1222,7 @@ function render() {
   const corpo = { painel: viewPainel, dados: viewDados, mapa: viewMapa, tempo: viewTempo, sinais: viewSinais, resposta: viewResposta, ciclo: viewCiclo, mulher: viewMulher }[ST.aba]();
   app.innerHTML = topo() + '<main id="conteudo"><section class="abertura"><h1>Sala de Situação Territorial - Pajeú</h1><p class="lead">O que se sabe sobre o Pajeú, reunido em um lugar só, para a comunidade e a gestão decidirem juntas.</p></section>'
     + filtroCidades() + faixaRecorte() + abas() + '<div id="aba" class="conteudo">' + corpo + '</div></main>'
-    + '<footer class="pe">Conecta Pajeú Mulher · Sala de Situação Territorial · página só de consulta, com dados públicos; as atualizações são feitas pela equipe de desenvolvimento. <a href="./">Página inicial</a></footer>';
+    + '<footer class="pe">Conecta Pajeú Mulher · Sala de Situação Territorial · página só de consulta, com dados públicos; as atualizações são feitas pela equipe de desenvolvimento. <a href="./">Página inicial</a><br>Desenvolvido por: Fernanda Machiner, Maria Eduarda Silva, Jeferson Martins de Castro</footer>';
   document.title = (ST.aba === 'mulher' ? 'Sala de Situação Territorial Pajeú Mulher · ' : 'Sala de Situação Territorial - Pajeú · ') + nomeRecorte();
   if (ST.aba === 'mapa') montarEstudio();
   if (foco) { const el = document.querySelector('[data-input="' + foco + '"]'); if (el) { el.focus(); if (el.setSelectionRange && el.type === 'search') { const n = el.value.length; el.setSelectionRange(n, n); } } }

@@ -31,8 +31,9 @@ function viewPublicoIntegrado() {
       + casa({ tag: 'a href="situacao.html"', larga: true, cor: 'ocre', forma: 'stp', ico: 'indicadores', titulo: 'Sala de Situação do Pajeú', texto: 'Dados, mapa, diagnóstico e plano popular das 17 cidades do Pajeú.' })
       + '</div></div>';
   }
-  return '<div class="portal">' + topo + '<main class="main fadein portal-main">' + corpo + (m === 'privacidade' ? '' : '<p class="small" style="text-align:center;margin:18px 0 0"><button class="linkbtn" data-act="login-modo" data-v="privacidade">Como usamos seus dados</button></p>') + '</main></div>';
+  return '<div class="portal">' + topo + '<main class="main fadein portal-main">' + corpo + (m === 'privacidade' ? '' : '<p class="small" style="text-align:center;margin:18px 0 0"><button class="linkbtn" data-act="login-modo" data-v="privacidade">Como usamos seus dados</button></p>') + '</main>' + CREDITOS + '</div>';
 }
+const CREDITOS = '<footer class="creditos">Desenvolvido por: Fernanda Machiner, Maria Eduarda Silva, Jeferson Martins de Castro</footer>';
 function viewPublico() {
   if (!S.publico && !S.pubTentou && !lsGet('cpm-integrado', null)) return '<div class="portal"><main class="main portal-main"><div class="loading" role="status">Carregando…</div></main></div>';
   if (integrado()) return viewPublicoIntegrado();
@@ -64,7 +65,7 @@ function viewPublico() {
       + casa({ tag: 'a href="situacao.html"', larga: true, cor: 'ocre', forma: 'stp', ico: 'indicadores', titulo: 'Sala de Situação do Pajeú', texto: 'Dados, mapa, diagnóstico e plano popular das 17 cidades do Pajeú.' })
       + '</div></div>';
   }
-  return '<div class="portal">' + topo + '<main class="main fadein portal-main">' + corpo + (m === 'privacidade' ? '' : '<p class="small" style="text-align:center;margin:18px 0 0"><button class="linkbtn" data-act="login-modo" data-v="privacidade">Como usamos seus dados</button></p>') + '</main></div>';
+  return '<div class="portal">' + topo + '<main class="main fadein portal-main">' + corpo + (m === 'privacidade' ? '' : '<p class="small" style="text-align:center;margin:18px 0 0"><button class="linkbtn" data-act="login-modo" data-v="privacidade">Como usamos seus dados</button></p>') + '</main>' + CREDITOS + '</div>';
 }
 function formEntrar() {
   return '<section class="card"><h2 style="margin:0">Entrar no meu Portal</h2>'
