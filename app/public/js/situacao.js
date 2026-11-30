@@ -598,6 +598,7 @@ function classificar(cam, vals) {
   return { br, cores: cores(cam, br.length + 1), rot };
 }
 const MP = {};
+window.salaMapas = MP; // só leitura, para testes e depuração
 function lugar(m) { return [m.centro[1], m.centro[0]]; }
 const ll = g => g.map(a => [a.map(([x, y]) => [y, x])]);
 function montarEstudio() {
@@ -612,24 +613,59 @@ function montarEstudio() {
     const k = i + 1;
     if (!MP[k]) {
       const el = document.createElement('div'); el.className = 'lf'; slot.appendChild(el);
-      const m = L.map(el, { zoomSnap: 0.25, zoomDelta: 0.5, attributionControl: true, minZoom: 6, maxZoom: 17, wheelPxPerZoomLevel: 120 });
+      const m = L.map(el, { zoomSnap: 0.25, zoomDelta: 1, attributionControl: true, minZoom: 6, maxZoom: 17, wheelPxPerZoomLevel: 120 });
       m.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
       m.attributionControl.addAttribution('Limites e setores: IBGE');
       MP[k] = { m, el };
+      botoesMapa(m);
       m.on('move', () => { const o = MP[k === 1 ? 2 : 1]; if (ST.mp.tipo !== 'lado' || !o || MP.sinc) return; MP.sinc = true; o.m.setView(m.getCenter(), m.getZoom(), { animate: false }); MP.sinc = false; });
     } else slot.appendChild(MP[k].el);
     MP[k].m.invalidateSize(false);
     desenhar(MP[k].m, k);
   });
-  const chave = ST.recorte + '|' + ST.mp.tudo + '|' + slots.length;
-  if (MP.enq !== chave) {
-    MP.enq = chave;
-    const ms = ST.mp.tudo || ST.recorte === 'pajeu' ? ST.d.municipios : codsRecorte().map(c => MUN[c]);
-    const b = L.latLngBounds(ms.flatMap(m => m.geom.flatMap(a => a.map(([x, y]) => [y, x]))));
-    const ajustar = () => slots.forEach((s, i) => { MP[i + 1].m.invalidateSize(false); MP[i + 1].m.fitBounds(b, { padding: [16, 16], animate: false }); });
-    ajustar(); setTimeout(ajustar, 120); // de novo depois que a página assenta (barra de rolagem, fontes)
-  }
+  const chave = ST.recorte + '|' + ST.mp.tudo + '|' + slots.length + '|' + !!ST.mp.max;
+  if (MP.enq !== chave) { MP.enq = chave; enquadrar(); setTimeout(enquadrar, 120); } // de novo depois que a página assenta (barra de rolagem, fontes)
+  atualizarBotoesMapa();
 }
+// enquadra o recorte (ou o Pajeú inteiro) em todos os mapas abertos
+function enquadrar() {
+  const ms = ST.mp.tudo || ST.recorte === 'pajeu' ? ST.d.municipios : codsRecorte().map(c => MUN[c]);
+  const b = L.latLngBounds(ms.flatMap(m => m.geom.flatMap(a => a.map(([x, y]) => [y, x]))));
+  [1, 2].forEach(k => { if (MP[k] && document.body.contains(MP[k].el)) { MP[k].m.invalidateSize(false); MP[k].m.fitBounds(b, { padding: [16, 16], animate: false }); } });
+}
+/* mapa maximizado: ocupa a tela toda (e entra em tela cheia, quando o navegador deixa).
+   O estado fica em ST.mp.max, então sobrevive ao redesenho da página. */
+const IC_MAX = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+const IC_MIN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+const IC_ENQ = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>';
+function botoesMapa(m) {
+  const c = L.control({ position: 'topleft' });
+  c.onAdd = () => {
+    const d = L.DomUtil.create('div', 'leaflet-bar lf-botoes');
+    d.innerHTML = '<a href="#" role="button" class="lf-max"></a><a href="#" role="button" class="lf-enq" title="Enquadrar o recorte" aria-label="Enquadrar o recorte">' + IC_ENQ + '</a>';
+    L.DomEvent.disableClickPropagation(d);
+    d.querySelector('.lf-max').addEventListener('click', e => { e.preventDefault(); maximizarMapa(!ST.mp.max); });
+    d.querySelector('.lf-enq').addEventListener('click', e => { e.preventDefault(); enquadrar(); });
+    return d;
+  };
+  c.addTo(m);
+}
+function atualizarBotoesMapa() {
+  document.querySelectorAll('.lf-max').forEach(a => { a.innerHTML = ST.mp.max ? IC_MIN : IC_MAX; const t = ST.mp.max ? 'Sair da tela cheia (Esc)' : 'Maximizar o mapa'; a.title = t; a.setAttribute('aria-label', t); a.setAttribute('aria-pressed', String(!!ST.mp.max)); });
+  document.documentElement.classList.toggle('mapa-max', !!ST.mp.max);
+}
+function maximizarMapa(sim) {
+  ST.mp.max = !!sim;
+  const fs = document.fullscreenElement || document.webkitFullscreenElement;
+  try {
+    if (sim && !fs) { const r = document.documentElement; (r.requestFullscreen || r.webkitRequestFullscreen || (() => {})).call(r); }
+    if (!sim && fs) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  } catch (e) { /* sem tela cheia do navegador: o mapa ocupa a janela mesmo assim */ }
+  render();
+  setTimeout(() => { [1, 2].forEach(k => MP[k] && MP[k].m.invalidateSize(false)); }, 150);
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && ST.mp.max) maximizarMapa(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && ST.mp.max) maximizarMapa(false); });
 function desenhar(m, k) {
   const mp = ST.mp, cs = codsRecorte(), T = TINTA();
   (m._cam || []).forEach(l => m.removeLayer(l)); m._cam = [];
@@ -878,8 +914,8 @@ function viewMapa() {
   }
   const lista = ST.d.equipamentos.filter(e => (ST.recorte === 'pajeu' || cs.includes(e.mun)) && (!ST.buscaEq || (e.nome + ' ' + e.ofertas.join(' ') + ' ' + e.end).toLowerCase().includes(ST.buscaEq.toLowerCase())));
   return '<section class="bloco"><div class="cab"><div><h2>Estúdio de mapas</h2><p class="desc">Monte o mapa que você precisa: escolha o indicador, o tipo de mapa, as faixas e as cores, e baixe a imagem ou os dados. Feito com programas e mapas abertos (Leaflet, OpenStreetMap, ColorBrewer).</p></div></div>'
-    + '<div class="estudio"><div class="mapas' + (lado ? ' lado' : '') + '"><div id="mapa-slot" class="mapa-slot" aria-label="Mapa de ' + esc(nomeRecorte()) + '"></div>' + (lado ? '<div id="mapa-slot2" class="mapa-slot" aria-label="Mapa da direita"></div>' : '') + '</div>' + painel + '</div>'
-    + (lado ? '<p class="small muted">Os dois mapas andam juntos: arraste ou aproxime um deles.</p>' : '') + '</section>'
+    + '<div class="estudio"><div class="mapas' + (lado ? ' lado' : '') + (ST.mp.max ? ' max' : '') + '">' + (ST.mp.max ? '<button class="btn sm sair-max" data-act="mapa-max-sair">' + IC_MIN + ' Sair da tela cheia</button>' : '') + '<div id="mapa-slot" class="mapa-slot" aria-label="Mapa de ' + esc(nomeRecorte()) + '"></div>' + (lado ? '<div id="mapa-slot2" class="mapa-slot" aria-label="Mapa da direita"></div>' : '') + '</div>' + painel + '</div>'
+    + '<p class="small muted">Zoom: rodinha do mouse, botões + e −, duplo clique ou gesto de pinça no celular. O botão de quatro cantos maximiza o mapa (Esc volta)' + (lado ? '; os dois mapas andam juntos' : '') + '.</p></section>'
     + tabela
     + '<section class="bloco"><div class="cab"><h2>Equipamentos em ' + esc(nomeRecorte()) + '</h2><button class="btn sm" data-act="csv-eq">Baixar CSV</button></div><p class="desc">Ligue as camadas de equipamentos no estúdio para ver os pontos no mapa.</p><label class="sr" for="busca-eq">Buscar equipamento</label><input id="busca-eq" class="in" type="search" placeholder="Buscar por nome, tipo ou rua" value="' + esc(ST.buscaEq) + '" data-input="buscaEq" style="max-width:420px">'
     + '<div class="tab-wrap"><table><thead><tr><th>Nome</th><th>Tipo</th><th>Município</th><th>Endereço</th><th>Telefone</th></tr></thead><tbody>' + lista.slice(0, 300).map(e => '<tr><td>' + iconeLeg(e.cat) + ' ' + esc(e.nome) + '</td><td>' + esc(e.ofertas.join(', ')) + '</td><td>' + esc(MUN[e.mun].nome) + '</td><td>' + esc(e.end) + '</td><td>' + (e.tel ? '<a href="tel:' + esc(e.tel.replace(/\D/g, '')) + '">' + esc(e.tel) + '</a>' : '') + '</td></tr>').join('') + '</tbody></table></div>'
@@ -1226,6 +1262,7 @@ function render() {
   const app = $('#app');
   if (ST.erro) { app.innerHTML = topo() + '<main><div class="aviso">' + esc(ST.erro) + '</div></main>'; return; }
   if (!ST.d) return;
+  if (ST.aba !== 'mapa' && ST.mp.max) { ST.mp.max = false; document.documentElement.classList.remove('mapa-max'); }
   const foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.input : null;
   const corpo = { painel: viewPainel, dados: viewDados, mapa: viewMapa, tempo: viewTempo, sinais: viewSinais, resposta: viewResposta, ciclo: viewCiclo, mulher: viewMulher }[ST.aba]();
   app.innerHTML = topo() + '<main id="conteudo"><section class="abertura"><h1>Sala de Situação Territorial - Pajeú</h1><p class="lead">O que se sabe sobre o Pajeú, reunido em um lugar só, para a comunidade e a gestão decidirem juntas.</p></section>'
@@ -1265,6 +1302,7 @@ document.addEventListener('click', e => {
   else if (a === 'csv-plano') csvPlano();
   else if (a === 'csv-eq') csvEq();
   else if (a === 'imprimir') window.print();
+  else if (a === 'mapa-max-sair') maximizarMapa(false);
   else if (a === 'modo-tema') { if (window.TEMA) TEMA.alternar(); }
   else if (a === 'letra') { const g = document.documentElement.dataset.letra === 'grande'; if (g) delete document.documentElement.dataset.letra; else document.documentElement.dataset.letra = 'grande'; try { localStorage.setItem('cpm-letra', g ? 'normal' : 'grande'); } catch (x) {} render(); }
 });
