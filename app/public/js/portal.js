@@ -8,7 +8,7 @@ const conteudos = () => (S.eu && S.portal ? S.portal.conteudos : S.publico && S.
 const casa = (o) => '<' + (o.tag || 'button type="button"') + ' class="casa ' + (o.larga ? 'larga ' : '') + 'c-' + o.cor + '"' + (o.act ? ' data-act="' + o.act + '"' : '') + (o.v != null ? ' data-v="' + esc(o.v) + '"' : '') + (o.id ? ' data-id="' + esc(o.id) + '"' : '') + '><span class="tp ' + (o.forma || 'stp') + '"></span><span class="fr">' + (o.ico ? ico(o.ico, 36) : '') + (o.n ? '<span class="dotc">' + o.n + '</span>' : '') + '<' + (o.h || 'h2') + '>' + o.titulo + '</' + (o.h || 'h2') + '>' + (o.texto ? '<p>' + o.texto + '</p>' : '') + (o.acoes ? '<span class="acoes">' + o.acoes + '</span>' : '') + '</span></' + (o.tag ? o.tag.split(' ')[0] : 'button') + '>';
 const FORMAS = ['stp', 'arc', 'tri'];
 function topoPortal(sub, direita, nav) {
-  return faixaTopo(direita) + '<header class="topbar portal-top" style="display:flex"><div class="topo-in">' + marca('<div style="min-width:0"><b>' + (integrado() ? 'Saúde da Mulher' : 'Portal da Mulher') + '</b><span>' + sub + '</span></div>') + (nav || '') + botaoLetra() + '<button class="sairrapido" data-act="sair-rapido" title="Fecha esta página na hora">Sair rápido</button></div></header>';
+  return faixaTopo(direita) + '<header class="topbar portal-top" style="display:flex"><div class="topo-in">' + marca('<div style="min-width:0"><b>' + (integrado() ? 'Saúde da Mulher' : 'Portal da Mulher') + '</b><span>' + sub + '</span></div>') + (nav || '') + botaoLetra() + botaoTema() + '<button class="sairrapido" data-act="sair-rapido" title="Fecha esta página na hora">Sair rápido</button></div></header>';
 }
 const linkProfissional = '<button class="linkbtn" data-act="login-modo" data-v="equipe">Sou profissional de saúde</button>';
 /* Modo integrado: a página pública só aponta para os canais oficiais; não há Portal com login */
@@ -36,7 +36,7 @@ function viewPublicoIntegrado() {
 const PARCEIROS = '<section class="parceiros" aria-label="Realização e plataforma">'
   + '<div class="grupo-p"><span class="rot-p">Realização</span><div class="logos-p">'
   + '<a href="https://agora.fiocruz.br/picaps" target="_blank" rel="noopener" class="lk-p" aria-label="PICAPS, Plataforma de Inteligência Cooperativa com a Atenção Primária à Saúde (abre em nova aba)"><img src="img/parceiros/picaps_logo.png" alt="" class="lg-picaps" width="592" height="341"></a>'
-  + '<a href="https://fiocruz.br/" target="_blank" rel="noopener" class="lk-p" aria-label="Fiocruz (abre em nova aba)"><img src="img/parceiros/fiocruz_logo.png" alt="" class="lg-fiocruz" width="900" height="254"></a></div></div>'
+  + '<a href="https://www.fiocruzbrasilia.fiocruz.br/" target="_blank" rel="noopener" class="lk-p" aria-label="Fiocruz (abre em nova aba)"><img src="img/parceiros/fiocruz_logo.png" alt="" class="lg-fiocruz" width="900" height="254"></a></div></div>'
   + '<div class="grupo-p"><span class="rot-p">Plataforma</span><div class="logos-p"><a href="https://agora.fiocruz.br/" target="_blank" rel="noopener" class="lk-p" aria-label="Plataforma Ágora, da Fiocruz (abre em nova aba)"><img src="img/parceiros/agora_logo.png" alt="" class="lg-agora" width="900" height="152"></a></div></div></section>';
 const CREDITOS = PARCEIROS + '<footer class="creditos">Desenvolvido por: Fernanda Machiner, Maria Eduarda Silva, Jeferson Martins de Castro</footer>';
 function viewPublico() {

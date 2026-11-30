@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#23409A">
+<script src="demo-shim.js"></script>
+<script src="js/tema.js"></script>
 <meta name="description" content="Teleinterconsulta regional e Portal da Mulher: saúde da mulher no Pajeú.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -49,7 +51,7 @@
   --fg:#E9ECF1; --muted:#A9B1BD;
   --accent:#9DB2F2; --accent-fg:#0D1633; --accent-soft:#1F2A4A; --accent-ink:#AFC0F5;
   --warn-bg:#3A2C12; --warn-fg:#F3D08A; --warn-line:#C99A3A;
-  --urg-bg:#3D1A1A; --urg-fg:#FFB3AC; --urg-solid:#E05A4F;
+  --urg-bg:#3D1A1A; --urg-fg:#FFB3AC; --urg-solid:#C9372C;
   --info-bg:#1F2A4A; --info-fg:#AFC0F5;
   --chat-bg:#15181F; --bubble-in:#232833; --bubble-out:#25345E;
   --l-pn:#16372F; --l-pn-fg:#8FDACD; --l-colo:#3A1C27; --l-colo-fg:#F2B5C6; --l-mama:#1F2A4A; --l-mama-fg:#AFC0F5;
@@ -60,7 +62,7 @@
   --fg:#E9ECF1; --muted:#A9B1BD;
   --accent:#9DB2F2; --accent-fg:#0D1633; --accent-soft:#1F2A4A; --accent-ink:#AFC0F5;
   --warn-bg:#3A2C12; --warn-fg:#F3D08A; --warn-line:#C99A3A;
-  --urg-bg:#3D1A1A; --urg-fg:#FFB3AC; --urg-solid:#E05A4F;
+  --urg-bg:#3D1A1A; --urg-fg:#FFB3AC; --urg-solid:#C9372C;
   --info-bg:#1F2A4A; --info-fg:#AFC0F5;
   --chat-bg:#15181F; --bubble-in:#232833; --bubble-out:#25345E;
   --l-pn:#16372F; --l-pn-fg:#8FDACD; --l-colo:#3A1C27; --l-colo-fg:#F2B5C6; --l-mama:#1F2A4A; --l-mama-fg:#AFC0F5;
@@ -299,6 +301,17 @@ pre.code{margin:0;font:400 12.5px/1.5 var(--mono);background:var(--surface-2);bo
 .rua{display:block;width:100%;height:auto}
 .portal .topbar{border-bottom:3px solid var(--fg)}
 .portal .topbar .brand b{font:800 17px var(--display)}
+.tema{min-height:38px;min-width:42px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:2px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--fg);font:700 14px var(--font);cursor:pointer;white-space:nowrap}
+.tema:hover{border-color:var(--fg)}
+.tema:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.util .tema-util{min-height:30px;padding:0 8px;border:1.5px solid currentColor;background:transparent;color:inherit;font-size:13px;margin-left:12px}
+.util-dir{display:flex;align-items:center;gap:4px}
+.tema.so-icone .tema-txt{position:absolute;left:-9999px}
+@media (max-width:640px){.portal-top .tema .tema-txt{position:absolute;left:-9999px}}
+.escolha-tema{display:flex;gap:8px;flex-wrap:wrap}
+.escolha-tema label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--line-strong);border-radius:10px;cursor:pointer;font-weight:700}
+.escolha-tema label:has(input:checked){border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.escolha-tema input{width:18px;height:18px;accent-color:var(--accent)}
 .sairrapido{min-height:38px;padding:0 12px;border:2px solid var(--fg);border-radius:8px;background:var(--surface);color:var(--fg);font:700 14px var(--font);cursor:pointer;white-space:nowrap}
 .letra{min-height:38px;min-width:42px;border:2px solid var(--line-strong);border-radius:8px;background:var(--surface);font:800 15px var(--display);cursor:pointer}
 .letra[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -383,6 +396,9 @@ html[data-letra="grande"] .portal-main,html[data-letra="grande"] .portal .bottom
 
 /* ===== Layout responsivo do Portal (celular, tablet e computador) ===== */
 .util{background:var(--fg);color:var(--bg);font:400 13.5px var(--font)}
+/* modo escuro: ajustes fora dos tokens */
+:root[data-theme="dark"] .util{background:#232833;color:var(--fg);border-bottom:1px solid var(--line)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .util{background:#232833;color:var(--fg);border-bottom:1px solid var(--line)}}
 .util-in{max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:6px max(16px,env(safe-area-inset-left,0px))}
 .util a,.util .linkbtn{color:inherit;text-decoration:none}
 .util a:hover,.util .linkbtn:hover{text-decoration:underline}
@@ -396,6 +412,7 @@ html[data-letra="grande"] .portal-main,html[data-letra="grande"] .portal .bottom
 .topo-in .brand{flex:1;min-width:0}
 .topnav{display:none}
 .topo-in .letra{margin-left:auto}
+.topo-in .tema{margin-left:8px}
 @media (min-width:960px){
   .topo-in{padding:12px 32px;gap:14px}
   .util-in{padding:6px 32px}
@@ -462,7 +479,6 @@ html[data-letra="grande"] .portal-main,html[data-letra="grande"] .portal .bottom
 <div id="faixa-demo" role="note" hidden></div>
 <div id="app"><div class="main"><div class="loading" role="status">Abrindo o Conecta Pajeú Mulher…</div></div></div>
 
-<script src="demo-shim.js"></script>
 <script src="js/regras-cuidado.js"></script>
 <script src="js/base.js"></script>
 <script src="js/equipe.js"></script>

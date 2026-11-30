@@ -268,7 +268,10 @@ document.addEventListener('input', e => {
     if (t.dataset.live === 'lista') { const el = document.getElementById('listares'); if (el) el.innerHTML = buscaRes(pacsDaUnidade(), t.value, 'sel-pac'); }
   }
 });
+// tema claro/escuro: a página redesenha quando a escolha muda (aqui, em outra aba ou no aparelho)
+window.addEventListener('temamudou', () => { try { render(); } catch (e) {} });
 document.addEventListener('change', async e => {
+  if (e.target.name === 'escolha-tema' && window.TEMA) { TEMA.definir(e.target.value); return; }
   const t = e.target, act = t.dataset && t.dataset.act;
   if (t.dataset && t.dataset.bind) {
     if (t.type === 'checkbox') { setBind(t.dataset.bind, t.checked); saveSoon(); render(); return; }
@@ -388,6 +391,7 @@ document.addEventListener('click', async e => {
     case 'role': go(v); break;
     case 'view': go(UI.role, v); break;
     case 'ir': { const [r, vw] = v.split('-'); go(r, vw); break; }
+    case 'modo-tema': if (window.TEMA) TEMA.alternar(); break;
     case 'conta': S.senhaErro = ''; S.tfa = null; UI.modal = { tipo: 'conta' }; render(); break;
     case 'sair': await sair(); break;
     case 'login-cancelar-2fa': S.loginCodigo = null; S.loginErro = ''; render(); break;

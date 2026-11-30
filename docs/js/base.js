@@ -559,6 +559,7 @@ function rua(alt, num, classe) {
 // Letra maior (preferência deste aparelho)
 function aplicarLetra() { let v = null; try { v = localStorage.getItem('cpm-letra'); } catch (e) {} if (v === 'grande') document.documentElement.dataset.letra = 'grande'; else delete document.documentElement.dataset.letra; }
 function alternarLetra() { const g = document.documentElement.dataset.letra === 'grande'; try { localStorage.setItem('cpm-letra', g ? 'normal' : 'grande'); } catch (e) {} aplicarLetra(); render(); }
+const botaoTema = (classe) => window.TEMA ? TEMA.botao(classe || 'tema') : '';
 const botaoLetra = () => '<button class="letra" data-act="letra" aria-pressed="' + (document.documentElement.dataset.letra === 'grande') + '" aria-label="Letra maior">A+</button>';
 aplicarLetra();
 

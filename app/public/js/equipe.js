@@ -4,7 +4,7 @@
 /* ====================== Entrada ====================== */
 function viewLogin() {
   if (S.loginModo !== 'equipe') return viewPublico();
-  return '<div class="login-wrap">' + faixaTopo('<button class="linkbtn" data-act="login-modo" data-v="paciente">Sou paciente: Portal da Mulher</button>') + '<div class="login"><div class="card">' + marca('<div><b>Conecta Pajeú Mulher</b><div class="small muted">Acesso da equipe de saúde</div></div>', '', 'display:flex;gap:10px;align-items:center')
+  return '<div class="login-wrap">' + faixaTopo('<button class="linkbtn" data-act="login-modo" data-v="paciente">Sou paciente: Portal da Mulher</button>' + botaoTema('tema tema-util')) + '<div class="login"><div class="card">' + marca('<div><b>Conecta Pajeú Mulher</b><div class="small muted">Acesso da equipe de saúde</div></div>', '', 'display:flex;gap:10px;align-items:center')
     + (S.loginCodigo ? '<form class="stack" id="formlogin2fa" autocomplete="off"><p style="margin:0"><b>Segundo fator</b></p><p class="small muted" style="margin:0">Abra o aplicativo autenticador do seu celular e digite o código de 6 números de <b>' + esc(S.loginCodigo.login) + '</b>.</p>'
       + '<label class="f" for="lg-codigo">Código<input id="lg-codigo" name="codigo" class="in num" inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" required autofocus></label>'
       + '<div class="erro" role="alert">' + esc(S.loginErro || '') + '</div><div class="row"><button class="btn primary" type="submit" style="min-height:48px">Confirmar</button><button class="btn ghost" type="button" data-act="login-cancelar-2fa">Voltar</button></div>'
@@ -60,7 +60,7 @@ function render() {
   const nPend = minhas().length;
   const modeChip = S.online ? '<span class="chip l-pn">Conectado · ao vivo</span>' : '<span class="chip t-offline">Sem conexão' + (nPend ? ' · ' + nPend + ' guardada' + (nPend > 1 ? 's' : '') + ' no aparelho' : '') + '</span>';
   const local = naUnidadeF() && UNIDADES[S.eu.unidade] ? unNome(S.eu.unidade) + (S.eu.perfil === 'acs' && S.eu.microarea ? ' · microárea ' + S.eu.microarea : '') : S.eu.perfil === 'especialista' ? (S.eu.area || '') : '';
-  const userbox = '<div class="userbox"><div class="row" style="gap:8px;flex-wrap:nowrap"><span class="uav" aria-hidden="true">' + esc(iniciaisU(S.eu.nome)) + '</span><div style="min-width:0"><b style="display:block">' + esc(S.eu.nome) + '</b><span class="small muted">' + esc(PERFIL_NOME[S.eu.perfil] + (local ? ' · ' + local : '')) + '</span></div></div><div class="row" style="gap:6px"><button class="btn ghost sm" data-act="conta">Trocar senha</button><button class="btn ghost sm" data-act="sair">Sair</button></div></div>';
+  const userbox = '<div class="userbox"><div class="row" style="gap:8px;flex-wrap:nowrap"><span class="uav" aria-hidden="true">' + esc(iniciaisU(S.eu.nome)) + '</span><div style="min-width:0"><b style="display:block">' + esc(S.eu.nome) + '</b><span class="small muted">' + esc(PERFIL_NOME[S.eu.perfil] + (local ? ' · ' + local : '')) + '</span></div></div><div class="row" style="gap:6px"><button class="btn ghost sm" data-act="conta">Trocar senha</button><button class="btn ghost sm" data-act="sair">Sair</button>' + botaoTema('tema so-icone') + '</div></div>';
   const servico = CFG && CFG.servico ? CFG.servico : 'Conecta Pajeú Mulher';
   const side = '<aside class="side" aria-label="Telas">' + marca('<div><b>' + esc(servico) + '</b><span>Saúde da mulher no Pajeú</span></div>')
     + '<nav class="roles" aria-label="Áreas"><div class="rl">' + (permitidos.length > 1 ? 'Áreas' : 'Telas') + '</div>' + roleNav + '</nav>'
@@ -69,7 +69,7 @@ function render() {
   const top = '<header class="topbar">' + marca('<div style="min-width:0"><b>Conecta Pajeú</b><span>' + esc(S.online ? 'Conectado' : 'Sem conexão') + '</span></div>')
     + (permitidos.length > 1 ? '<label class="sr" style="position:absolute;left:-9999px" for="rolesel">Área</label><select id="rolesel" data-act="rolesel" aria-label="Área">'
     + Object.entries(ROLES).filter(([k]) => permitidos.includes(k)).map(([k, r]) => '<option value="' + k + '"' + (k === UI.role ? ' selected' : '') + '>' + esc(r.curto) + '</option>').join('') + '</select>' : '')
-    + '<button class="uav" data-act="conta" aria-label="Minha conta: ' + esc(S.eu.nome) + '">' + esc(iniciaisU(S.eu.nome)) + '</button></header>';
+    + botaoTema('tema so-icone') + '<button class="uav" data-act="conta" aria-label="Minha conta: ' + esc(S.eu.nome) + '">' + esc(iniciaisU(S.eu.nome)) + '</button></header>';
   const bottom = viewsDe(UI.role).length > 1 ? '<nav class="bottomnav" aria-label="Telas">' + viewsDe(UI.role).slice(0, 5).map(([v, l]) => '<button data-act="view" data-v="' + v + '"' + (UI.view === v ? ' aria-current="page"' : '') + '>' + ico(v) + '<span>' + esc(l.replace(' regional', '').replace(' (LGPD)', '')) + '</span>' + (cnt(UI.role, v) ? '<span class="dot">' + cnt(UI.role, v) + '</span>' : '') + '</button>').join('') + '</nav>' : '';
   let body;
   if (!ready() || !CFG) body = '<div class="loading" role="status">Carregando…</div>';

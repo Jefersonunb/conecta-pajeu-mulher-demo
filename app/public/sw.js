@@ -1,6 +1,6 @@
 // Guarda a casca do app para abrir sem internet e recebe os avisos (Web Push). A API nunca é guardada em cache.
-const CACHE = 'cpm-v1.11.4';
-const CASCA = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-maskable.svg', 'js/regras-cuidado.js', 'js/base.js', 'js/equipe.js', 'js/gestao.js', 'js/portal.js', 'js/cofre.js', 'js/tele.js', 'js/agenda.js', 'js/cuidado.js', 'js/acoes.js', 'sala.html', 'js/sala.js', 'situacao.html', 'js/situacao.js',
+const CACHE = 'cpm-v1.12.0';
+const CASCA = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-maskable.svg', 'js/tema.js', 'js/regras-cuidado.js', 'js/base.js', 'js/equipe.js', 'js/gestao.js', 'js/portal.js', 'js/cofre.js', 'js/tele.js', 'js/agenda.js', 'js/cuidado.js', 'js/acoes.js', 'sala.html', 'js/sala.js', 'situacao.html', 'js/situacao.js',
   'fonts/atkinson-hyperlegible-latin-400-normal.woff2', 'fonts/atkinson-hyperlegible-latin-700-normal.woff2', 'fonts/atkinson-hyperlegible-latin-400-italic.woff2',
   'fonts/archivo-latin-600-normal.woff2', 'fonts/archivo-latin-800-normal.woff2', 'fonts/archivo-latin-900-normal.woff2',
   'fonts/alfa-slab-one-latin-400-normal.woff2', 'fonts/source-serif-4-latin-400-normal.woff2', 'fonts/source-serif-4-latin-400-italic.woff2', 'fonts/source-serif-4-latin-700-normal.woff2'];

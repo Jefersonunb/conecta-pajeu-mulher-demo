@@ -135,7 +135,7 @@ function topo() {
   return '<div class="util"><div class="util-in"><span><a href="tel:192">SAMU <b>192</b></a><a href="tel:180">Central da Mulher <b>180</b></a><a href="tel:190">Polícia <b>190</b></a></span><span>Página pública, só para consulta</span></div></div>'
     + rua(44, 8, 'rua-m') + rua(52, 18, 'rua-d')
     + '<header class="topo"><div class="topo-in"><a class="brand" href="./" title="Ir para o Conecta Pajeú Mulher">' + MARK + '<div><b>Conecta Pajeú Mulher</b><span>Sala de Situação Territorial</span></div></a>'
-    + '<button class="btn sm letra" data-act="letra" aria-pressed="' + grande + '" aria-label="Letra maior">A+</button><a class="btn sm" href="./">Voltar ao Conecta</a></div></header>';
+    + (window.TEMA ? TEMA.botao('btn sm tema-topo') : '') + '<button class="btn sm letra" data-act="letra" aria-pressed="' + grande + '" aria-label="Letra maior">A+</button><a class="btn sm" href="./">Voltar ao Conecta</a></div></header>';
 }
 function filtroCidades() {
   const d = ST.d, r = ST.recorte;
@@ -520,7 +520,7 @@ function jenks(vals, n) {
   return [...new Set(br)];
 }
 const classeDe = (v, br) => { if (v == null || isNaN(v)) return -1; let i = 0; while (i < br.length && v >= br[i]) i++; return i; };
-const escuro = () => !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+const escuro = () => window.TEMA ? TEMA.escuro() : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
 const TINTA = () => escuro() ? { contorno: '#12151B', destaque: '#E9ECF1', sem: '#2E3440', neutro: '#2A303B', texto: '#E9ECF1', fundo: '#1A1E26' } : { contorno: '#FFFFFF', destaque: '#1F2328', sem: '#DADEE4', neutro: '#E4E7EC', texto: '#1F2328', fundo: '#FFFFFF' };
 
 /* ---------------------------------------------------------------- estúdio de mapas (Leaflet + mapas de fundo abertos) */
@@ -1121,7 +1121,7 @@ function mNotas() {
 const PARCEIROS = '<section class="parceiros" aria-label="Realização e plataforma">'
   + '<div class="grupo-p"><span class="rot-p">Realização</span><div class="logos-p">'
   + '<a href="https://agora.fiocruz.br/picaps" target="_blank" rel="noopener" class="lk-p" aria-label="PICAPS, Plataforma de Inteligência Cooperativa com a Atenção Primária à Saúde (abre em nova aba)"><img src="img/parceiros/picaps_logo.png" alt="" class="lg-picaps" width="592" height="341"></a>'
-  + '<a href="https://fiocruz.br/" target="_blank" rel="noopener" class="lk-p" aria-label="Fiocruz (abre em nova aba)"><img src="img/parceiros/fiocruz_logo.png" alt="" class="lg-fiocruz" width="900" height="254"></a></div></div>'
+  + '<a href="https://www.fiocruzbrasilia.fiocruz.br/" target="_blank" rel="noopener" class="lk-p" aria-label="Fiocruz (abre em nova aba)"><img src="img/parceiros/fiocruz_logo.png" alt="" class="lg-fiocruz" width="900" height="254"></a></div></div>'
   + '<div class="grupo-p"><span class="rot-p">Plataforma</span><div class="logos-p"><a href="https://agora.fiocruz.br/" target="_blank" rel="noopener" class="lk-p" aria-label="Plataforma Ágora, da Fiocruz (abre em nova aba)"><img src="img/parceiros/agora_logo.png" alt="" class="lg-agora" width="900" height="152"></a></div></div></section>';
 
 /* ---------------------------------------------------------------- linha do tempo */
@@ -1264,6 +1264,7 @@ document.addEventListener('click', e => {
   else if (a === 'csv-plano') csvPlano();
   else if (a === 'csv-eq') csvEq();
   else if (a === 'imprimir') window.print();
+  else if (a === 'modo-tema') { if (window.TEMA) TEMA.alternar(); }
   else if (a === 'letra') { const g = document.documentElement.dataset.letra === 'grande'; if (g) delete document.documentElement.dataset.letra; else document.documentElement.dataset.letra = 'grande'; try { localStorage.setItem('cpm-letra', g ? 'normal' : 'grande'); } catch (x) {} render(); }
 });
 let tBusca = null;
@@ -1302,6 +1303,8 @@ document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') d
 document.addEventListener('mouseover', e => { const b = e.target.closest && e.target.closest('.barra[data-dica]'); if (b) b.title = b.dataset.dica; });
 window.addEventListener('hashchange', () => { lerRota(); render(); });
 
+// tema claro/escuro: redesenha (os mapas e gráficos usam as cores do tema)
+window.addEventListener('temamudou', () => { if (ST.d) render(); });
 try { if (localStorage.getItem('cpm-letra') === 'grande') document.documentElement.dataset.letra = 'grande'; } catch (e) {}
 fetch('territorio/pajeu.json').then(r => { if (!r.ok) throw new Error('Erro ' + r.status); return r.json(); })
   .then(d => { ST.d = d; preparar(d); lerRota(); render(); })

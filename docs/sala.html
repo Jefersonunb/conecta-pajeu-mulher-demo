@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#121A36">
+<meta name="theme-color" content="#121A36" data-fixo>
+<script src="demo-shim.js"></script>
+<script src="js/tema.js"></script>
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Sala · Conecta Pajeú Mulher</title>
@@ -104,12 +106,34 @@ a{color:#fff}
 .saida{flex:1;display:grid;place-items:center;padding:20px;text-align:center}
 .oculto{display:none!important}
 .sr{position:absolute;left:-9999px}
+/* modo escuro (escolha no Conecta ou do aparelho): a antessala e os painéis brancos escurecem; o palco já é noturno */
+:root[data-theme="dark"] .cartao,:root[data-theme="dark"] .painel,:root[data-theme="dark"] .aviso{background:#1A1E26;color:#E9ECF1}
+:root[data-theme="dark"] .cartao h1{color:#AFC0F5}
+:root[data-theme="dark"] .muted,:root[data-theme="dark"] .msg small{color:#A9B1BD}
+:root[data-theme="dark"] .in,:root[data-theme="dark"] .alterna button{background:#12151B;color:#E9ECF1;border-color:#6B7482}
+:root[data-theme="dark"] .btn.claro{background:#232833;color:#E9ECF1}
+:root[data-theme="dark"] .msg{background:#232833;color:#E9ECF1}
+:root[data-theme="dark"] .msgs{background:#15181F}
+:root[data-theme="dark"] .msg.minha{background:#25345E;color:#E9ECF1}
+:root[data-theme="dark"] .codigo{color:#AFC0F5}
+:root[data-theme="dark"] .painel header,:root[data-theme="dark"] .painel form{border-color:#2E3440}
+@media (prefers-color-scheme: dark){
+:root:not([data-theme="light"]) .cartao,:root:not([data-theme="light"]) .painel,:root:not([data-theme="light"]) .aviso{background:#1A1E26;color:#E9ECF1}
+:root:not([data-theme="light"]) .cartao h1{color:#AFC0F5}
+:root:not([data-theme="light"]) .muted,:root:not([data-theme="light"]) .msg small{color:#A9B1BD}
+:root:not([data-theme="light"]) .in,:root:not([data-theme="light"]) .alterna button{background:#12151B;color:#E9ECF1;border-color:#6B7482}
+:root:not([data-theme="light"]) .btn.claro{background:#232833;color:#E9ECF1}
+:root:not([data-theme="light"]) .msg{background:#232833;color:#E9ECF1}
+:root:not([data-theme="light"]) .msgs{background:#15181F}
+:root:not([data-theme="light"]) .msg.minha{background:#25345E;color:#E9ECF1}
+:root:not([data-theme="light"]) .codigo{color:#AFC0F5}
+:root:not([data-theme="light"]) .painel header,:root:not([data-theme="light"]) .painel form{border-color:#2E3440}
+}
 </style>
 <style>#faixa-demo .demo-acoes{display:inline-flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 6px;max-width:100%}#faixa-demo .demo-acoes button{font:700 13px/1 inherit;font-family:inherit;margin:2px 2px;padding:5px 10px;border-radius:999px;border:2px solid #1d1a12;background:#fff8e6;color:#1d1a12;cursor:pointer}#faixa-demo .demo-acoes button:hover{background:#fff}#faixa-demo .demo-acoes button:focus-visible{outline:3px solid #23409A;outline-offset:2px}</style>
 </head>
 <body>
 <div id="sala" class="tela" aria-live="polite"><div class="antessala"><p>Carregando a sala…</p></div></div>
-<script src="demo-shim.js"></script>
 <script src="js/cofre.js"></script>
 <script src="js/sala.js"></script>
 </body>

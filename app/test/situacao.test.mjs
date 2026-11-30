@@ -135,6 +135,19 @@ test('logos da PICAPS, Fiocruz e Ágora no rodapé, com link', async () => {
   }
   for (const arq of ['public/js/portal.js', 'public/js/situacao.js']) {
     const js = fs.readFileSync(path.join(raiz, arq), 'utf8');
-    for (const u of ['https://agora.fiocruz.br/picaps', 'https://fiocruz.br/', 'https://agora.fiocruz.br/']) assert.ok(js.includes('href="' + u + '" target="_blank" rel="noopener"'), arq + ' ' + u);
+    for (const u of ['https://agora.fiocruz.br/picaps', 'https://www.fiocruzbrasilia.fiocruz.br/', 'https://agora.fiocruz.br/']) assert.ok(js.includes('href="' + u + '" target="_blank" rel="noopener"'), arq + ' ' + u);
   }
+});
+
+test('modo escuro: tema.js em todas as páginas, antes do conteúdo, e tokens escuros por escolha e pelo aparelho', async () => {
+  for (const pg of ['index.html', 'situacao.html', 'sala.html']) {
+    const h = fs.readFileSync(path.join(raiz, 'public', pg), 'utf8');
+    const i = h.indexOf('<script src="js/tema.js"></script>');
+    assert.ok(i > 0 && i < h.indexOf('</head>'), pg + ': tema.js no <head>');
+    assert.match(h, /:root\[data-theme="dark"\]/, pg);
+    assert.match(h, /@media \(prefers-color-scheme: dark\)\{\s*:root:not\(\[data-theme="light"\]\)/, pg);
+  }
+  const t = fs.readFileSync(path.join(raiz, 'public/js/tema.js'), 'utf8');
+  assert.match(t, /'cpm-tema'/); assert.match(t, /data-act="modo-tema"/);
+  assert.equal((await fetch(BASE + '/js/tema.js')).status, 200);
 });

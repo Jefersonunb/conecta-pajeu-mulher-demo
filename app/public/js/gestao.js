@@ -361,9 +361,14 @@ function conteudoModal() {
 
 /* ====================== Janelas ====================== */
 const janela = (titulo, sub, corpo) => '<div class="modalwrap" data-act="fechar-fundo"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="row between"><div><h2 id="mt">' + titulo + '</h2>' + (sub ? '<div class="small muted">' + sub + '</div>' : '') + '</div><button class="btn ghost sm" data-act="fechar" aria-label="Fechar">Fechar</button></div>' + corpo + '</div></div>';
+function blocoTema() {
+  if (!window.TEMA) return '';
+  const t = TEMA.ler(), op = (v, txt) => '<label><input type="radio" name="escolha-tema" value="' + v + '"' + (t === v ? ' checked' : '') + '>' + txt + '</label>';
+  return '<section class="card"><h2>Aparência</h2><p class="small muted" style="margin:0 0 10px">Vale para este aparelho, em todas as telas do Conecta e na Sala de Situação.</p><div class="escolha-tema" role="radiogroup" aria-label="Tema">' + op('auto', 'Igual ao aparelho') + op('claro', 'Claro') + op('escuro', 'Escuro') + '</div></section>';
+}
 function viewModal() {
   const m = UI.modal;
-  if (m.tipo === 'conta') return janela(esc(S.eu.nome), esc(S.eu.perfil === 'cidada' ? 'Portal da Mulher' : S.eu.login + ' · ' + PERFIL_NOME[S.eu.perfil]), (S.eu.perfil !== 'cidada' ? '<section class="card"><h2>Segundo fator de login</h2>' + blocoSegundoFator() + '</section>' + blocoCacheLocal() + blocoAvisos(false) : '') + viewSenha(false) + '<div class="row"><button class="btn outline" data-act="sair">Sair</button></div>');
+  if (m.tipo === 'conta') return janela(esc(S.eu.nome), esc(S.eu.perfil === 'cidada' ? 'Portal da Mulher' : S.eu.login + ' · ' + PERFIL_NOME[S.eu.perfil]), (S.eu.perfil !== 'cidada' ? '<section class="card"><h2>Segundo fator de login</h2>' + blocoSegundoFator() + '</section>' + blocoCacheLocal() + blocoAvisos(false) : '') + blocoTema() + viewSenha(false) + '<div class="row"><button class="btn outline" data-act="sair">Sair</button></div>');
   if (m.tipo === 'registro') {
     const p = S.data.pacientes[m.pac]; const r = UI.draft.reg;
     return janela('Registrar contato', esc(p ? p.nome : ''), '<form id="formreg" class="stack"><div class="grid g2" style="gap:10px"><label class="f">Canal<select class="in" data-bind="reg.canal">' + Object.entries(CANAIS).filter(([k]) => k !== 'portal' && k !== 'video').map(([k, l]) => '<option value="' + k + '"' + (r.canal === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>'

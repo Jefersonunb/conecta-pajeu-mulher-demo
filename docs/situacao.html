@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#23409A">
+<script src="js/tema.js"></script>
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Sala de Situação Territorial do Pajeú: indicadores, mapas, risco climático (AdaptaBrasil), diagnóstico, cartografia social, plano popular e a Sala Pajeú Mulher, dos 17 municípios do Sertão do Pajeú.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -29,7 +30,7 @@
   --font:'Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --display:'Archivo','Atkinson Hyperlegible',system-ui,sans-serif;
 }
-@media (prefers-color-scheme: dark){:root{
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#12151B; --surface:#1A1E26; --surface-2:#232833; --line:#2E3440; --line-strong:#6B7482;
   --fg:#E9ECF1; --muted:#A9B1BD; --accent:#9DB2F2; --accent-soft:#1F2A4A; --accent-ink:#AFC0F5;
   --warn-bg:#3A2C12; --warn-fg:#F3D08A; --ok-bg:#16372F; --ok-fg:#8FDACD; --urg-bg:#3D1A1A; --urg-fg:#FFB3AC;
@@ -38,6 +39,15 @@
   --c-ameaca:#E05A4F; --c-vulnerabilidade:#C38E14; --c-resiliencia:#3FB492;
   --bar:#9DB2F2; --bar-dim:#2E4278; --mapa-fundo:#161A21; --contorno:#12151B;
   color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12151B; --surface:#1A1E26; --surface-2:#232833; --line:#2E3440; --line-strong:#6B7482;
+  --fg:#E9ECF1; --muted:#A9B1BD; --accent:#9DB2F2; --accent-soft:#1F2A4A; --accent-ink:#AFC0F5;
+  --warn-bg:#3A2C12; --warn-fg:#F3D08A; --ok-bg:#16372F; --ok-fg:#8FDACD; --urg-bg:#3D1A1A; --urg-fg:#FFB3AC;
+  --q1:#1F2A4A; --q2:#2E4278; --q3:#4A64AE; --q4:#7F98EA; --q5:#C2D0FA;
+  --k-saude:#E0558A; --k-educacao:#7F98EA; --k-assistencia:#C38E14; --k-cultura:#3FB492; --k-superior:#A68AE0;
+  --c-ameaca:#E05A4F; --c-vulnerabilidade:#C38E14; --c-resiliencia:#3FB492;
+  --bar:#9DB2F2; --bar-dim:#2E4278; --mapa-fundo:#161A21; --contorno:#12151B;
+  color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
 body{background:var(--bg);color:var(--fg);font:400 16px/1.5 var(--font);-webkit-font-smoothing:antialiased}
@@ -53,6 +63,13 @@ html[data-letra="grande"] main{zoom:1.15}
 /* faixa de utilidade + rua de fachadas, como no Portal */
 .util{background:var(--fg);color:var(--bg);font-size:13.5px}
 .util-in{max-width:1180px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 16px}
+.tema-topo{display:inline-flex;align-items:center;gap:6px}
+.tema-topo svg{flex:none}
+@media (max-width:640px){.tema-topo .tema-txt{position:absolute;left:-9999px}}
+.tema{min-height:32px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;border:1.5px solid currentColor;border-radius:8px;background:transparent;color:inherit;font:700 13px var(--font);cursor:pointer}
+.tema:focus-visible{outline:3px solid var(--ocre);outline-offset:2px}
+:root[data-theme="dark"] .util{background:#232833;color:var(--fg);border-bottom:1px solid var(--line)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .util{background:#232833;color:var(--fg);border-bottom:1px solid var(--line)}}
 .util a{color:inherit;text-decoration:none;margin-right:14px} .util b{font-weight:700}
 .rua{display:block;width:100%}
 .rua-d{display:none} @media (min-width:720px){.rua-m{display:none}.rua-d{display:block}}
@@ -121,7 +138,8 @@ nav.abas{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;border-bottom
 .grupo .lin{display:flex;gap:2px;overflow-x:auto}
 .aba{border:0;background:none;padding:10px 12px;min-height:44px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
 .aba[aria-current="page"]{color:var(--fg);border-bottom-color:var(--anil)}
-@media (prefers-color-scheme: dark){.aba[aria-current="page"]{border-bottom-color:var(--accent)}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .aba[aria-current="page"]{border-bottom-color:var(--accent)}}
+:root[data-theme="dark"] .aba[aria-current="page"]{border-bottom-color:var(--accent)}
 
 /* blocos */
 .bloco{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -294,7 +312,8 @@ tr.dest td{font-weight:700} tr.dest td .muted{font-weight:400}
 .lf-rot span{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;font:700 12px var(--font);color:var(--fg);text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 2px var(--surface),0 0 2px var(--surface)}
 .lf-rot.dest span{font:800 14px var(--display)}
 .lf-eq svg{display:block;overflow:visible}
-@media (prefers-color-scheme: dark){.mapa-slot .leaflet-tile-pane{filter:brightness(.62) contrast(1.08) saturate(.55)}.mapa-slot .leaflet-control-attribution{background:rgba(26,30,38,.85);color:var(--muted)}.mapa-slot .leaflet-control-attribution a{color:var(--accent-ink)}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .mapa-slot .leaflet-tile-pane{filter:brightness(.62) contrast(1.08) saturate(.55)}:root:not([data-theme="light"]) .mapa-slot .leaflet-control-attribution{background:rgba(26,30,38,.85);color:var(--muted)}:root:not([data-theme="light"]) .mapa-slot .leaflet-control-attribution a{color:var(--accent-ink)}}
+:root[data-theme="dark"] .mapa-slot .leaflet-tile-pane{filter:brightness(.62) contrast(1.08) saturate(.55)}:root[data-theme="dark"] .mapa-slot .leaflet-control-attribution{background:rgba(26,30,38,.85);color:var(--muted)}:root[data-theme="dark"] .mapa-slot .leaflet-control-attribution a{color:var(--accent-ink)}
 .painel-mapa label.col{flex-direction:column;align-items:stretch;gap:4px;font-size:14px;font-weight:700;min-height:0}
 .painel-mapa .in{width:100%;font-weight:400}
 .painel-mapa input[type=radio]{width:18px;height:18px}
