@@ -27,6 +27,7 @@ G="$P/.git"
 CAMINHOS_APP=(app Dockerfile .dockerignore docker-compose.yml)
 export GIT_AUTHOR_NAME="${SINC_AUTOR_NOME:-Sincronizador do computador}" GIT_AUTHOR_EMAIL="${SINC_AUTOR_EMAIL:-sincronizador@conecta-pajeu.local}"
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+export TZ="${TZ:-America/Sao_Paulo}"
 export GIT_TERMINAL_PROMPT=0 GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30
 
 agora() { date '+%d/%m/%Y %H:%M:%S'; }
@@ -50,6 +51,7 @@ escrever_status() {
     echo "Container do app:      ${impl:0:7}"
     [ -n "$DETALHE" ] && { echo; echo "$DETALHE"; }
     [ -f "$G/sinc-pausa" ] && { echo; echo "Sincronização pausada. Para retomar: sincronizar.cmd retomar"; }
+    [ -f "$G/sinc-reiniciar-imagem" ] && { echo; echo "Atualização do próprio sincronizador pendente: rode iniciar.cmd (ou iniciar-com-fhir.cmd) quando puder."; }
     true
   } > "$ST.tmp" && mv -f "$ST.tmp" "$ST"
 }
@@ -267,9 +269,6 @@ do_container_atualizar() {
   [ "$impl" = "$head" ] && return 0
   if [ -n "$impl" ] && gitp cat-file -e "$impl^{commit}" 2>/dev/null; then
     mud=$(gitp diff --name-only "$impl" "$head" -- "${CAMINHOS_APP[@]}")
-    if gitp diff --name-only "$impl" "$head" -- sincronizador | grep -q .; then
-      log "O próprio sincronizador mudou. Para usar a versão nova: parar.cmd e iniciar.cmd (ou iniciar-com-fhir.cmd)."
-    fi
     if [ -z "$mud" ]; then echo "$head" > "$G/sinc-implantado"; return 0; fi
   else mud="(primeira implantação conferida pelo sincronizador)"; fi
   falhou=$(cat "$G/sinc-falhou" 2>/dev/null || echo "")
@@ -318,7 +317,16 @@ ciclo() {
   fi
   do_container
   do_commit_local || { escrever_status; return 0; }
+  local antes; antes=$(gitp rev-parse HEAD 2>/dev/null)
   do_rede
+  local depois; depois=$(gitp rev-parse HEAD 2>/dev/null)
+  if [ "$antes" != "$depois" ]; then
+    gitp diff --name-only "$antes" "$depois" -- sincronizador/sincronizar.sh | grep -q . && REINICIAR=1
+    if gitp diff --name-only "$antes" "$depois" -- sincronizador/Dockerfile sincronizador/iniciar-sincronizador.sh | grep -q .; then
+      echo pendente > "$G/sinc-reiniciar-imagem"
+      log "A imagem do sincronizador mudou. Para usá-la: rode iniciar.cmd (ou iniciar-com-fhir.cmd) de novo."
+    fi
+  fi
   do_container_atualizar
   escrever_status
 }
@@ -359,8 +367,13 @@ com_trava() { exec 9>"/tmp/sincronizador.trava"; flock 9; "$@"; flock -u 9; }
 case "${1:-laco}" in
   laco)
     if [ "${SINC_ATIVO:-1}" = "0" ]; then log "Sincronizador desligado (SINC_ATIVO=0)."; estado "DESLIGADA" "SINC_ATIVO=0 no .env."; escrever_status 2>/dev/null; exec sleep infinity; fi
+    [ -z "${SINC_RECARREGADO:-}" ] && rm -f "$G/sinc-reiniciar-imagem"
     log "Sincronizador iniciado (a cada ${INTERVALO}s; repositório $REPO, ramo $RAMO; token: $([ -n "$TOKEN" ] && echo configurado || echo ausente, só recebe))."
-    while true; do com_trava ciclo; sleep "$INTERVALO"; done ;;
+    while true; do
+      REINICIAR=""; com_trava ciclo
+      if [ -n "$REINICIAR" ] && [ -x /usr/local/bin/sincronizar ]; then log "O sincronizador foi atualizado pelo GitHub; recarregando."; SINC_RECARREGADO=1 exec /usr/local/bin/sincronizar laco; fi
+      sleep "$INTERVALO"
+    done ;;
   ciclo|agora) com_trava ciclo; cat "$ST" ;;
   status) cat "$ST" 2>/dev/null || echo "Ainda sem status."; echo; tail -n 15 "$LOG" 2>/dev/null ;;
   pausar) mkdir -p "$G"; touch "$G/sinc-pausa"; log "Sincronização pausada."; com_trava ciclo >/dev/null; echo "Pausada." ;;

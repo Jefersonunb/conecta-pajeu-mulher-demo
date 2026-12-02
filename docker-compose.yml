@@ -93,7 +93,7 @@ services:
   # Status: sincronizar.cmd (ou o arquivo sincronizacao-status.txt). Desligar: SINC_ATIVO=0 no .env.
   sincronizador:
     build: ./sincronizador
-    image: conecta-pajeu-sincronizador:1.0.1
+    image: conecta-pajeu-sincronizador:1.1.0
     environment:
       TZ: ${TZ:-America/Sao_Paulo}
       SINC_ATIVO: ${SINC_ATIVO:-1}

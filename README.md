@@ -85,6 +85,8 @@ O status também fica gravado em `sincronizacao-status.txt`, e o histórico em `
 - `resolver github`: a pasta fica igual ao GitHub, e a versão do computador fica guardada num ramo `salvo/`.
 - `resolver computador`: o GitHub fica igual à pasta.
 
+**Atualização do próprio sincronizador:** quando o `sincronizar.sh` muda no GitHub, o sincronizador se recarrega sozinho. Só uma mudança na imagem dele (`sincronizador/Dockerfile`) pede rodar `iniciar.cmd` de novo, e o status avisa quando for o caso.
+
 **Primeira execução:** o sincronizador transforma a pasta num repositório git sem alterar nenhum arquivo. Para isso, procura no histórico do GitHub a versão idêntica à pasta. Se não encontrar, espera a escolha de um lado. Arquivos que já estavam na pasta e não são do projeto ficam fora da sincronização.
 
 O teste do sincronizador roda com `bash sincronizador/teste.sh`: são 36 verificações, com um GitHub local e um docker simulado.
