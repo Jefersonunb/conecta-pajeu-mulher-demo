@@ -21,6 +21,11 @@ INTERVALO="${SINC_INTERVALO:-60}"
 SERVICO="${SINC_SERVICO:-app}"
 PROJ="${COMPOSE_PROJECT_NAME:-conecta-pajeu-mulher}"
 TOKEN="${SINC_GITHUB_TOKEN:-}"
+ARQ_TOKEN="$P/token-github.txt"   # alternativa ao .env: o token sozinho neste arquivo (nunca vai ao GitHub)
+carregar_token() {
+  TOKEN="${SINC_GITHUB_TOKEN:-}"
+  if [ -z "$TOKEN" ] && [ -f "$ARQ_TOKEN" ]; then TOKEN=$(tr -d ' \r\n\t' < "$ARQ_TOKEN" | sed 's/^\xEF\xBB\xBF//'); fi
+}
 LOG="$P/sincronizacao.log"
 ST="$P/sincronizacao-status.txt"
 G="$P/.git"
@@ -76,6 +81,7 @@ sala-cooperacao-dados/
 *.log.1
 sincronizacao-status.txt
 sincronizacao-status.txt.tmp
+token-github.txt
 primeiro-acesso.txt
 endereco-publico.txt
 *.pfx
@@ -176,7 +182,7 @@ guarda() {
   while IFS= read -r f; do
     [ -z "$f" ] && continue
     case "$f" in
-      .env|*/.env|*.pfx|*.p12|*.pem|*.key|backups/*|app/dados/*|*.tgz|sala-cooperacao-dados/*) problemas+="- $f: tipo de arquivo que nunca vai ao GitHub"$'\n'; continue ;;
+      .env|*/.env|token-github.txt|*.pfx|*.p12|*.pem|*.key|backups/*|app/dados/*|*.tgz|sala-cooperacao-dados/*) problemas+="- $f: tipo de arquivo que nunca vai ao GitHub"$'\n'; continue ;;
     esac
     if [ "$(gitp cat-file -s ":$f" 2>/dev/null || echo 0)" -gt 20971520 ]; then problemas+="- $f: maior que 20 MB"$'\n'; continue; fi
     local i
@@ -247,7 +253,7 @@ Nada foi perdido. Escolha qual lado vale com sincronizar.cmd:
   if [ "$frente" -gt 0 ]; then
     if [ -z "$TOKEN" ]; then
       estado "AGUARDANDO TOKEN" "Há $frente alteração(ões) do computador esperando para ir ao GitHub.
-Falta o SINC_GITHUB_TOKEN no .env (veja o README, seção Sincronização)."
+Falta o token: cole-o no arquivo token-github.txt desta pasta (ou em SINC_GITHUB_TOKEN no .env)."
       return 0
     fi
     if git_rede push -q origin "HEAD:$RAMO" 2>/dev/null; then
@@ -308,6 +314,7 @@ do_container_atualizar() {
 }
 
 ciclo() {
+  carregar_token
   estado OK ""
   if [ -f "$G/sinc-pausa" ]; then estado "PAUSADA"; escrever_status; return 0; fi
   iniciar_repo || { escrever_status; return 0; }
@@ -332,6 +339,7 @@ ciclo() {
 }
 
 resolver() {
+  carregar_token
   iniciar_repo >/dev/null 2>&1 || [ -d "$G" ] || { echo "Repositório ainda não preparado."; return 1; }
   git_rede fetch -q origin "$RAMO" || { echo "Sem conexão com o GitHub."; return 1; }
   local quando; quando=$(date +%Y%m%d-%H%M%S)
@@ -366,6 +374,7 @@ com_trava() { exec 9>"/tmp/sincronizador.trava"; flock 9; "$@"; flock -u 9; }
 
 case "${1:-laco}" in
   laco)
+    carregar_token
     if [ "${SINC_ATIVO:-1}" = "0" ]; then log "Sincronizador desligado (SINC_ATIVO=0)."; estado "DESLIGADA" "SINC_ATIVO=0 no .env."; escrever_status 2>/dev/null; exec sleep infinity; fi
     [ -z "${SINC_RECARREGADO:-}" ] && rm -f "$G/sinc-reiniciar-imagem"
     log "Sincronizador iniciado (a cada ${INTERVALO}s; repositório $REPO, ramo $RAMO; token: $([ -n "$TOKEN" ] && echo configurado || echo ausente, só recebe))."

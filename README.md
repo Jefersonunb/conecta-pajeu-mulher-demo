@@ -69,8 +69,8 @@ Quando isso acontece, nada é enviado nem recebido até o problema sair. O statu
 
 **Para ligar o envio:**
 1. No GitHub, abra Settings > Developer settings > Fine-grained tokens e crie um token só para este repositório, com permissões Contents e Workflows em "Read and write".
-2. Ponha o token no `.env`: `SINC_GITHUB_TOKEN=...`.
-3. Rode `iniciar.cmd` de novo.
+2. Cole o token sozinho no arquivo `token-github.txt` da pasta e salve. Ele vale no ciclo seguinte, sem reiniciar. Outra opção é `SINC_GITHUB_TOKEN=...` no `.env`, que pede rodar `iniciar.cmd` de novo.
+3. O `token-github.txt` nunca vai ao GitHub, e a guarda bloqueia qualquer arquivo que contenha o token.
 
 Sem token, o sincronizador só recebe.
 
@@ -89,7 +89,7 @@ O status também fica gravado em `sincronizacao-status.txt`, e o histórico em `
 
 **Primeira execução:** o sincronizador transforma a pasta num repositório git sem alterar nenhum arquivo. Para isso, procura no histórico do GitHub a versão idêntica à pasta. Se não encontrar, espera a escolha de um lado. Arquivos que já estavam na pasta e não são do projeto ficam fora da sincronização.
 
-O teste do sincronizador roda com `bash sincronizador/teste.sh`: são 36 verificações, com um GitHub local e um docker simulado.
+O teste do sincronizador roda com `bash sincronizador/teste.sh`: são 39 verificações, com um GitHub local e um docker simulado.
 
 ## Novidades da v1.15: rede de proteção, cidadania e participação social
 

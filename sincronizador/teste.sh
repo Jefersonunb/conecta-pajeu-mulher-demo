@@ -108,6 +108,16 @@ confere "sem token: commit fica no computador" '[ "$(estado)" = "Estado: AGUARDA
 export SINC_GITHUB_TOKEN="tok-falso-123456"; ciclo; no_github
 confere "com token: o que estava guardado é enviado" '[ -e "$W/app/lib/z.js" ]'
 
+# 6b. token no arquivo token-github.txt (sem .env)
+SINC_GITHUB_TOKEN="" ; export SINC_GITHUB_TOKEN
+printf '\xEF\xBB\xBFtok-falso-arquivo-987\r\n' > "$P/token-github.txt"
+echo 'b=2' > "$P/app/lib/z.js"; ciclo; no_github
+confere "token lido do token-github.txt" '[ "$(cat "$W/app/lib/z.js")" = b=2 ] && [ "$(estado)" = "Estado: OK" ]'
+confere "token-github.txt nunca vai ao GitHub" '[ ! -e "$W/token-github.txt" ]'
+echo 'x = "tok-falso-arquivo-987"' > "$P/app/lib/vaza.js"; ciclo
+confere "valor do token-github.txt também é bloqueado" '[ "$(estado)" = "Estado: BLOQUEADO" ]'
+rm -f "$P/app/lib/vaza.js" "$P/token-github.txt"; export SINC_GITHUB_TOKEN="tok-falso-123456"; ciclo
+
 # 7. edições em arquivos diferentes nos dois lados ao mesmo tempo
 echo 'lado computador' > "$P/app/lib/c.js"; echo 'lado github' > "$W/app/lib/g.js"; git -C "$W" add -A; git -C "$W" commit -qm g; git -C "$W" push -q origin main
 ciclo; no_github
