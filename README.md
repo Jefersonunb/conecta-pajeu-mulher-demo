@@ -89,6 +89,8 @@ O status também fica gravado em `sincronizacao-status.txt`, e o histórico em `
 
 **Primeira execução:** o sincronizador transforma a pasta num repositório git sem alterar nenhum arquivo. Para isso, procura no histórico do GitHub a versão idêntica à pasta. Se não encontrar, espera a escolha de um lado. Arquivos que já estavam na pasta e não são do projeto ficam fora da sincronização.
 
+Em uso no computador da coordenação desde 02/12/2026, nos dois sentidos.
+
 O teste do sincronizador roda com `bash sincronizador/teste.sh`: são 39 verificações, com um GitHub local e um docker simulado.
 
 ## Novidades da v1.15: rede de proteção, cidadania e participação social
