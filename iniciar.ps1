@@ -50,5 +50,8 @@ if ($Fhir) { Write-Host "  Repositório FHIR:      http://localhost:8090  (leva 
 $senhaAdmin = cmd /c "docker compose exec -T app cat /dados/senha-inicial-admin.txt 2>nul"
 Write-Host ""
 Write-Host "Portal da Mulher (pacientes): http://localhost:$porta/#portal" -ForegroundColor Cyan
+$tok = $false; if (Test-Path .env) { $tok = [bool](Select-String -Path .env -Pattern '^SINC_GITHUB_TOKEN=\S+') }
+if ($tok) { Write-Host "Sincronização com o GitHub: ligada nos dois sentidos (sincronizar.cmd mostra a situação)." -ForegroundColor Cyan }
+else { Write-Host "Sincronização com o GitHub: só recebe. Para enviar também, ponha SINC_GITHUB_TOKEN no .env (README, seção Sincronização)." -ForegroundColor Yellow }
 if ($senhaAdmin) { Write-Host "Primeiro acesso da coordenação:" -ForegroundColor Cyan; $senhaAdmin | ForEach-Object { Write-Host "  $_" }; $senhaAdmin | Out-File -FilePath (Join-Path $PSScriptRoot "primeiro-acesso.txt") -Encoding utf8 }
 Start-Process "http://localhost:$porta"

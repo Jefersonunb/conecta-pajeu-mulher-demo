@@ -46,3 +46,13 @@ GOVBR_AMBIENTE=homologacao
 # RNDS: identificador do solicitante recebido no credenciamento (o certificado .pfx é enviado em Gestão > Integrações)
 RNDS_AMBIENTE=homologacao
 RNDS_SOLICITANTE=
+# Sincronização com o GitHub (a versão de demonstração). O sincronizador mantém iguais esta pasta,
+# o container do app e o repositório. Sem token ele só recebe; com token envia também.
+# Token: GitHub > Settings > Developer settings > Fine-grained tokens, só este repositório,
+# permissões Contents (Read and write) e Workflows (Read and write).
+SINC_GITHUB_TOKEN=
+SINC_ATIVO=1
+SINC_INTERVALO=60
+# Termos que nunca podem ir ao GitHub (separados por vírgula). Valores de senhas, chaves,
+# tokens e e-mails deste arquivo já são bloqueados automaticamente.
+SALA_TERMOS_PROIBIDOS=

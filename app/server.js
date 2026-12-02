@@ -29,7 +29,7 @@ import { PERFIS_INFO, ESCRITA as ESCRITA_PERFIS, naUnidade, ehAdmin, veTudo, pod
 import { cnsValido, cpfValido, cnpjValido, telefoneBR, LINHAS, classificarPA, SINTOMAS_PA, TIPOS_EXAME, situacaoCuidados, ASSUNTOS, SERVICOS_ACAO } from './lib/dominio.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const VERSAO = '1.15.0';
+const VERSAO = '1.16.0';
 // Modo completo (padrão desde a v1.14): todas as funções do Conecta (Portal da Cidadã com login, agenda, avisos,
 // lembretes, exames, unidade móvel, Saiba mais e registro do cuidado) funcionam como recurso e alternativa ao Meu SUS
 // Digital, que aparece ao lado como canal oficial, junto do Colo de Mãe (SES-PE).

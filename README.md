@@ -1,4 +1,4 @@
-# Conecta Pajeú Mulher — versão demo (v1.15.0)
+# Conecta Pajeú Mulher — versão demo (v1.16.0)
 
 > [!WARNING]
 > **VERSÃO DE DEMONSTRAÇÃO, SÓ PARA TESTE.**
@@ -46,6 +46,48 @@ No Windows, dê dois cliques em `iniciar.cmd`. Depois abra http://localhost:8080
 Sem Docker (Node 22 ou mais recente, sem dependências), rode `cd app && CONTAS_TESTE=1 node server.js`. Os testes rodam com `cd app && npm test`.
 
 O logo, no alto de todas as telas, volta à página inicial: o início do Portal para a cidadã e a primeira tela do perfil para a equipe.
+
+## Novidades da v1.16: sincronização entre o computador, o container e o GitHub
+
+O serviço **sincronizador** sobe junto com o app (`iniciar.cmd`). Ele mantém iguais três lugares: a pasta do computador, o container do app e este repositório. A versão do GitHub é só demonstração.
+
+A cada minuto ele faz quatro coisas:
+
+1. **Container → pasta:** se alguém mudar um arquivo dentro do container do app (em `/app`), o arquivo volta para `app/` na pasta.
+2. **Pasta → GitHub:** as alterações na pasta (feitas no PyCharm, por exemplo) viram um commit marcado `[sincronizador]` e são enviadas ao GitHub.
+3. **GitHub → pasta:** o que foi alterado no GitHub, direto no site ou por outro computador, é trazido para a pasta.
+4. **Pasta → container:** se o código do app mudou, o container é reconstruído e testado pelo teste de saúde. Se a versão nova não subir, a anterior continua no ar e o status avisa.
+
+A demonstração (`docs/`) é regerada pelo GitHub Actions (`.github/workflows/demo.yml`) a cada mudança no código e volta para a pasta no ciclo seguinte.
+
+**O que nunca sai do computador:** `.env`, banco e anexos (volume `/dados`), backups, logs e pacotes `.tgz`. A **guarda** do sincronizador bloqueia o envio quando um arquivo contém:
+- uma senha, chave, token ou e-mail do `.env`;
+- um termo de `SALA_TERMOS_PROIBIDOS`;
+- um arquivo de chave ou certificado, ou um arquivo maior que 20 MB.
+
+Quando isso acontece, nada é enviado nem recebido até o problema sair. O status diz qual arquivo e qual regra, sem mostrar o valor.
+
+**Para ligar o envio:**
+1. No GitHub, abra Settings > Developer settings > Fine-grained tokens e crie um token só para este repositório, com permissões Contents e Workflows em "Read and write".
+2. Ponha o token no `.env`: `SINC_GITHUB_TOKEN=...`.
+3. Rode `iniciar.cmd` de novo.
+
+Sem token, o sincronizador só recebe.
+
+**Acompanhar e controlar:** dê dois cliques em `sincronizar.cmd`. Ele mostra o estado, as últimas ações e as versões da pasta, do GitHub e do container. No terminal, aceita:
+- `sincronizar.cmd agora`
+- `sincronizar.cmd pausar` / `retomar`
+- `sincronizar.cmd resolver github` / `resolver computador`
+
+O status também fica gravado em `sincronizacao-status.txt`, e o histórico em `sincronizacao.log`.
+
+**Conflito:** se o mesmo trecho mudar no computador e no GitHub ao mesmo tempo, a sincronização para sem perder nada. Escolha um lado:
+- `resolver github`: a pasta fica igual ao GitHub, e a versão do computador fica guardada num ramo `salvo/`.
+- `resolver computador`: o GitHub fica igual à pasta.
+
+**Primeira execução:** o sincronizador transforma a pasta num repositório git sem alterar nenhum arquivo. Para isso, procura no histórico do GitHub a versão idêntica à pasta. Se não encontrar, espera a escolha de um lado. Arquivos que já estavam na pasta e não são do projeto ficam fora da sincronização.
+
+O teste do sincronizador roda com `bash sincronizador/teste.sh`: são 36 verificações, com um GitHub local e um docker simulado.
 
 ## Novidades da v1.15: rede de proteção, cidadania e participação social
 

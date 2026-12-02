@@ -9,3 +9,10 @@ diagnostico.log
 backups
 endereco-publico.txt
 publicar.log
+docs
+demo-web
+sincronizador
+.github
+*.tgz
+sala-cooperacao-dados
+sincronizacao*

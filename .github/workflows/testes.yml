@@ -11,3 +11,5 @@ jobs:
       - name: Testes do servidor
         working-directory: app
         run: npm test
+      - name: Teste do sincronizador
+        run: bash sincronizador/teste.sh

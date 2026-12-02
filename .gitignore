@@ -7,3 +7,9 @@ primeiro-acesso.txt
 backups/
 endereco-publico.txt
 publicar.log
+sala-cooperacao-dados/
+*.tgz
+sincronizacao.log
+sincronizacao.log.1
+sincronizacao-status.txt
+sincronizacao-status.txt.tmp

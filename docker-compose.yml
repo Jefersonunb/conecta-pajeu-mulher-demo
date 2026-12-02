@@ -10,7 +10,7 @@ name: conecta-pajeu-mulher
 services:
   app:
     build: .
-    image: conecta-pajeu-mulher:1.15.0
+    image: conecta-pajeu-mulher:1.16.0
     ports:
       - "${PORTA:-8080}:8080"
     environment:
@@ -85,6 +85,26 @@ services:
     environment:
       hapi.fhir.fhir_version: R4
       hapi.fhir.cors.allowed_origin: "*"
+    restart: unless-stopped
+
+  # Sincronizador: mantém iguais a pasta deste computador, o container do app e o GitHub (a demonstração).
+  # O que muda num lado vai para os outros; .env, banco, anexos e backups nunca saem do computador.
+  # Para enviar alterações ao GitHub, ponha SINC_GITHUB_TOKEN no .env. Sem token, ele só recebe.
+  # Status: sincronizar.cmd (ou o arquivo sincronizacao-status.txt). Desligar: SINC_ATIVO=0 no .env.
+  sincronizador:
+    build: ./sincronizador
+    image: conecta-pajeu-sincronizador:1.0.0
+    environment:
+      SINC_ATIVO: ${SINC_ATIVO:-1}
+      SINC_GITHUB_TOKEN: ${SINC_GITHUB_TOKEN:-}
+      SINC_REPO: ${SINC_REPO:-https://github.com/Jefersonunb/conecta-pajeu-mulher-demo.git}
+      SINC_RAMO: ${SINC_RAMO:-main}
+      SINC_INTERVALO: ${SINC_INTERVALO:-60}
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-conecta-pajeu-mulher}
+    volumes:
+      - .:/projeto
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on: [app]
     restart: unless-stopped
 
   # Endereço público com HTTPS pelo Cloudflare Tunnel (modo rápido, sem conta).
