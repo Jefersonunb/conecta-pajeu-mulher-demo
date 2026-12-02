@@ -12,19 +12,21 @@ confere() { if eval "$2"; then OK=$((OK+1)); echo "ok   - $1"; else FALHAS=$((FA
 F="$T/docker"; mkdir -p "$F/bin" "$F/ctr"
 cat > "$F/bin/docker" <<'EOF'
 #!/usr/bin/env bash
+# docker simulado: o "container" é a pasta $F/ctr/app; "up" recria o container a partir da pasta do projeto
 F="$(dirname "$(dirname "$0")")"
 if [ "$1" = compose ]; then
   shift; while [[ "$1" == -* ]]; do shift 2; done
   case "$1" in
-    ps) [ -f "$F/rodando" ] && echo cid123; exit 0 ;;
-    up) [ -f "$F/falhar" ] && exit 1; echo "${FHIR_URL:-}" >> "$F/construcoes"; touch "$F/rodando"; exit 0 ;;
+    ps) [ -f "$F/rodando" ] && cat "$F/cid"; exit 0 ;;
+    up) [ -f "$F/falhar" ] && exit 1; echo "${FHIR_URL:-}" >> "$F/construcoes";         rm -rf "$F/ctr/app"; mkdir -p "$F/ctr/app"
+        for x in server.js package.json lib tools public; do [ -e "$PROJETO/app/$x" ] && cp -r "$PROJETO/app/$x" "$F/ctr/app/"; done
+        echo "cid$RANDOM$RANDOM" > "$F/cid"; exit 0 ;;
   esac; exit 0
 fi
 case "$1" in
-  inspect) if [[ "$3" == *Health* ]]; then cat "$F/saude" 2>/dev/null || echo healthy; else echo "FHIR_URL=http://fhir:8080/fhir"; echo "PORT=8080"; fi ;;
-  diff) cat "$F/diff" 2>/dev/null ;;
-  exec) shift 2; [ "$1" = test ] && test -f "$F/ctr$3" ;;
-  cp) src="${2#cid123:}"; cp "$F/ctr$src" "$3" ;;
+  inspect) case "$3" in *Health*) cat "$F/saude" 2>/dev/null || echo healthy ;; *Running*) echo true ;; *) echo "FHIR_URL=http://fhir:8080/fhir"; echo "PORT=8080" ;; esac ;;
+  exec) shift 2; if [ "$1" = sh ]; then c="${3//\/app/$F/ctr/app}"; bash -c "$c"; elif [ "$1" = test ]; then test -f "$F/ctr$3"; fi ;;
+  cp) src="${2#*:}"; cp "$F/ctr$src" "$3" ;;
 esac
 EOF
 chmod +x "$F/bin/docker"
@@ -49,6 +51,8 @@ SALA_TERMOS_PROIBIDOS=termoproibido,outrotermo
 PORTA=8080
 EOF
 echo pacote > "$P/atualizacao-v1.tgz"; echo anotacao > "$P/minhas-notas.txt"
+# container já rodando com a versão da pasta
+mkdir -p "$F/ctr"; cp -r "$P/app" "$F/ctr/app"; echo cid-inicial > "$F/cid"; touch "$F/rodando"
 touch "$F/rodando"
 
 export PROJETO="$P" SINC_REPO="$GH" SINC_GITHUB_TOKEN="tok-falso-123456" SINC_INTERVALO=1
@@ -82,12 +86,20 @@ echo 'demo v2' > "$W/docs/index.html"; git -C "$W" commit -qam "Demonstração r
 ciclo
 confere "mudança só na demonstração chega, sem reconstruir" '[ "$(cat "$P/docs/index.html")" = "demo v2" ] && [ "$(construcoes)" -eq 3 ]'
 
-# 4. container -> computador -> GitHub
-mkdir -p "$F/ctr/app/public"; echo 'editado no container' > "$F/ctr/app/public/a.js"
-printf 'C /app\nC /app/public\nC /app/public/a.js\nA /tmp/x\n' > "$F/diff"
-ciclo; rm -f "$F/diff"; no_github
+# 4. container -> computador -> GitHub (trabalhando dentro do container)
+nb=$(construcoes)
+echo 'editado no container' > "$F/ctr/app/public/a.js"; mkdir -p "$F/ctr/app/lib/novo"; echo 'novo' > "$F/ctr/app/lib/novo/n.js"
+ciclo; no_github
 confere "edição no container volta para a pasta" '[ "$(cat "$P/app/public/a.js")" = "editado no container" ]'
-confere "edição no container chega ao GitHub" '[ "$(cat "$W/app/public/a.js")" = "editado no container" ]'
+confere "edição no container chega ao GitHub" '[ "$(cat "$W/app/public/a.js")" = "editado no container" ] && [ -e "$W/app/lib/novo/n.js" ]'
+confere "edição feita no container não reconstrói o container" '[ "$(construcoes)" -eq "$nb" ]'
+rm -f "$F/ctr/app/lib/novo/n.js"; ciclo; no_github
+confere "arquivo apagado no container some da pasta e do GitHub" '[ ! -e "$P/app/lib/novo/n.js" ] && [ ! -e "$W/app/lib/novo/n.js" ] && [ "$(construcoes)" -eq "$nb" ]'
+echo 'mudou no GitHub' > "$W/app/public/a.js"; git -C "$W" commit -qam "GitHub mexe em a.js"; git -C "$W" push -q origin main
+touch "$F/falhar"; ciclo; rm -f "$F/falhar"
+confere "versão nova do GitHub não é desfeita pelo container antigo" '[ "$(cat "$P/app/public/a.js")" = "mudou no GitHub" ]'
+rm -f "$P/.git/sinc-falhou"; ciclo; no_github
+confere "depois, o container recebe a versão do GitHub" '[ "$(cat "$F/ctr/app/public/a.js")" = "mudou no GitHub" ] && [ "$(cat "$W/app/public/a.js")" = "mudou no GitHub" ]'
 
 # 5. guarda
 echo 'const s = "MinhaSenhaReal9"' > "$P/app/lib/y.js"; ciclo
@@ -156,6 +168,11 @@ P2="$T/pc2"; mkdir -p "$P2"; git -C "$W" archive HEAD | tar -x -C "$P2"; echo 'm
 PROJETO="$P2" bash "$SINC" ciclo > "$T/saida" 2>&1
 confere "pasta divergente na primeira vez: espera escolha, sem enviar" 'head -1 "$P2/sincronizacao-status.txt" | grep -q "ESPERANDO ESCOLHA" && grep -q "app/server.js" "$P2/sincronizacao-status.txt"'
 no_github; confere "GitHub intacto" '! grep -q mexido "$W/app/server.js"'
+
+# 13. .git/config zerado (desligamento no meio da gravação): conserta sozinho
+head -c 280 /dev/zero > "$P/.git/config"; head -c 116 /dev/zero > "$P/.git/FETCH_HEAD"
+echo 'depois do apagão' > "$P/app/lib/q.js"; ciclo; no_github
+confere ".git/config zerado é consertado e a sincronização segue" '[ "$(estado)" = "Estado: OK" ] && [ -e "$W/app/lib/q.js" ] && grep -q "Repositório consertado" "$P/sincronizacao.log"'
 
 # 12. o token nunca fica gravado no repositório
 confere "token não fica no .git/config" '! grep -rq "tok-falso" "$P/.git/config"'

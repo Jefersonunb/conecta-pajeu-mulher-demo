@@ -85,13 +85,21 @@ O status também fica gravado em `sincronizacao-status.txt`, e o histórico em `
 - `resolver github`: a pasta fica igual ao GitHub, e a versão do computador fica guardada num ramo `salvo/`.
 - `resolver computador`: o GitHub fica igual à pasta.
 
+**Trabalhar direto no container:** os arquivos do app ficam em `/app` dentro do container `conecta-pajeu-mulher-app-1`: `server.js`, `package.json`, `lib/`, `tools/` e `public/`. Para entrar, use `docker exec -it conecta-pajeu-mulher-app-1 sh`, o Docker Desktop (aba Exec) ou o VS Code (Dev Containers > Attach). A cada minuto, o sincronizador compara um inventário desses arquivos. O que foi criado, alterado ou apagado lá dentro vai para a pasta e para o GitHub.
+
+O container não é reconstruído por causa de uma edição feita nele, então a sessão aberta continua. Ele só é reconstruído quando chega do GitHub uma mudança que ele ainda não tem. Nesse caso, o que foi editado lá dentro é guardado antes. O `iniciar.cmd` e o `parar.cmd` também guardam tudo antes de mexer no container.
+
+Os dados (`/dados`) nunca vão ao GitHub. Arquivos fora de `/app`, como pacotes instalados com `apk` ou `npm`, somem numa reconstrução: o que precisa ficar vai no `Dockerfile`.
+
+**Proteção contra desligamentos:** se o computador desligar no meio de uma gravação do git, o sincronizador conserta o repositório sozinho no ciclo seguinte. Se o estrago for maior, ele guarda o `.git` danificado e recomeça pela versão do GitHub igual à pasta, sem mexer nos arquivos.
+
 **Atualização do próprio sincronizador:** quando o `sincronizar.sh` muda no GitHub, o sincronizador se recarrega sozinho. Só uma mudança na imagem dele (`sincronizador/Dockerfile`) pede rodar `iniciar.cmd` de novo, e o status avisa quando for o caso.
 
 **Primeira execução:** o sincronizador transforma a pasta num repositório git sem alterar nenhum arquivo. Para isso, procura no histórico do GitHub a versão idêntica à pasta. Se não encontrar, espera a escolha de um lado. Arquivos que já estavam na pasta e não são do projeto ficam fora da sincronização.
 
 Em uso no computador da coordenação desde 02/12/2026, nos dois sentidos.
 
-O teste do sincronizador roda com `bash sincronizador/teste.sh`: são 39 verificações, com um GitHub local e um docker simulado.
+O teste do sincronizador roda com `bash sincronizador/teste.sh`: são 44 verificações, com um GitHub local e um docker simulado.
 
 ## Novidades da v1.15: rede de proteção, cidadania e participação social
 

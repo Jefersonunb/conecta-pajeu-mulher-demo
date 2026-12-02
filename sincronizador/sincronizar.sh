@@ -2,7 +2,7 @@
 # Conecta Pajeú Mulher: sincronizador entre a pasta do computador, o container do app e o GitHub.
 #
 # O que faz, a cada ciclo (padrão: 60 s):
-#   1. Container -> pasta: arquivos alterados dentro do container do app (docker diff, em /app) voltam para app/.
+#   1. Container -> pasta: arquivos criados, alterados ou apagados dentro do container do app (em /app) vão para app/ na pasta.
 #   2. Pasta -> GitHub: alterações na pasta viram um commit, depois de passar pela guarda
 #      (nenhum valor secreto do .env, nenhum termo proibido, nenhum arquivo de dados ou chave), e são enviadas.
 #   3. GitHub -> pasta: o que mudou no GitHub é trazido para a pasta.
@@ -82,6 +82,7 @@ sala-cooperacao-dados/
 sincronizacao-status.txt
 sincronizacao-status.txt.tmp
 token-github.txt
+.git-danificado-*/
 primeiro-acesso.txt
 endereco-publico.txt
 *.pfx
@@ -90,12 +91,41 @@ endereco-publico.txt
 *.key'
 
 configurar_git() {
-  git config --global --add safe.directory '*' 2>/dev/null
-  gitp config core.fileMode false
-  gitp config core.autocrlf false
-  gitp config core.quotePath false
+  git config --global --get-all safe.directory 2>/dev/null | grep -qx '\*' || git config --global --add safe.directory '*' 2>/dev/null
+  # Só grava quando o valor muda: cada gravação reescreve .git/config, e um desligamento no meio
+  # da gravação (pasta do Windows) pode deixar o arquivo zerado.
+  local k v
+  for kv in core.fileMode=false core.autocrlf=false core.quotePath=false; do
+    k="${kv%%=*}"; v="${kv#*=}"
+    [ "$(gitp config --get "$k" 2>/dev/null)" = "$v" ] || gitp config "$k" "$v"
+  done
   mkdir -p "$G/info"
   grep -q 'gravado pelo sincronizador' "$G/info/exclude" 2>/dev/null || printf '%s\n' "$EXCLUIR_PADRAO" >> "$G/info/exclude"
+}
+
+# Conserta o que um desligamento no meio de uma gravação pode estragar (arquivos zerados).
+# Se o repositório continuar ilegível, guarda o .git danificado e recomeça pela linha de base,
+# sem tocar nos arquivos do projeto.
+reparar_repo() {
+  [ -d "$G" ] || return 0
+  local f consertou=""
+  if ! gitp config -l >/dev/null 2>&1 || ! tr -d '\0' < "$G/config" | grep -q '\[core\]'; then
+    printf '[core]\n\trepositoryformatversion = 0\n\tfilemode = false\n\tbare = false\n\tlogallrefupdates = true\n\tautocrlf = false\n\tquotePath = false\n[remote "origin"]\n\turl = %s\n\tfetch = +refs/heads/*:refs/remotes/origin/*\n' "$REPO" > "$G/config.novo" && mv -f "$G/config.novo" "$G/config"
+    consertou+=" config"
+  fi
+  for f in FETCH_HEAD ORIG_HEAD sinc-implantado sinc-falhou; do
+    if [ -f "$G/$f" ] && [ -s "$G/$f" ] && [ -z "$(tr -d '\0[:space:]' < "$G/$f")" ]; then rm -f "$G/$f"; consertou+=" $f"; fi
+  done
+  for f in "$G"/*.lock "$G"/refs/heads/*.lock "$G"/refs/remotes/origin/*.lock; do
+    [ -f "$f" ] && [ -n "$(find "$f" -mmin +10 2>/dev/null)" ] && { rm -f "$f"; consertou+=" $(basename "$f")"; }
+  done
+  [ -n "$consertou" ] && log "Repositório consertado:$consertou."
+  if ! gitp rev-parse --verify -q HEAD >/dev/null 2>&1 || ! gitp status --porcelain >/dev/null 2>&1; then
+    local quando; quando=$(date +%Y%m%d-%H%M%S)
+    mv "$G" "$P/.git-danificado-$quando"
+    log "O repositório da pasta estava danificado e foi guardado em .git-danificado-$quando. Recomeçando pela linha de base (os arquivos do projeto não mudam)."
+  fi
+  return 0
 }
 
 # Primeira vez: transforma a pasta em repositório sem tocar nos arquivos.
@@ -138,26 +168,52 @@ Escolha um lado com sincronizar.cmd:
 }
 
 # 1. Container -> pasta
+# A cada ciclo, o sincronizador tira um inventário (sha1) dos arquivos do app dentro do container.
+# O que mudou, entrou ou saiu desde o inventário anterior do MESMO container foi editado lá dentro
+# e é copiado para a pasta (ou apagado dela). Um container novo só registra o inventário.
+INV="$G/sinc-container"
+inventario() { docker exec "$1" sh -c 'cd /app && find server.js package.json lib tools public -type f -print0 2>/dev/null | xargs -0 sha1sum' 2>/dev/null | sort -k2; }
+caminhos() { sed -E 's/^[0-9a-f]{40}  //'; }
 do_container() {
-  local cid linhas tipo caminho rel n=0
+  local cid novo antigo antigo_cid rel mud apag n=0 falhou=""
   cid=$(dc ps -q "$SERVICO" 2>/dev/null | head -1)
   [ -z "$cid" ] && return 0
-  linhas=$(docker diff "$cid" 2>/dev/null) || return 0
-  while read -r tipo caminho; do
-    case "$caminho" in
-      /app/server.js|/app/package.json|/app/lib/*|/app/tools/*|/app/public/*) rel="app/${caminho#/app/}" ;;
+  [ "$(docker inspect -f '{{.State.Running}}' "$cid" 2>/dev/null)" = true ] || return 0
+  novo=$(inventario "$cid"); [ -z "$novo" ] && return 0
+  antigo_cid=$(head -1 "$INV" 2>/dev/null)
+  if [ "$antigo_cid" != "$cid" ]; then printf '%s\n%s\n' "$cid" "$novo" > "$INV"; return 0; fi
+  antigo=$(tail -n +2 "$INV")
+  mud=$(comm -13 <(echo "$antigo" | sort) <(echo "$novo" | sort) | caminhos)
+  apag=$(comm -23 <(echo "$antigo" | caminhos | sort) <(echo "$novo" | caminhos | sort))
+  while IFS= read -r rel; do
+    [ -z "$rel" ] && continue
+    mkdir -p "$(dirname "$P/app/$rel")"
+    if docker cp "$cid:/app/$rel" "$P/app/$rel" 2>/dev/null; then n=$((n+1)); log "Do container para a pasta: app/$rel"; else falhou=1; fi
+  done <<< "$mud"
+  while IFS= read -r rel; do
+    [ -z "$rel" ] && continue
+    if [ -f "$P/app/$rel" ]; then rm -f "$P/app/$rel"; n=$((n+1)); log "Apagado no container, apagado na pasta: app/$rel"; fi
+  done <<< "$apag"
+  [ -z "$falhou" ] && printf '%s\n%s\n' "$cid" "$novo" > "$INV"
+  [ "$n" -gt 0 ] && log "$n alteração(ões) trazidas do container."
+  return 0
+}
+# O container já tem exatamente o conteúdo desta versão? (compara o inventário com o commit)
+container_em_dia() {
+  local head="$1"; shift
+  local cid; cid=$(dc ps -q "$SERVICO" 2>/dev/null | head -1)
+  [ -n "$cid" ] && [ "$(head -1 "$INV" 2>/dev/null)" = "$cid" ] || return 1
+  local f rel esperado atual
+  for f in "$@"; do
+    case "$f" in
+      Dockerfile|.dockerignore|docker-compose.yml) return 1 ;;
+      app/server.js|app/package.json|app/lib/*|app/tools/*|app/public/*) rel="${f#app/}" ;;
       *) continue ;;
     esac
-    case "$tipo" in
-      A|C)
-        docker exec "$cid" test -f "$caminho" 2>/dev/null || continue
-        mkdir -p "$(dirname "$P/$rel")"
-        if docker cp "$cid:$caminho" "$P/$rel" 2>/dev/null; then n=$((n+1)); log "Do container para a pasta: $rel"; fi ;;
-      D)
-        if gitp ls-files --error-unmatch -- "$rel" >/dev/null 2>&1 && [ -f "$P/$rel" ]; then rm -f "$P/$rel"; n=$((n+1)); log "Apagado no container, apagado na pasta: $rel"; fi ;;
-    esac
-  done <<< "$linhas"
-  [ "$n" -gt 0 ] && log "$n arquivo(s) trazidos do container."
+    atual=$(grep -F "  $rel" "$INV" | awk -v r="$rel" 'substr($0,43)==r {print $1}')
+    if gitp cat-file -e "$head:$f" 2>/dev/null; then esperado=$(gitp cat-file -p "$head:$f" | sha1sum | cut -d' ' -f1); else esperado=""; fi
+    [ "$atual" = "$esperado" ] || return 1
+  done
   return 0
 }
 
@@ -270,12 +326,15 @@ Falta o token: cole-o no arquivo token-github.txt desta pasta (ou em SINC_GITHUB
 # 4. Pasta -> container
 do_container_atualizar() {
   local impl head mud falhou
-  head=$(gitp rev-parse HEAD)
+  head=$(gitp rev-parse --verify -q HEAD) || { estado "ERRO" "Não foi possível ler o repositório da pasta. Veja sincronizacao.log."; return 1; }
   impl=$(cat "$G/sinc-implantado" 2>/dev/null || echo "")
   [ "$impl" = "$head" ] && return 0
   if [ -n "$impl" ] && gitp cat-file -e "$impl^{commit}" 2>/dev/null; then
     mud=$(gitp diff --name-only "$impl" "$head" -- "${CAMINHOS_APP[@]}")
     if [ -z "$mud" ]; then echo "$head" > "$G/sinc-implantado"; return 0; fi
+    # Mudança feita dentro do próprio container (ou que não entra na imagem): não precisa reconstruir.
+    # shellcheck disable=SC2086
+    if container_em_dia "$head" $mud; then echo "$head" > "$G/sinc-implantado"; return 0; fi
   else mud="(primeira implantação conferida pelo sincronizador)"; fi
   falhou=$(cat "$G/sinc-falhou" 2>/dev/null || echo "")
   if [ "$falhou" = "$head" ]; then
@@ -317,6 +376,7 @@ ciclo() {
   carregar_token
   estado OK ""
   if [ -f "$G/sinc-pausa" ]; then estado "PAUSADA"; escrever_status; return 0; fi
+  reparar_repo
   iniciar_repo || { escrever_status; return 0; }
   if [ -f "$G/sinc-bloqueio" ]; then
     [ "$ESTADO" = OK ] && estado "ESPERANDO ESCOLHA" "Sincronização parada por $(cat "$G/sinc-bloqueio"). Use sincronizar.cmd resolver github ou sincronizar.cmd resolver computador."
@@ -340,6 +400,7 @@ ciclo() {
 
 resolver() {
   carregar_token
+  reparar_repo
   iniciar_repo >/dev/null 2>&1 || [ -d "$G" ] || { echo "Repositório ainda não preparado."; return 1; }
   git_rede fetch -q origin "$RAMO" || { echo "Sem conexão com o GitHub."; return 1; }
   local quando; quando=$(date +%Y%m%d-%H%M%S)

@@ -28,6 +28,8 @@ cmd /c "docker version >> ""$log"" 2>&1"
 Write-Host "Construindo e subindo os containers (na primeira vez pode levar alguns minutos)..."
 $perfis = ''
 if ($Fhir) { $perfis = '--profile fhir'; $env:FHIR_URL = 'http://fhir:8080/fhir' }
+# Antes de reconstruir, o sincronizador guarda na pasta o que foi editado dentro do container.
+cmd /c "docker compose exec -T sincronizador sincronizar agora >> ""$log"" 2>&1"
 cmd /c "docker compose $perfis up -d --build --remove-orphans >> ""$log"" 2>&1"
 $codigo = $LASTEXITCODE
 Get-Content $log -Tail 15
