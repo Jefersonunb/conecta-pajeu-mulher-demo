@@ -85,7 +85,7 @@ O status também fica gravado em `sincronizacao-status.txt`, e o histórico em `
 - `resolver github`: a pasta fica igual ao GitHub, e a versão do computador fica guardada num ramo `salvo/`.
 - `resolver computador`: o GitHub fica igual à pasta.
 
-**Trabalhar direto no container:** os arquivos do app ficam em `/app` dentro do container `conecta-pajeu-mulher-app-1`: `server.js`, `package.json`, `lib/`, `tools/` e `public/`. Para entrar, use `docker exec -it conecta-pajeu-mulher-app-1 sh`, o Docker Desktop (aba Exec) ou o VS Code (Dev Containers > Attach). A cada minuto, o sincronizador compara um inventário desses arquivos. O que foi criado, alterado ou apagado lá dentro vai para a pasta e para o GitHub.
+**Trabalhar direto no container:** os arquivos do app ficam em `/app` dentro do container `conecta-pajeu-mulher-app-1`: `server.js`, `package.json`, `lib/`, `tools/` e `public/`. Para entrar, use `docker exec -it conecta-pajeu-mulher-app-1 sh` (usuário `node`, que pode editar tudo em `/app`), o Docker Desktop (aba Exec) ou o VS Code (Dev Containers > Attach). A cada minuto, o sincronizador compara um inventário desses arquivos. O que foi criado, alterado ou apagado lá dentro vai para a pasta e para o GitHub.
 
 O container não é reconstruído por causa de uma edição feita nele, então a sessão aberta continua. Ele só é reconstruído quando chega do GitHub uma mudança que ele ainda não tem. Nesse caso, o que foi editado lá dentro é guardado antes. O `iniciar.cmd` e o `parar.cmd` também guardam tudo antes de mexer no container.
 
