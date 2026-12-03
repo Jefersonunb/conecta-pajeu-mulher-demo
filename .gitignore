@@ -14,4 +14,5 @@ sincronizacao.log.1
 sincronizacao-status.txt
 sincronizacao-status.txt.tmp
 token-github.txt
-ferramentas/vozes/modelo/
+azure-fala.txt
+amostras-voz/

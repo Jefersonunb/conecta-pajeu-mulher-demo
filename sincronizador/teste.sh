@@ -130,6 +130,14 @@ echo 'x = "tok-falso-arquivo-987"' > "$P/app/lib/vaza.js"; ciclo
 confere "valor do token-github.txt também é bloqueado" '[ "$(estado)" = "Estado: BLOQUEADO" ]'
 rm -f "$P/app/lib/vaza.js" "$P/token-github.txt"; export SINC_GITHUB_TOKEN="tok-falso-123456"; ciclo
 
+# 6c. chave da Azure: o arquivo e o valor nunca vão ao GitHub
+printf 'abcdefghij0123456789CHAVEFALSA\nbrazilsouth\n' > "$P/azure-fala.txt"
+echo 'k = "abcdefghij0123456789CHAVEFALSA"' > "$P/app/lib/azvaza.js"; ciclo
+confere "chave da Azure num arquivo bloqueia o envio" '[ "$(estado)" = "Estado: BLOQUEADO" ] && grep -q "chave da Azure" "$P/sincronizacao-status.txt"'
+rm -f "$P/app/lib/azvaza.js"; ciclo; no_github
+confere "azure-fala.txt nunca vai ao GitHub" '[ "$(estado)" = "Estado: OK" ] && [ ! -e "$W/azure-fala.txt" ]'
+rm -f "$P/azure-fala.txt"
+
 # 7. edições em arquivos diferentes nos dois lados ao mesmo tempo
 echo 'lado computador' > "$P/app/lib/c.js"; echo 'lado github' > "$W/app/lib/g.js"; git -C "$W" add -A; git -C "$W" commit -qm g; git -C "$W" push -q origin main
 ciclo; no_github

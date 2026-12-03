@@ -82,6 +82,8 @@ sala-cooperacao-dados/
 sincronizacao-status.txt
 sincronizacao-status.txt.tmp
 token-github.txt
+azure-fala.txt
+amostras-voz/
 .git-danificado-*/
 primeiro-acesso.txt
 endereco-publico.txt
@@ -235,10 +237,13 @@ guarda() {
     for v in "${TT[@]}"; do v=$(echo "$v" | xargs); [ -n "$v" ] && { valores+=("$v"); nomes+=("termo proibido (SALA_TERMOS_PROIBIDOS)"); }; done
   fi
   [ -n "$TOKEN" ] && { valores+=("$TOKEN"); nomes+=("token do GitHub"); }
+  if [ -f "$P/azure-fala.txt" ]; then
+    while IFS= read -r v; do v=$(echo "${v#*=}" | tr -d ' \r\t\357\273\277'); [ "${#v}" -ge 16 ] && { valores+=("$v"); nomes+=("chave da Azure (azure-fala.txt)"); }; done < "$P/azure-fala.txt"
+  fi
   while IFS= read -r f; do
     [ -z "$f" ] && continue
     case "$f" in
-      .env|*/.env|token-github.txt|*.pfx|*.p12|*.pem|*.key|backups/*|app/dados/*|*.tgz|sala-cooperacao-dados/*) problemas+="- $f: tipo de arquivo que nunca vai ao GitHub"$'\n'; continue ;;
+      .env|*/.env|token-github.txt|azure-fala.txt|*.pfx|*.p12|*.pem|*.key|backups/*|app/dados/*|*.tgz|sala-cooperacao-dados/*) problemas+="- $f: tipo de arquivo que nunca vai ao GitHub"$'\n'; continue ;;
     esac
     if [ "$(gitp cat-file -s ":$f" 2>/dev/null || echo 0)" -gt 20971520 ]; then problemas+="- $f: maior que 20 MB"$'\n'; continue; fi
     local i

@@ -47,22 +47,22 @@ Sem Docker (Node 22 ou mais recente, sem dependências), rode `cd app && CONTAS_
 
 O logo, no alto de todas as telas, volta à página inicial: o início do Portal para a cidadã e a primeira tela do perfil para a equipe.
 
-## Novidades da v1.17: "Saiba mais" com voz de mulher, mais natural
+## Novidades da v1.17: "Saiba mais" com voz de mulher brasileira
 
-Os folhetos do "Saiba mais" agora têm gravações com voz feminina neural em português do Brasil: a voz Dora, do modelo aberto Kokoro-82M (licença Apache 2.0). As gravações foram geradas no próprio computador, sem mandar texto para serviços de fora.
-
-Na preparação para a fala:
-- siglas são ditas como se fala: "agá pê vê", "Crás", "cê pê éfe";
-- leis, horários e números concordam com a palavra seguinte: "duas horas", "vigésima semana", "Lei onze mil, cento e oito";
-- há pausas naturais entre o título, os parágrafos e os itens das listas.
-
-As gravações ficam em `app/public/audio/folhetos/`, com 40 kbps e 1 a 3 minutos cada.
+**Gravações:** os folhetos podem ter gravações com uma voz feminina brasileira da Microsoft Azure (vozes neurais pt-BR, como Francisca e Thalita).
+- **Gerador:** `ferramentas/vozes/gerar_vozes.py` (só Python 3, sem pacotes extras).
+- **Chave:** fica em `azure-fala.txt`, na raiz do projeto: a chave na primeira linha e a região na segunda. O arquivo nunca vai ao GitHub, e a guarda do sincronizador bloqueia qualquer arquivo que contenha a chave.
+- **Camada gratuita:** os 20 folhetos usam uns 20 mil caracteres, e a camada gratuita da Azure tem 500 mil por mês.
+- **Como gerar:**
+  1. `--amostras` grava um trecho em cada voz feminina disponível, na pasta `amostras-voz/`.
+  2. Depois de escolher a voz, `--voz pt-BR-FranciscaNeural` grava os folhetos em `app/public/audio/folhetos/`. O sincronizador leva as gravações ao container e ao GitHub.
+- **Primeira tentativa:** usava uma voz aberta, gerada no próprio computador. Foi retirada porque soava com sotaque de Portugal e pouco natural.
 
 **Regra de uso:** o app só toca uma gravação quando o texto do folheto é exatamente o que foi gravado (impressão digital no `manifest.json`).
-- Se a coordenação editar um folheto em Gestão > Conteúdos, ele volta a ser lido pela voz do aparelho até a gravação ser refeita com `python3 ferramentas/vozes/gerar_vozes.py --so <id>`.
-- Quando a coordenação envia um áudio declamado, ele continua tendo prioridade.
+- Se a coordenação editar um folheto, ele volta a ser lido pela voz do aparelho até a gravação ser refeita (`--so <id>`).
+- Um áudio declamado enviado pela coordenação continua tendo prioridade.
 
-**Voz do aparelho (reserva):** agora prefere uma voz feminina e natural em português do Brasil, como Francisca, Thalita, Luciana ou a do Google, nessa ordem de qualidade. Ela lê frase por frase, com pausas, o que também vale para o "Ouvir" das mensagens.
+**Voz do aparelho (reserva):** prefere uma voz feminina e natural em português do Brasil e lê frase por frase, com pausas. Isso também vale para o "Ouvir" das mensagens.
 
 ## Novidades da v1.16: sincronização entre o computador, o container e o GitHub
 
