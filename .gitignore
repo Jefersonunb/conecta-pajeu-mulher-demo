@@ -16,3 +16,5 @@ sincronizacao-status.txt.tmp
 token-github.txt
 azure-fala.txt
 amostras-voz/
+__pycache__/
+*.pyc
