@@ -164,6 +164,16 @@ function xilo(k, fundo) {
   return '<svg viewBox="0 0 74 74" aria-hidden="true"><rect width="74" height="74" fill="#000"/>' + motivos[k % motivos.length] + '</svg>';
 }
 const corDaCapa = i => ['#F3B6C3', '#F6D04D', '#B9DDB2', '#BFD6EE'][i % 4];
+// Gravações com voz feminina natural (ferramentas/vozes/gerar_vozes.py). Só valem para o texto exato que foi gravado;
+// se a coordenação editar o folheto, volta a voz do aparelho até a gravação ser refeita.
+let GRAVACOES = null, carregandoGravacoes = false;
+function gravacaoDoFolheto(art) {
+  if (!GRAVACOES && !carregandoGravacoes) { carregandoGravacoes = true; fetch('audio/folhetos/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(m => { GRAVACOES = m || { itens: {} }; scheduleRender(); }).catch(() => { GRAVACOES = { itens: {} }; }); }
+  const g = GRAVACOES && GRAVACOES.itens && GRAVACOES.itens[art.id];
+  if (!g || g.impressao !== impressaoTexto(textoDoConteudo(art))) return null;
+  const s = g.segundos || 0;
+  return { src: 'audio/folhetos/' + g.arquivo + '?v=' + g.impressao, min: s ? (s >= 60 ? Math.floor(s / 60) + ' min' + (s % 60 >= 10 ? ' ' + (s % 60) + ' s' : '') : s + ' s') : '' };
+}
 const textoDoConteudo = c => [c.titulo].concat((c.corpo || []).map(x => x && x.estrofe ? x.estrofe.join('. ') : Array.isArray(x) ? x.join('. ') : x)).join('. ');
 const TEMAS_PADRAO = { gravidez: 'Gravidez', posparto: 'Depois do parto e o bebê', prevencao: 'Prevenção e vacinas', protecao: 'Direitos e proteção', vida: 'Fases da vida' };
 const temasConteudo = () => (S.publico && S.publico.temasConteudo) || TEMAS_PADRAO;
@@ -182,7 +192,9 @@ function viewSaiba() {
   if (art) {
     const corpo = art.corpo.map(p => p && p.estrofe ? '<p class="estrofe">' + p.estrofe.map(esc).join('<br>') + '</p>' : Array.isArray(p) ? '<ul>' + p.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>' : '<p>' + esc(p) + '</p>').join('');
     const chave = 'ct-' + art.id;
+    const grav = gravacaoDoFolheto(art);
     const ouvir = art.audio ? '<button class="tocar" data-act="tocar" data-src="api/publico/audio/' + esc(art.id) + '?v=' + (art.audio.at || 0) + '" data-id="' + chave + '">' + (tocandoId === chave ? '■ Parar' : '▶ Ouvir a declamação') + '</button>'
+      : grav ? '<button class="tocar" data-act="tocar" data-src="' + esc(grav.src) + '" data-id="' + chave + '">' + (tocandoId === chave ? '■ Parar' : '▶ Ouvir' + (grav.min ? ' <small>(' + grav.min + ')</small>' : '')) + '</button>'
       : podeFalar() ? '<button class="tocar" data-act="falar" data-k="' + chave + '" data-txt="' + esc(textoDoConteudo(art)) + '">' + (falando === chave ? '■ Parar' : '▶ Ouvir') + '</button>' : '';
     const tema = temaDe(art);
     const irmaos = lista.map((c, i) => [c, i]).filter(([c]) => c.id !== art.id && temaDe(c) === tema).slice(0, 4);

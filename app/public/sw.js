@@ -1,5 +1,5 @@
 // Guarda a casca do app para abrir sem internet e recebe os avisos (Web Push). A API nunca é guardada em cache.
-const CACHE = 'cpm-v1.16.0';
+const CACHE = 'cpm-v1.17.0';
 const CASCA = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-maskable.svg', 'js/tema.js', 'js/regras-cuidado.js', 'js/base.js', 'js/equipe.js', 'js/gestao.js', 'js/portal.js', 'js/cofre.js', 'js/tele.js', 'js/agenda.js', 'js/cuidado.js', 'js/acoes.js', 'js/rede.js', 'sala.html', 'js/sala.js', 'cooperacao.html', 'js/cooperacao.js',
   'fonts/atkinson-hyperlegible-latin-400-normal.woff2', 'fonts/atkinson-hyperlegible-latin-700-normal.woff2', 'fonts/atkinson-hyperlegible-latin-400-italic.woff2',
   'fonts/archivo-latin-600-normal.woff2', 'fonts/archivo-latin-800-normal.woff2', 'fonts/archivo-latin-900-normal.woff2',
@@ -9,7 +9,7 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/api/')) return;
-  e.respondWith(fetch(e.request).then(r => { const copia = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copia)); return r; }).catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
+  e.respondWith(fetch(e.request).then(r => { if (r.status === 200 && !e.request.headers.has('range')) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copia)).catch(() => {}); } return r; }).catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
 });
 // Aviso recebido: mostra a notificação. O texto vem do servidor e nunca traz dado clínico.
 self.addEventListener('push', e => {

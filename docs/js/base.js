@@ -577,17 +577,36 @@ aplicarLetra();
 /* ====================== Ouvir: leitura em voz alta e mensagens de voz ====================== */
 const podeFalar = () => 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 let falando = null;
+// Voz do aparelho (reserva quando não há gravação): prefere voz feminina, natural, em português do Brasil.
+const VOZ_FEMININA = /francisca|thalita|leila|yara|luciana|vit[oó]ria|fernanda|raquel|helo[ií]sa|joana|camila|maria|female|feminin|mulher|google portugu[eê]s do brasil/i;
+const VOZ_MASCULINA = /ant[oô]nio|daniel|donato|f[aá]bio|j[uú]lio|humberto|val[eé]rio|nicolau|felipe|ricardo|male\b|masculin/i;
+const VOZ_NATURAL = /natural|online|neural|premium|enhanced|aprimorad|wavenet|studio/i;
+function vozPreferida() {
+  const vs = podeFalar() ? speechSynthesis.getVoices() : [];
+  const nota = v => (/^pt[-_]BR/i.test(v.lang) ? 100 : /^pt/i.test(v.lang) ? 40 : -999) + (VOZ_FEMININA.test(v.name) ? 50 : 0) - (VOZ_MASCULINA.test(v.name) ? 80 : 0) + (VOZ_NATURAL.test(v.name) ? 30 : 0) + (v.localService ? 0 : 5);
+  return vs.slice().sort((x, y) => nota(y) - nota(x)).find(v => nota(v) > 0) || null;
+}
+if (podeFalar() && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => {});
+// Frases curtas, uma de cada vez: pausas naturais entre elas e sem o corte que alguns navegadores fazem em textos longos.
+const frasesParaFala = txt => String(txt || '').replace(/\s*\(\d{2,3}\/\d{2,3}\)/g, '').replace(/([.!?:;])\s*\./g, '$1').split(/(?<=[.!?:;])\s+/).map(f => f.trim()).filter(Boolean);
 function falar(txt, chave) {
   if (!podeFalar()) return;
   speechSynthesis.cancel();
   if (falando === chave) { falando = null; render(); return; }
-  const u = new SpeechSynthesisUtterance(String(txt || ''));
-  u.lang = 'pt-BR'; u.rate = 0.95;
-  const voz = speechSynthesis.getVoices().find(v => /^pt[-_]BR/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^pt/i.test(v.lang));
-  if (voz) u.voice = voz;
-  u.onend = u.onerror = () => { if (falando === chave) { falando = null; scheduleRender(); } };
-  falando = chave; speechSynthesis.speak(u); render();
+  const voz = vozPreferida(); const frases = frasesParaFala(txt);
+  falando = chave;
+  frases.forEach((f, i) => {
+    const u = new SpeechSynthesisUtterance(f);
+    u.lang = 'pt-BR'; u.rate = 0.96; u.pitch = voz && VOZ_FEMININA.test(voz.name) ? 1.0 : 1.15;
+    if (voz) u.voice = voz;
+    if (i === frases.length - 1) u.onend = () => { if (falando === chave) { falando = null; scheduleRender(); } };
+    u.onerror = () => { if (falando === chave) { falando = null; scheduleRender(); } };
+    speechSynthesis.speak(u);
+  });
+  render();
 }
+// Impressão digital do texto (FNV-1a 32 bits): a gravação só vale para o texto exato que foi gravado.
+function impressaoTexto(t) { let h = 0x811c9dc5; t = String(t || ''); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
 const botaoOuvir = (txt, chave, rotulo) => podeFalar() ? '<button type="button" class="ouvir" data-act="falar" data-k="' + esc(chave) + '" data-txt="' + esc(txt) + '" aria-pressed="' + (falando === chave) + '">' + (falando === chave ? '■ Parar' : '▶ ' + (rotulo || 'Ouvir')) + '</button>' : '';
 // Uma mensagem de voz por vez
 let tocador = null, tocandoId = null;

@@ -1,4 +1,4 @@
-# Conecta Pajeú Mulher — versão demo (v1.16.0)
+# Conecta Pajeú Mulher — versão demo (v1.17.0)
 
 > [!WARNING]
 > **VERSÃO DE DEMONSTRAÇÃO, SÓ PARA TESTE.**
@@ -46,6 +46,23 @@ No Windows, dê dois cliques em `iniciar.cmd`. Depois abra http://localhost:8080
 Sem Docker (Node 22 ou mais recente, sem dependências), rode `cd app && CONTAS_TESTE=1 node server.js`. Os testes rodam com `cd app && npm test`.
 
 O logo, no alto de todas as telas, volta à página inicial: o início do Portal para a cidadã e a primeira tela do perfil para a equipe.
+
+## Novidades da v1.17: "Saiba mais" com voz de mulher, mais natural
+
+Os folhetos do "Saiba mais" agora têm gravações com voz feminina neural em português do Brasil: a voz Dora, do modelo aberto Kokoro-82M (licença Apache 2.0). As gravações foram geradas no próprio computador, sem mandar texto para serviços de fora.
+
+Na preparação para a fala:
+- siglas são ditas como se fala: "agá pê vê", "Crás", "cê pê éfe";
+- leis, horários e números concordam com a palavra seguinte: "duas horas", "vigésima semana", "Lei onze mil, cento e oito";
+- há pausas naturais entre o título, os parágrafos e os itens das listas.
+
+As gravações ficam em `app/public/audio/folhetos/`, com 40 kbps e 1 a 3 minutos cada.
+
+**Regra de uso:** o app só toca uma gravação quando o texto do folheto é exatamente o que foi gravado (impressão digital no `manifest.json`).
+- Se a coordenação editar um folheto em Gestão > Conteúdos, ele volta a ser lido pela voz do aparelho até a gravação ser refeita com `python3 ferramentas/vozes/gerar_vozes.py --so <id>`.
+- Quando a coordenação envia um áudio declamado, ele continua tendo prioridade.
+
+**Voz do aparelho (reserva):** agora prefere uma voz feminina e natural em português do Brasil, como Francisca, Thalita, Luciana ou a do Google, nessa ordem de qualidade. Ela lê frase por frase, com pausas, o que também vale para o "Ouvir" das mensagens.
 
 ## Novidades da v1.16: sincronização entre o computador, o container e o GitHub
 
