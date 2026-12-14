@@ -198,12 +198,16 @@ function backupDiario() {
   fs.mkdirSync(BACKUP_DIR, { recursive: true });
   const dia = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
   const base = path.join(BACKUP_DIR, `conecta-${dia}.db`), arq = CHAVE_BACKUP ? base + '.cpm' : base;
-  if (fs.existsSync(arq)) return;
-  if (fs.existsSync(base)) fs.unlinkSync(base);
-  db.exec(`VACUUM INTO '${base.replace(/'/g, "''")}'`);
-  if (CHAVE_BACKUP) { fs.writeFileSync(arq, cifrarArquivo(fs.readFileSync(base), CHAVE_BACKUP), { mode: 0o600 }); fs.unlinkSync(base); }
   const manter = dir => { const todos = fs.readdirSync(dir).filter(f => /^conecta-\d{4}-\d{2}-\d{2}\.db(\.cpm)?$/.test(f)).sort(); for (const f of todos.slice(0, Math.max(0, todos.length - 14))) fs.unlinkSync(path.join(dir, f)); };
-  manter(BACKUP_DIR);
+  const jaFeita = fs.existsSync(arq);
+  // A cópia do dia já existe: só falta levá-la à pasta externa, se ela ainda não estiver lá (ex.: pasta ligada depois).
+  if (jaFeita && (!BACKUP_EXTERNO || fs.existsSync(path.join(BACKUP_EXTERNO, path.basename(arq))))) return;
+  if (!jaFeita) {
+    if (fs.existsSync(base)) fs.unlinkSync(base);
+    db.exec(`VACUUM INTO '${base.replace(/'/g, "''")}'`);
+    if (CHAVE_BACKUP) { fs.writeFileSync(arq, cifrarArquivo(fs.readFileSync(base), CHAVE_BACKUP), { mode: 0o600 }); fs.unlinkSync(base); }
+    manter(BACKUP_DIR);
+  }
   if (BACKUP_EXTERNO) {
     try { fs.mkdirSync(BACKUP_EXTERNO, { recursive: true }); fs.copyFileSync(arq, path.join(BACKUP_EXTERNO, path.basename(arq))); manter(BACKUP_EXTERNO); stParSet.run('backup_externo_ultimo', String(Date.now())); }
     catch (e) { console.error('Falha ao copiar a cópia de segurança para BACKUP_EXTERNO:', e.message); stParSet.run('backup_externo_erro', String(Date.now()) + ' ' + e.message.slice(0, 200)); }
