@@ -56,3 +56,6 @@ SINC_INTERVALO=60
 # Termos que nunca podem ir ao GitHub (separados por vírgula). Valores de senhas, chaves,
 # tokens e e-mails deste arquivo já são bloqueados automaticamente.
 SALA_TERMOS_PROIBIDOS=
+# Pasta do computador que recebe as cópias de segurança (cifradas com CHAVE_BACKUP) a cada 6 horas, fora do Docker.
+# Windows + Docker Desktop: /run/desktop/mnt/host/c/Users/<usuário>/PycharmProjects/conecta-pajeu-mulher/backups
+COPIA_EXTERNA=

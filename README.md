@@ -47,6 +47,14 @@ Sem Docker (Node 22 ou mais recente, sem dependências), rode `cd app && CONTAS_
 
 O logo, no alto de todas as telas, volta à página inicial: o início do Portal para a cidadã e a primeira tela do perfil para a equipe.
 
+## Cópias de segurança fora do Docker (14/12/2026)
+
+Em dezembro, o volume de dados do Docker foi apagado e o banco recomeçou vazio. Para que isso não volte a acontecer, o app grava uma cópia cifrada do banco a cada 6 horas numa pasta do computador, fora do Docker.
+- A cifra usa a `CHAVE_BACKUP`.
+- A pasta é a indicada em `COPIA_EXTERNA` no `.env`. No Windows com Docker Desktop, use o caminho no formato `/run/desktop/mnt/host/c/Users/<usuário>/.../backups`.
+- As cópias ficam em `conecta-AAAA-MM-DD.db.cpm`. Para restaurar, use `node tools/restaurar-backup.mjs`.
+- Sem `COPIA_EXTERNA`, as cópias vão para um volume separado do Docker.
+
 ## Novidades da v1.17: "Saiba mais" com voz de mulher brasileira
 
 **Gravações:** os folhetos podem ter gravações com uma voz feminina brasileira da Microsoft Azure (vozes neurais pt-BR, como Francisca e Thalita).

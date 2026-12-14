@@ -51,8 +51,9 @@ services:
       CHAVE_SEGREDOS: ${CHAVE_SEGREDOS:-}
       # Chave das cópias de segurança cifradas (.cpm). Restaure com: node tools/restaurar-backup.mjs
       CHAVE_BACKUP: ${CHAVE_BACKUP:-}
-      # Pasta (montada no contêiner) que recebe uma cópia diária fora do volume de dados. Ex.: /copia-externa
-      BACKUP_EXTERNO: ${BACKUP_EXTERNO:-}
+      # Pasta (montada no contêiner) que recebe uma cópia a cada 6 horas fora do volume de dados (padrão: /copia-externa,
+      # ligada à pasta de COPIA_EXTERNA, logo abaixo). Vazio desliga.
+      BACKUP_EXTERNO: ${BACKUP_EXTERNO:-/copia-externa}
       # Endereços dos proxies/túneis confiáveis: só deles o servidor aceita o IP real do visitante (X-Forwarded-For)
       PROXIES_CONFIAVEIS: ${PROXIES_CONFIAVEIS:-127.0.0.1,::1,172.16.0.0/12}
       # Guarda dos dados (dias): pedidos sem cadastro depois de resolvidos e registros de acesso (auditoria)
@@ -74,6 +75,11 @@ services:
       # pela coordenação no próprio sistema (Gestão > Integrações).
     volumes:
       - conecta-dados:/dados
+      # Cópias de segurança FORA do Docker (sobrevivem se o Docker apagar o volume de dados). No .env, COPIA_EXTERNA
+      # aponta para uma pasta do computador; no Windows com Docker Desktop, use o caminho no formato
+      # /run/desktop/mnt/host/c/Users/<usuário>/.../backups (funciona também quando o sincronizador reconstrói o app).
+      # Sem COPIA_EXTERNA, as cópias vão para um volume do Docker separado.
+      - ${COPIA_EXTERNA:-copia-externa}:/copia-externa
     restart: unless-stopped
 
   # Repositório FHIR R4 local de código aberto (HAPI FHIR). Leva 1 a 2 minutos para subir e usa ~1,5 GB de memória.
@@ -144,3 +150,4 @@ services:
 
 volumes:
   conecta-dados:
+  copia-externa:
