@@ -130,10 +130,55 @@ function viewAjuda(logada) {
   return '<section class="card" style="border:2px solid var(--urg-solid)"><div class="row between"><h2 style="margin:0">Preciso de ajuda</h2><button class="btn danger sm" data-act="sair-rapido">Sair rápido</button></div>'
     + '<p class="small" style="margin:0">O botão <b>Sair rápido</b> fecha esta página na hora e abre uma busca sobre o tempo.</p>'
     + '<div class="stack" style="gap:8px">' + tel('190', 'Polícia', 'Em perigo agora') + tel('180', 'Central de Atendimento à Mulher', 'Gratuito, 24 horas, não precisa dizer o nome') + tel('192', 'SAMU', 'Emergência de saúde') + tel('188', 'CVV', 'Apoio emocional, 24 horas') + '</div>'
+    + '<p class="small" style="margin:0"><b>Ligue 180 por escrito:</b> WhatsApp <a href="https://wa.me/556196100180" target="_blank" rel="noopener noreferrer" class="num">(61) 9610-0180</a> ou e-mail central180@mulheres.gov.br. Também atende em Libras.</p>'
     + '<p class="small" style="margin:0"><b>Violência sexual:</b> procure um serviço de saúde o quanto antes, de preferência em até 72 horas. O atendimento é imediato, gratuito e não depende de boletim de ocorrência.</p>'
     + ('<p class="small" style="margin:0"><b>Apoio psicológico gratuito, a distância:</b> o SUS tem teleatendimento para mulheres em situação de violência. Peça na sua unidade de saúde ou procure no <a href="https://meususdigital.saude.gov.br" target="_blank" rel="noopener">Meu SUS Digital</a>.</p>') + '</section>'
+    + planoSeguranca()
     + (logada ? formPedidoSigilosoPortal() : formPedidoPublico(true));
 }
+/* ---------- Plano de segurança (v1.18) ----------
+   Inspirado nos aplicativos de decisão e plano de segurança avaliados em ensaios (myPlan) e nos fatores do Formulário
+   Nacional de Avaliação de Risco (Lei 14.149/2021). Fica só na memória desta página: nada é enviado ao servidor nem
+   guardado no aparelho, e o "Sair rápido" apaga tudo. Não é avaliação de risco oficial: orienta a procurar a rede. */
+const PLANO_SEG = { aberto: false, riscos: {}, feitos: {} };
+const RISCOS_SEG = [
+  ['ameaca_arma', 'Ele já ameaçou você com faca, arma de fogo ou outro objeto'], ['ameaca_morte', 'Ele já ameaçou matar você, seus filhos ou alguém da família'],
+  ['enforcar', 'Ele já tentou enforcar, sufocar ou afogar você'], ['piorando', 'As agressões estão ficando mais frequentes ou mais graves'],
+  ['separacao', 'Você se separou ou quer se separar há pouco tempo'], ['controle', 'Ele tem ciúme excessivo, controla seu celular, seu dinheiro ou aonde você vai'],
+  ['medida', 'Ele já descumpriu uma medida protetiva'], ['gravidez', 'Você está grávida ou teve bebê há pouco tempo'], ['alcool', 'Ele usa álcool ou drogas e fica mais violento']
+];
+const GRAVES_SEG = ['ameaca_arma', 'ameaca_morte', 'enforcar', 'medida'];
+const PASSOS_SEG = [
+  ['docs', 'Separei os documentos (RG, CPF, cartão do SUS, certidões dos filhos) ou deixei cópias com alguém de confiança'],
+  ['codigo', 'Combinei uma palavra ou sinal com uma vizinha, amiga ou parente para chamar ajuda (190)'],
+  ['telefones', 'Sei de cor um ou dois telefones importantes e o 180'],
+  ['saida', 'Sei para onde ir e como chegar se precisar sair de casa às pressas (casa de alguém, delegacia, CREAS)'],
+  ['reserva', 'Guardei um pouco de dinheiro, uma chave reserva e os remédios de uso contínuo num lugar fácil'],
+  ['criancas', 'Os filhos sabem ligar 190 e para onde correr'],
+  ['celular', 'Mantenho o celular carregado e apago o histórico do navegador depois de usar este site']
+];
+function planoSeguranca() {
+  const P = PLANO_SEG;
+  if (!P.aberto) return '<section class="card stack"><h2 style="margin:0">Plano de segurança</h2><p class="small" style="margin:0">Algumas perguntas para pensar na sua segurança e montar um plano. Nada do que você marcar é enviado nem fica guardado.</p><div><button class="btn outline" data-act="plano-seg" data-v="abrir">Montar meu plano</button></div></section>';
+  const marcados = Object.keys(P.riscos).filter(k => P.riscos[k]), grave = marcados.some(k => GRAVES_SEG.includes(k));
+  return '<section class="card stack" aria-live="polite"><div class="row between"><h2 style="margin:0">Plano de segurança</h2><button class="btn ghost sm" data-act="plano-seg" data-v="fechar">Fechar e apagar</button></div>'
+    + '<p class="small muted" style="margin:0">Só nesta tela, sem salvar. Marque o que acontece com você.</p>'
+    + '<fieldset class="stack" style="gap:6px;border:0;padding:0;margin:0"><legend class="t" style="margin-bottom:6px">Sinais de perigo</legend>' + RISCOS_SEG.map(([k, t]) => '<label class="check"><input type="checkbox" data-act="plano-seg" data-v="r:' + k + '"' + (P.riscos[k] ? ' checked' : '') + '>' + esc(t) + '</label>').join('') + '</fieldset>'
+    + (grave ? '<div class="banner urg" role="alert"><span><b>Há sinais de risco grave para a sua vida.</b> Não espere: ligue 190 se estiver em perigo agora, ou 180 para orientação. Você pode pedir medida protetiva na delegacia, na Defensoria ou no Ministério Público, sem boletim de ocorrência.</span></div>'
+      : marcados.length ? '<div class="banner warn" role="status"><span><b>Você marcou ' + marcados.length + ' sinal(is) de perigo.</b> A violência costuma piorar com o tempo. Converse com o CREAS, a equipe de saúde ou o 180 para montar um plano com apoio.</span></div>' : '')
+    + '<fieldset class="stack" style="gap:6px;border:0;padding:0;margin:0"><legend class="t" style="margin-bottom:6px">Meu plano</legend>' + PASSOS_SEG.map(([k, t]) => '<label class="check"><input type="checkbox" data-act="plano-seg" data-v="p:' + k + '"' + (P.feitos[k] ? ' checked' : '') + '>' + esc(t) + '</label>').join('') + '</fieldset>'
+    + '<p class="small" style="margin:0">Feito ' + PASSOS_SEG.filter(([k]) => P.feitos[k]).length + ' de ' + PASSOS_SEG.length + '. Para encontrar o CREAS, a delegacia e a Defensoria da sua cidade, veja <button class="linkbtn" data-act="' + (S.eu ? 'portal-aba' : 'login-modo') + '" data-v="rede">Direitos e rede de proteção</button>.</p></section>';
+}
+document.addEventListener('change', e => {
+  const t = e.target; if (!t || t.dataset.act !== 'plano-seg') return;
+  const v = t.dataset.v || ''; if (v.startsWith('r:')) PLANO_SEG.riscos[v.slice(2)] = t.checked; else if (v.startsWith('p:')) PLANO_SEG.feitos[v.slice(2)] = t.checked;
+  render();
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('button[data-act="plano-seg"]'); if (!t) return;
+  if (t.dataset.v === 'abrir') PLANO_SEG.aberto = true; else { PLANO_SEG.aberto = false; PLANO_SEG.riscos = {}; PLANO_SEG.feitos = {}; }
+  render();
+});
 function viewMovelPublico() {
   const P = S.publico; if (!P) return '<div class="loading">Carregando…</div>';
   if (!P.acoes.length) return '<section class="card"><h2>Unidade móvel</h2><p>Nenhuma ação marcada no momento. Acompanhe por aqui ou pergunte na sua unidade.</p></section>';

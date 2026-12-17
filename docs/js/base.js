@@ -73,7 +73,7 @@ const ROLES = {
   enfermeira:   { label: 'Unidade de saúde', curto: 'Unidade', views: [['inicio', 'Início'], ['agenda', 'Agenda'], ['mensagens', 'Pedidos'], ['mulheres', 'Mulheres'], ['dia', 'Lista do dia'], ['indicadores', 'Indicadores'], ['alertas', 'Alertas'], ['novo', 'Teleinterconsulta'], ['teleconsultas', 'Teleconsultas']] },
   regulacao:    { label: 'Regulação', curto: 'Regulação', views: [['fila', 'Fila regional'], ['agenda', 'Agenda'], ['teleconsultas', 'Teleconsultas']] },
   especialista: { label: 'Especialista', curto: 'Especialista', views: [['consultas', 'Consultas'], ['atendimento', 'Atendimento'], ['teleconsultas', 'Teleconsultas']] },
-  gestao:       { label: 'Gestão', curto: 'Gestão', views: [['painel', 'Painel'], ['movel', 'Unidade móvel'], ['teleconsultas', 'Teleconsultas'], ['conteudos', 'Conteúdos'], ['unidades', 'Unidades'], ['usuarios', 'Usuários'], ['integracoes', 'Integrações'], ['registros', 'Registros'], ['acessos', 'Acessos (LGPD)']] },
+  gestao:       { label: 'Gestão', curto: 'Gestão', views: [['painel', 'Painel'], ['movel', 'Unidade móvel'], ['teleconsultas', 'Teleconsultas'], ['conteudos', 'Conteúdos'], ['protocolos', 'Protocolos'], ['unidades', 'Unidades'], ['usuarios', 'Usuários'], ['integracoes', 'Integrações'], ['registros', 'Registros'], ['acessos', 'Acessos (LGPD)']] },
   rede:         { label: 'Rede de proteção', curto: 'Rede', views: [['recebidos', 'Encaminhamentos'], ['encaminhamentos', 'Encaminhamentos'], ['comunicacoes', 'Comunicações (Lei 13.931)'], ['servicos', 'Rede de serviços'], ['participacao', 'Participação'], ['relatorio', 'Relatório']] }
 };
 const ICONS = {
@@ -96,6 +96,7 @@ const ICONS = {
   painel: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   unidades: '<path d="M3 21h18M5 21V8l7-5 7 5v13M10 21v-5h4v5M10 11h4"/>',
   integracoes: '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.6 10.5l6.8-3M8.6 13.5l6.8 3"/>',
+  protocolos: '<path d="M9 3h6v4H9zM6 5H5v16h14V5h-1"/><path d="M9 12l2 2 4-4M9 17h6"/>',
   registros: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
   acessos: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   usuarios: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
@@ -149,12 +150,8 @@ const waLink = (t, txt) => telDig(t) ? 'https://wa.me/55' + telDig(t) + (txt ? '
 const telLink = t => telDig(t) ? 'tel:+55' + telDig(t) : '';
 const smsLink = (t, txt) => telDig(t) ? 'sms:+55' + telDig(t) + (txt ? '?body=' + encodeURIComponent(txt) : '') : '';
 
-function classificar(s, d, sintoma) {
-  if (s >= 160 || d >= 110) return 'urgente';
-  if (sintoma && (s >= 140 || d >= 90)) return 'urgente';
-  if (s >= 140 || d >= 90 || sintoma) return 'atencao';
-  return 'ok';
-}
+// Limites do protocolo versionado 'pa-gestacao' (regras-cuidado.js)
+const classificar = (s, d, sintoma) => REGRAS_CUIDADO.classificarPA(s, d, sintoma);
 function prioridade(p, pac) {
   const partes = [];
   const r = { alto: 40, medio: 20, baixo: 0 }[p.risco] || 0; partes.push(['Risco clínico ' + ({ alto: 'alto', medio: 'médio', baixo: 'baixo' }[p.risco] || ''), r]);
@@ -193,6 +190,9 @@ const acaoInicio = a => new Date(a.data + 'T' + (a.hora || '08:00') + ':00-03:00
 function sairRapido() {
   try { fetch('api/sair', { method: 'POST', keepalive: true, headers: { 'X-Cliente': CLIENTE } }); } catch (e) {}
   try { sessionStorage.clear(); } catch (e) {}
+  // v1.18: fora da equipe, apaga também o que o Conecta guardou neste aparelho (tela, avisos vistos, rascunhos)
+  try { if (!S.eu || S.eu.perfil === 'cidada') Object.keys(localStorage).filter(k => k.startsWith('cpm-')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  try { if (typeof PLANO_SEG !== 'undefined') { PLANO_SEG.riscos = {}; PLANO_SEG.feitos = {}; } } catch (e) {}
   location.replace('https://www.google.com.br/search?q=previs%C3%A3o+do+tempo');
 }
 

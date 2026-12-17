@@ -2,7 +2,7 @@
 /* Conecta Pajeú Mulher — gestão, assinatura, registros (LEDI/FHIR) e janelas */
 
 function viewGestao() {
-  const fn = { painel: gPainel, movel: gMovel, conteudos: gConteudos, unidades: gUnidades, usuarios: gUsuarios, integracoes: gIntegracoes, registros: gRegistros, acessos: gAcessos }[UI.view] || gPainel;
+  const fn = { painel: gPainel, movel: gMovel, conteudos: gConteudos, protocolos: gProtocolos, unidades: gUnidades, usuarios: gUsuarios, integracoes: gIntegracoes, registros: gRegistros, acessos: gAcessos }[UI.view] || gPainel;
   return fn();
 }
 const kpi = (v, l) => '<div class="kpi"><span class="v">' + esc(v) + '</span><span class="l">' + esc(l) + '</span></div>';
@@ -78,8 +78,37 @@ function gUnidades() {
   const d = UI.draft.un;
   return '<div class="pagehead"><div class="stack" style="gap:4px"><span class="eyebrow">Cadastros</span><h1>Unidades de saúde</h1><p>Os códigos CNES e INE vão em cada ficha enviada ao e-SUS APS. Use os códigos oficiais do CNES.</p></div></div>'
     + (lista.length ? '<div class="tablebox"><table><thead><tr><th>Unidade</th><th>Município (IBGE)</th><th>CNES</th><th>INE</th><th>Telefone</th><th></th></tr></thead><tbody>' + lista.map(([id, u]) => '<tr><td><b>' + esc(u.nome) + '</b>' + (u.ativo ? '' : ' <span class="tag t-baixa">Inativa</span>') + '</td><td>' + esc(u.municipio) + ' <span class="small muted num">' + esc(u.ibge) + '</span></td><td class="num">' + esc(u.cnes) + '</td><td class="num">' + esc(u.ine || '—') + '</td><td>' + esc(u.telefone || '—') + '</td><td><button class="btn ghost sm" data-act="editar-un" data-id="' + id + '">Editar</button></td></tr>').join('') + '</tbody></table></div>' : '')
+    + cardTerritorio()
     + '<section class="card"><h2>Nova unidade</h2>' + formUnidade(d, 'formun') + '</section>';
 }
+// Território (v1.18): o cadastro de estabelecimentos é dado, não código. A administração amplia o cadastro importando
+// uma planilha do CNES (modelo do Conecta ou o arquivo tbEstabelecimento da base do CNES, filtrado pelo Pajeú).
+function cardTerritorio() {
+  if (S.territorio === undefined) { S.territorio = null; api('GET', 'unidades/territorio').then(r => { S.territorio = r; render(); }).catch(() => { S.territorio = { erro: true }; render(); }); }
+  const t = S.territorio, r = S.territorioRes;
+  const faltam = t && t.municipios ? t.municipios.filter(m => !m.estabelecimentos) : [];
+  return '<section class="card stack"><h2>Território e importação do CNES</h2>'
+    + '<p class="small muted">O cadastro de estabelecimentos fica num arquivo de dados e no banco, não no código. Para incluir as unidades de outra cidade do Pajeú, importe uma planilha do CNES: o modelo do Conecta (separado por ponto e vírgula) ou o arquivo tbEstabelecimento da base de dados do CNES. Só entram estabelecimentos públicos dos 17 municípios do Pajeú. Campos vazios na planilha não apagam o que já foi conferido (horário, serviços, equipes).</p>'
+    + (!t ? '<p class="muted small">Carregando…</p>' : t.erro ? '<p class="small">Não foi possível carregar o resumo do território.</p>'
+      : '<div class="tablebox" style="border:0"><table><thead><tr><th>Município</th><th style="text-align:right">Estabelecimentos</th></tr></thead><tbody>' + t.municipios.map(m => '<tr><td>' + esc(m.municipio) + ' <span class="small muted num">' + esc(m.ibge) + '</span></td><td class="num" style="text-align:right">' + (m.estabelecimentos || '<span class="muted">a importar</span>') + '</td></tr>').join('') + '</tbody></table></div>'
+        + '<p class="small muted">' + esc(t.fonte) + (faltam.length ? '. Faltam ' + faltam.length + ' município(s).' : '.') + '</p>')
+    + '<div class="row" style="flex-wrap:wrap;gap:8px"><label class="btn outline sm" style="cursor:pointer">Importar planilha do CNES<input type="file" id="cnes-arquivo" accept=".csv,text/csv,text/plain" style="position:absolute;width:1px;height:1px;opacity:0"></label><a class="btn ghost sm" href="api/unidades/modelo.csv" download>Baixar o modelo</a></div>'
+    + (r ? '<div class="banner ' + (r.ok ? 'ok' : 'warn') + ' small" role="status">' + r.html + '</div>' : '')
+    + '</section>';
+}
+const MOTIVOS_CNES = { foraDoTerritorio: 'fora do Pajeú', privado: 'privados', tipoNaoAtendido: 'de tipo que não entra no Portal', semCnes: 'sem CNES', semNome: 'sem nome' };
+document.addEventListener('change', async ev => {
+  const inp = ev.target; if (!inp || inp.id !== 'cnes-arquivo' || !inp.files || !inp.files[0]) return;
+  const arq = inp.files[0]; S.territorioRes = { ok: true, html: 'Importando ' + esc(arq.name) + '…' }; render();
+  try {
+    const resp = await fetch('api/unidades/importar-cnes', { method: 'POST', headers: { 'X-Cliente': CLIENTE, 'Content-Type': 'text/csv' }, body: arq });
+    const j = await resp.json().catch(() => ({}));
+    const ign = Object.entries(j.ignorados || {}).map(([k, n]) => n + ' ' + (MOTIVOS_CNES[k] || k)).join(', ');
+    if (!resp.ok) S.territorioRes = { ok: false, html: esc(j.erro || 'Erro ' + resp.status) + (ign ? '<br>Linhas ignoradas: ' + esc(ign) + '.' : '') };
+    else { S.territorioRes = { ok: true, html: '<b>' + j.importados + ' estabelecimento(s) importado(s); ' + j.unidadesNovas + ' unidade(s) nova(s) no cadastro.</b>' + (ign ? '<br>Linhas ignoradas: ' + esc(ign) + '.' : '') + '<br>Confira INE e telefone de cada unidade nova na tabela acima.' }; S.territorio = j.resumo; await carregarConfig(); }
+  } catch (e) { S.territorioRes = { ok: false, html: 'Sem conexão com o servidor.' }; }
+  inp.value = ''; render();
+});
 function formUnidade(d, idForm) {
   const p = idForm === 'formun' ? 'un' : 'unEd';
   return '<form id="' + idForm + '" class="stack"><div class="grid g2" style="gap:10px">'
@@ -249,7 +278,7 @@ async function salvarConteudo() {
 function gRegistros() {
   const co = all('pedidos').filter(p => p.status === 'concluido' && S.data.pacientes[p.pac]).sort((a, b) => b.concluidoEm - a.concluidoEm);
   return '<div class="pagehead"><div class="stack" style="gap:4px"><span class="eyebrow">Interoperabilidade</span><h1>Registros gerados</h1><p>Cada teleinterconsulta assinada gera a ficha para o e-SUS APS e o documento FHIR.</p></div></div>'
-    + (co.length ? '<div class="tablebox"><table><thead><tr><th>Assinado</th><th>Mulher</th><th>Especialista</th><th>CID-10</th><th>PEC</th><th></th></tr></thead><tbody>' + co.map(p => { const pac = S.data.pacientes[p.pac]; return '<tr><td class="num">' + fmtDH(p.concluidoEm) + '</td><td>' + esc(pac.nome) + '</td><td>' + esc(p.assinadoPor || espNome(p.esp)) + '</td><td>' + esc(p.registro.cid) + '</td><td>' + pecTag(p) + '</td><td><button class="btn ghost sm" data-act="ver-interop" data-id="' + p.id + '">Ver</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">Nenhum atendimento assinado ainda.</div>');
+    + (co.length ? '<div class="tablebox"><table><thead><tr><th>Assinado</th><th>Mulher</th><th>Especialista</th><th>CID-10</th><th>PEC</th><th></th></tr></thead><tbody>' + co.map(p => { const pac = S.data.pacientes[p.pac]; return '<tr><td class="num">' + fmtDH(p.concluidoEm) + '</td><td>' + esc(nomeDe(pac)) + '</td><td>' + esc(p.assinadoPor || espNome(p.esp)) + '</td><td>' + esc(p.registro.cid) + '</td><td>' + pecTag(p) + '</td><td><button class="btn ghost sm" data-act="ver-interop" data-id="' + p.id + '">Ver</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">Nenhum atendimento assinado ainda.</div>');
 }
 async function carregarAud() {
   if (S.audCarregando) return; S.audCarregando = true;
@@ -261,7 +290,12 @@ function gAcessos() {
   const head = '<div class="pagehead"><div class="stack" style="gap:4px"><span class="eyebrow">LGPD</span><h1>Registro de acessos</h1><p>Gravado pelo servidor a cada login, leitura de ficha, alteração, mensagem e envio, com o nome de quem fez. Ninguém altera este registro pelo sistema.</p></div><div><button class="btn outline sm" data-act="atualizar-aud">Atualizar</button></div></div>';
   if (!S.aud) return head + '<div class="loading" role="status">Carregando…</div>';
   if (S.aud.erro) return head + '<div class="banner warn">' + esc(S.aud.erro) + '</div>';
-  return head + '<div class="tablebox"><table><thead><tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Mulher</th></tr></thead><tbody>' + S.aud.map(x => '<tr><td class="num" style="white-space:nowrap">' + fmtDH(x.at) + '</td><td>' + esc(x.nome || 'Não identificado') + (x.perfil ? '<div class="small muted">' + esc(x.perfil === 'cidada' ? 'Paciente (Portal)' : PERFIL_NOME[x.perfil] || x.perfil) + '</div>' : '') + '</td><td>' + esc(x.acao) + (x.alvo ? '<div class="small muted">' + esc(x.alvo) + '</div>' : '') + '</td><td>' + esc(x.paciente || '—') + '</td></tr>').join('') + '</tbody></table></div>';
+  if (S.trilha === undefined) { S.trilha = null; api('GET', 'auditoria/verificar').then(r => { S.trilha = r; render(); }).catch(() => { S.trilha = { erro: true }; render(); }); }
+  const tr = S.trilha;
+  const blocoTrilha = !tr ? '' : tr.erro ? '<div class="banner warn small">Não foi possível verificar a trilha de auditoria.</div>'
+    : tr.integra ? '<div class="banner ok small" role="status"><span><b>Trilha de auditoria íntegra:</b> ' + tr.total + ' registros encadeados, nenhum alterado ou apagado. Resumo do último: <span class="num">' + esc(String(tr.ultimo).slice(0, 16)) + '…</span></span></div>'
+    : '<div class="banner urg" role="alert"><span><b>A trilha de auditoria foi alterada por fora do sistema</b> a partir do registro ' + tr.quebraEm + ' (' + fmtDH(tr.quando) + '). Avise a administração e o encarregado de dados (DPO).</span></div>';
+  return head + blocoTrilha + '<div class="tablebox"><table><thead><tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Mulher</th></tr></thead><tbody>' + S.aud.map(x => '<tr><td class="num" style="white-space:nowrap">' + fmtDH(x.at) + '</td><td>' + esc(x.nome || 'Não identificado') + (x.perfil ? '<div class="small muted">' + esc(x.perfil === 'cidada' ? 'Paciente (Portal)' : PERFIL_NOME[x.perfil] || x.perfil) + '</div>' : '') + '</td><td>' + esc(x.acao) + (x.alvo ? '<div class="small muted">' + esc(x.alvo) + '</div>' : '') + '</td><td>' + esc(x.paciente || '—') + '</td></tr>').join('') + '</tbody></table></div>';
 }
 
 /* ====================== Assinatura e registros ====================== */
@@ -371,6 +405,11 @@ function viewModal() {
   const m = UI.modal;
   if (m.tipo === 'conta') return janela(esc(S.eu.nome), esc(S.eu.perfil === 'cidada' ? 'Portal da Mulher' : S.eu.login + ' · ' + PERFIL_NOME[S.eu.perfil]), (S.eu.perfil !== 'cidada' ? '<section class="card"><h2>Segundo fator de login</h2>' + blocoSegundoFator() + '</section>' + blocoCacheLocal() + blocoAvisos(false) : '') + blocoTema() + viewSenha(false) + '<div class="row"><button class="btn outline" data-act="sair">Sair</button></div>');
   if (m.tipo === 'rd-oficio') return janela('Ofício à autoridade policial', 'Lei 10.778/2003, art. 1º, § 4º', m.html + '<div class="row" style="margin-top:12px"><button class="btn primary" data-act="rd-print-oficio">Imprimir</button><button class="btn ghost" data-act="fechar">Fechar</button></div>');
+  if (m.tipo === 'motivo-acesso') {
+    const p = S.data.pacientes[m.pac];
+    const ops = [['regulacao', 'Regulação ou acompanhamento do caso'], ['qualidade', 'Auditoria ou qualidade do cuidado'], ['suporte', 'Suporte técnico pedido pela unidade'], ['lgpd', 'Pedido da própria mulher (LGPD)'], ['outro', 'Outro motivo']];
+    return janela('Motivo do acesso', p ? esc(nomeDe(p)) : '', '<p class="small" style="margin-top:0">Você vê os dados de todas as unidades. Para abrir esta ficha, informe o motivo. Ele fica no registro de acessos (LGPD).</p><div class="stack" style="gap:6px">' + ops.map(([k, l]) => '<label class="check"><input type="radio" name="motivo-acesso" value="' + k + '">' + l + '</label>').join('') + '</div><label class="f" style="margin-top:8px">Detalhe (se escolheu outro)<input class="in" id="motivo-detalhe" maxlength="120"></label><div class="row" style="margin-top:12px"><button class="btn primary" data-act="motivo-ok">Abrir a ficha</button><button class="btn ghost" data-act="fechar">Cancelar</button></div>');
+  }
   if (m.tipo === 'registro') {
     const p = S.data.pacientes[m.pac]; const r = UI.draft.reg;
     return janela('Registrar contato', esc(p ? p.nome : ''), '<form id="formreg" class="stack"><div class="grid g2" style="gap:10px"><label class="f">Canal<select class="in" data-bind="reg.canal">' + Object.entries(CANAIS).filter(([k]) => k !== 'portal' && k !== 'video').map(([k, l]) => '<option value="' + k + '"' + (r.canal === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>'
@@ -383,7 +422,7 @@ function viewModal() {
     const link = enderecoPortal() + '-ativar';
     const instr = 'Olá, ' + n + '. Este é o seu acesso ao Portal da Mulher (' + CFG.servico + '). Entre em ' + link + ' , toque em "Primeiro acesso" e use: seu CNS ou CPF, sua data de nascimento e o código ' + m.codigo + ' (vale até ' + fmtD(m.expira) + ').';
     const aut = p.autoriza || {};
-    return janela('Código de acesso ao Portal', esc(p.nome), '<div class="stack" style="align-items:center;gap:6px;background:var(--surface-2);border-radius:14px;padding:16px"><span class="small muted">Código</span><b class="num" style="font-size:34px;letter-spacing:4px">' + esc(m.codigo) + '</b><span class="small muted">Vale até ' + fmtDH(m.expira) + ' e só pode ser usado uma vez.</span></div>'
+    return janela('Código de acesso ao Portal', esc(nomeDe(p)), '<div class="stack" style="align-items:center;gap:6px;background:var(--surface-2);border-radius:14px;padding:16px"><span class="small muted">Código</span><b class="num" style="font-size:34px;letter-spacing:4px">' + esc(m.codigo) + '</b><span class="small muted">Vale até ' + fmtDH(m.expira) + ' e só pode ser usado uma vez.</span></div>'
       + '<p class="small">Entregue o código à própria mulher. Ela entra em <b>' + esc(link) + '</b>, toca em <b>Primeiro acesso</b> e informa o CNS ou CPF, a data de nascimento e o código. Depois cria uma senha.</p>'
       + (/localhost|127\.0\.0\.1|192\.168\.|10\./.test(link) ? '<div class="banner warn small">O endereço do sistema ainda é local (' + esc(link.split('/#')[0]) + '): ele só funciona na rede da unidade. A coordenação define o endereço público em Gestão &gt; Integrações.</div>' : '')
       + '<div class="row">' + (p.tel && aut.whatsapp ? '<a class="btn primary sm" href="' + esc(waLink(p.tel, instr)) + '" target="_blank" rel="noopener" data-act="contato-ext" data-canal="whatsapp" data-id="' + p.id + '" data-desfecho="Código do Portal enviado">' + ico('whatsapp', 18) + ' Enviar por WhatsApp</a>' : '') + (p.tel && aut.sms ? '<a class="btn outline sm" href="' + esc(smsLink(p.tel, instr)) + '" data-act="contato-ext" data-canal="sms" data-id="' + p.id + '" data-desfecho="Código do Portal enviado">' + ico('sms', 18) + ' Enviar por SMS</a>' : '') + '<button class="btn outline sm" data-act="copiar-texto" data-v="' + esc(instr) + '">Copiar instruções</button></div>');
@@ -449,3 +488,31 @@ function blocoCacheLocal() {
       + '<label class="check"><input type="checkbox" data-act="cache-pessoal"' + (cachePessoalAtivo() ? ' checked' : '') + '>Este aparelho é só meu: manter os dados cifrados para uso sem internet</label>'
       : '<p class="small" style="margin:0">Este endereço não usa HTTPS, então nenhum dado fica guardado neste aparelho.</p>') + '</section>';
 }
+
+/* ---------- Protocolos clínicos versionados (v1.18) ---------- */
+// Cada regra que gera alerta, conduta ou indicador tem versão, fontes e parâmetros. A coordenação de saúde da mulher
+// valida cada versão com nome e registro profissional; quando a versão muda, a validação precisa ser refeita.
+const NOME_PARAM = { atencaoSist: 'Atenção: sistólica a partir de', atencaoDiast: 'Atenção: diastólica a partir de', urgenteSist: 'Urgente: sistólica a partir de', urgenteDiast: 'Urgente: diastólica a partir de', pontoDeCorte: 'Ponto de corte (escore)' };
+function gProtocolos() {
+  if (S.protocolos === undefined) { S.protocolos = null; api('GET', 'protocolos').then(r => { S.protocolos = r; render(); }).catch(e => { S.protocolos = { erro: msgErro(e) }; render(); }); }
+  const lista = S.protocolos, coord = S.eu && ['admin', 'gestao'].includes(S.eu.perfil);
+  const head = '<div class="pagehead"><div class="stack" style="gap:4px"><span class="eyebrow">Cuidado</span><h1>Protocolos clínicos</h1><p>As regras que geram alertas, condutas e indicadores, com versão, fontes e parâmetros. Cada alerta e cada registro guarda a versão em vigor. Uma regra só deve ser usada com a população depois de validada pela coordenação de saúde da mulher.</p></div></div>';
+  if (!lista) return head + '<div class="loading" role="status">Carregando…</div>';
+  if (lista.erro) return head + '<div class="banner warn">' + esc(lista.erro) + '</div>';
+  const pend = lista.filter(x => !x.validacao).length;
+  return head + (pend ? '<div class="banner warn small" role="status"><span><b>' + pend + ' de ' + lista.length + ' protocolos ainda sem validação clínica.</b> Até a validação, trate os alertas como apoio à decisão, nunca como conduta.</span></div>' : '<div class="banner ok small"><span>Todos os protocolos têm validação clínica na versão em vigor.</span></div>')
+    + lista.map(x => '<section class="card stack" id="prot-' + esc(x.id) + '"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 style="margin:0">' + esc(x.nome) + '</h2><span class="tag ' + (x.validacao ? 't-pec' : 't-baixa') + '">' + (x.validacao ? 'Validado' : 'A validar') + '</span></div>'
+      + '<p class="small muted" style="margin:0">Versão <b class="num">' + esc(x.versao) + '</b> · em vigor desde ' + esc(x.vigenteDesde.split('-').reverse().join('/')) + ' · código <span class="num">' + esc(x.id + '@' + x.versao) + '</span></p>'
+      + '<p style="margin:0">' + esc(x.resumo) + '</p>'
+      + '<details><summary class="small">Parâmetros e fontes</summary><ul class="small">' + Object.entries(x.parametros).map(([k, v]) => '<li>' + esc(NOME_PARAM[k] || k) + ': <b class="num">' + esc(String(v)) + '</b></li>').join('') + '</ul><p class="small" style="margin:0">Fontes: ' + x.fontes.map(esc).join('; ') + '.</p></details>'
+      + (x.validacao ? '<p class="small" style="margin:0">Validado por <b>' + esc(x.validacao.responsavel) + '</b> (' + esc(x.validacao.registro) + ') em ' + fmtDH(x.validacao.em) + (x.validacao.obs ? '. Observação: ' + esc(x.validacao.obs) : '') + '.</p>'
+        : (x.validacaoAnterior ? '<p class="small" style="margin:0">A versão ' + esc(x.validacaoAnterior.versao) + ' tinha sido validada por ' + esc(x.validacaoAnterior.responsavel) + '. A versão nova precisa de nova validação.</p>' : ''))
+      + (coord && !x.validacao ? '<form class="grid g2" data-form="prot" data-id="' + esc(x.id) + '" style="gap:10px;align-items:end"><label class="f">Responsável clínica (nome completo)<input class="in" name="responsavel" required minlength="5" maxlength="120"></label><label class="f">Registro profissional<input class="in" name="registro" required minlength="3" maxlength="40" placeholder="CRM-PE 00000 ou Coren-PE 000000"></label><label class="f" style="grid-column:1/-1">Observação (opcional)<input class="in" name="obs" maxlength="500"></label><div><button class="btn primary sm" type="submit">Registrar validação</button></div></form>' : '')
+      + '</section>').join('');
+}
+document.addEventListener('submit', async e => {
+  const f = e.target; if (!f || f.dataset.form !== 'prot') return;
+  try { await api('POST', 'protocolos/' + f.dataset.id + '/validar', { responsavel: f.elements.responsavel.value, registro: f.elements.registro.value, obs: f.elements.obs.value }); S.protocolos = undefined; toast('Validação registrada.'); }
+  catch (er) { toast(msgErro(er)); }
+  render();
+});
