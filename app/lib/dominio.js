@@ -34,12 +34,9 @@ export const LINHAS = {
 };
 
 /** Classificação da pressão arterial (limites a validar com a obstetrícia da rede). */
-export function classificarPA(s, d, comSintoma) {
-  if (s >= 160 || d >= 110) return 'urgente';
-  if (comSintoma && (s >= 140 || d >= 90)) return 'urgente';
-  if (s >= 140 || d >= 90 || comSintoma) return 'atencao';
-  return 'ok';
-}
+// Os limites vêm do protocolo versionado 'pa-gestacao' (public/js/regras-cuidado.js, Gestão > Protocolos).
+import '../public/js/regras-cuidado.js';
+export const classificarPA = (s, d, comSintoma) => globalThis.REGRAS_CUIDADO.classificarPA(s, d, comSintoma);
 export const SINTOMAS_PA = ['Dor de cabeça forte', 'Vista embaçada ou pontos de luz', 'Dor na boca do estômago', 'Inchaço repentino no rosto ou nas mãos', 'Falta de ar'];
 
 /* Rastreamento e gestação (diretrizes do Ministério da Saúde vigentes em nov/2026):

@@ -145,7 +145,9 @@ export function criarRede(ctx) {
     agDel: db.prepare('DELETE FROM part_agenda WHERE id = ?')
   };
   const id = p => p + crypto.randomBytes(6).toString('hex');
-  const ler = r => r && { ...JSON.parse(r.corpo), id: r.id };
+  // v1.18: encaminhamentos e comunicações ficam cifrados no banco quando há CHAVE_DADOS (ctx.cofreDados)
+  const cz = ctx.cofreDados || { cifrar: x => x, decifrar: x => x };
+  const ler = r => r && { ...JSON.parse(cz.decifrar(r.corpo)), id: r.id };
 
   /* ----- catálogo de serviços (padrão + ajustes da gestão) ----- */
   const PADRAO = [...REGIONAIS, ...servicosSuas(arqTerritorio)];
@@ -298,7 +300,7 @@ export function criarRede(ctx) {
       const r = st.encGet.get(m[1]); if (!r || r.paciente !== u.paciente) return json(res, 404, { erro: 'Encaminhamento não encontrado.' }), true;
       if (FINAIS.has(r.status)) return json(res, 400, { erro: 'Este encaminhamento já foi encerrado.' }), true;
       const e = ler(r); delete e.contato; e.compartilhar = {}; e.revogadoEm = Date.now(); registrar(e, 'A própria mulher', 'Autorização retirada pela mulher no Portal. O contato foi apagado do registro do serviço.');
-      st.encUpd.run('revogado', Date.now(), JSON.stringify(e), r.id);
+      st.encUpd.run('revogado', Date.now(), cz.cifrar(JSON.stringify(e)), r.id);
       auditar(u, 'Retirou a autorização de um encaminhamento à rede', { paciente: u.paciente, ip, alvo: r.id });
       notificar(equipeDoServico(r.servico), { titulo: 'Conecta Pajeú', corpo: 'Uma autorização de encaminhamento foi retirada pela mulher.' });
       return json(res, 200, { ok: true }), true;
@@ -340,7 +342,7 @@ export function criarRede(ctx) {
         e.consentimento = { em: Date.now(), por: u.nome, texto: 'A mulher foi informada e autorizou o envio destes dados ao serviço.' };
       }
       const eid = id('en'); registrar(e, u.nome, modo === 'enviado' ? 'Encaminhado ao serviço com autorização da mulher.' : 'Mulher orientada a procurar o serviço (nenhum dado enviado).');
-      st.encIns.run(eid, pac.id, sv.id, pac.un, modo, Date.now(), Date.now(), JSON.stringify(e));
+      st.encIns.run(eid, pac.id, sv.id, pac.un, modo, Date.now(), Date.now(), cz.cifrar(JSON.stringify(e)));
       auditar(u, (modo === 'enviado' ? 'Encaminhou à rede: ' : 'Orientou a procurar: ') + sv.nome, { paciente: pac.id, ip, alvo: eid });
       if (modo === 'enviado') notificar(equipeDoServico(sv.id), { titulo: 'Conecta Pajeú', corpo: 'Novo encaminhamento da saúde para o seu serviço.' });
       return json(res, 201, encPara(u, st.encGet.get(eid))), true;
@@ -361,7 +363,7 @@ export function criarRede(ctx) {
         if (c.status !== 'cancelado') return json(res, 400, { erro: 'A unidade só pode cancelar o encaminhamento.' }), true;
         novo = 'cancelado'; delete e.contato; registrar(e, u.nome, 'Cancelado pela unidade' + (c.motivo ? ': ' + limparTexto(c.motivo, 200) : '.'));
       }
-      st.encUpd.run(novo, Date.now(), JSON.stringify(e), r.id);
+      st.encUpd.run(novo, Date.now(), cz.cifrar(JSON.stringify(e)), r.id);
       auditar(u, 'Atualizou encaminhamento à rede: ' + STATUS_ENC[novo], { paciente: r.paciente, ip, alvo: r.id });
       return json(res, 200, encPara(u, st.encGet.get(r.id))), true;
     }
@@ -389,7 +391,7 @@ export function criarRede(ctx) {
         corpo.justificativa = just; corpo.autoridade = limparTexto(c.autoridade, 120); corpo.ciencia = { em: Date.now(), por: u.nome };
       }
       registrar(corpo, u.nome, 'Comunicação registrada' + (ident === 'excepcional' ? ' com identificação excepcional' : ' sem identificação nominal') + '.');
-      const cid = id('cm'); st.comIns.run(cid, pac.id, pac.un, 'pendente', Date.now(), atendidaEm + PRAZO_COMUNICACAO_MS, JSON.stringify(corpo));
+      const cid = id('cm'); st.comIns.run(cid, pac.id, pac.un, 'pendente', Date.now(), atendidaEm + PRAZO_COMUNICACAO_MS, cz.cifrar(JSON.stringify(corpo)));
       auditar(u, 'Registrou comunicação à autoridade policial (Lei 13.931/2019)' + (ident === 'excepcional' ? ' com identificação excepcional' : ''), { paciente: pac.id, ip, alvo: cid });
       return json(res, 201, comPara(st.comGet.get(cid))), true;
     }
@@ -400,7 +402,7 @@ export function criarRede(ctx) {
       const meio = limparTexto(c.meio, 80); if (!meio) return json(res, 400, { erro: 'Informe como a comunicação foi enviada (ofício entregue, e-mail institucional...).' }), true;
       corpo.meio = meio; corpo.protocolo = limparTexto(c.protocolo, 80) || null; corpo.enviadaEm = Number(c.enviadaEm) || Date.now(); corpo.enviadaPor = u.nome;
       registrar(corpo, u.nome, 'Enviada por ' + meio + (corpo.protocolo ? ', protocolo ' + corpo.protocolo : '') + '.');
-      st.comUpd.run('enviada', JSON.stringify(corpo), r.id);
+      st.comUpd.run('enviada', cz.cifrar(JSON.stringify(corpo)), r.id);
       auditar(u, 'Registrou o envio da comunicação à autoridade policial', { paciente: r.paciente, ip, alvo: r.id });
       return json(res, 200, comPara(st.comGet.get(r.id))), true;
     }

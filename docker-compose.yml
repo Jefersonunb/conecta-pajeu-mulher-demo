@@ -10,7 +10,7 @@ name: conecta-pajeu-mulher
 services:
   app:
     build: .
-    image: conecta-pajeu-mulher:1.17.0
+    image: conecta-pajeu-mulher:1.18.0
     ports:
       - "${PORTA:-8080}:8080"
     environment:
@@ -51,6 +51,9 @@ services:
       CHAVE_SEGREDOS: ${CHAVE_SEGREDOS:-}
       # Chave das cópias de segurança cifradas (.cpm). Restaure com: node tools/restaurar-backup.mjs
       CHAVE_BACKUP: ${CHAVE_BACKUP:-}
+      # v1.18: cifra os registros mais sensíveis dentro do banco (pedidos sigilosos, triagem pós-parto, rede de proteção).
+      # 16+ caracteres; guarde a chave fora do computador: sem ela esses registros não abrem.
+      CHAVE_DADOS: ${CHAVE_DADOS:-}
       # Pasta (montada no contêiner) que recebe uma cópia a cada 6 horas fora do volume de dados (padrão: /copia-externa,
       # ligada à pasta de COPIA_EXTERNA, logo abaixo). Vazio desliga.
       BACKUP_EXTERNO: ${BACKUP_EXTERNO:-/copia-externa}

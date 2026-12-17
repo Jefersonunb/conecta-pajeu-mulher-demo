@@ -152,7 +152,104 @@ export const CONTEUDOS_PADRAO = [
     'Dúvidas: Disque Social 121 (ligação gratuita, de segunda a sexta, das 7h às 19h).'],
     fontes: [
       { titulo: 'Cadastro Único (Ministério do Desenvolvimento e Assistência Social)', url: 'https://www.gov.br/mds/pt-br/acoes-e-programas/cadastro-unico' },
-      { titulo: 'Disque Social 121 (MDS)', url: 'https://www.gov.br/mds/pt-br/canais_atendimento/disque-social-121' }] },
+      { titulo: 'Disque Social 121 (MDS)', url: 'https://www.gov.br/mds/pt-br/canais_atendimento/disque-social-121' }] },  // ---------------- v1.18 (17/12/2026): ciclo de vida e direitos (análise de maturidade; fontes oficiais em cada um) ----------------
+  { id: 'aborto-legal', titulo: 'Aborto nos casos previstos em lei', resumo: 'Três situações em que o SUS deve atender, de graça e com sigilo.', corpo: [
+    'No Brasil, o aborto é permitido em três situações, e o atendimento é um direito no SUS, gratuito e sigiloso:',
+    ['Gravidez que resultou de estupro', 'Gravidez que põe em risco a vida da gestante', 'Feto com anencefalia (decisão do Supremo Tribunal Federal, de 2012)'],
+    'Em caso de estupro, não é preciso boletim de ocorrência nem autorização de juiz para ser atendida. A gravidez de menina com menos de 14 anos é sempre considerada resultado de estupro pela lei.',
+    'Se uma profissional não quiser fazer o procedimento por motivo de consciência, o serviço tem que garantir o atendimento com outra pessoa.',
+    'Depois de uma violência sexual, procure um serviço de saúde o quanto antes, de preferência em até 72 horas: há remédios que evitam a gravidez, o HIV e outras infecções.',
+    'Para saber qual é o serviço de referência mais perto, pergunte à sua equipe de saúde, ao CREAS ou ligue 180.'],
+    fontes: [
+      { titulo: 'Código Penal, art. 128 (Planalto)', url: 'https://www.planalto.gov.br/ccivil_03/decreto-lei/del2848compilado.htm' },
+      { titulo: 'Lei nº 12.845/2013: atendimento obrigatório às pessoas em situação de violência sexual (Planalto)', url: 'https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/lei/l12845.htm' },
+      { titulo: 'Atenção humanizada ao abortamento: norma técnica (Ministério da Saúde)', url: 'https://bvsms.saude.gov.br/bvs/publicacoes/atencao_humanizada_abortamento_norma_tecnica_2ed.pdf' }] },
+  { id: 'laqueadura', titulo: 'Laqueadura e vasectomia', resumo: 'A partir de 21 anos ou com dois filhos, sem autorização do companheiro.', corpo: [
+    'A laqueadura (ligadura das trompas) e a vasectomia são feitas de graça pelo SUS. Desde 2023, a lei mudou:',
+    ['Pode pedir quem tem 21 anos ou mais, ou quem tem pelo menos dois filhos vivos', 'Não precisa de autorização do marido, da esposa ou do companheiro', 'Entre o pedido e a cirurgia há um prazo mínimo de 60 dias, com conversa com a equipe sobre os outros métodos', 'A laqueadura pode ser feita no parto, se o pedido foi feito 60 dias antes e houver condições médicas'],
+    'São métodos para quem não quer mais ter filhos: reverter é difícil e nem sempre funciona. Se você ainda tem dúvida, o DIU e o implante também evitam a gravidez por anos e podem ser retirados quando quiser.',
+    'Converse com a equipe da sua unidade para começar o pedido.'],
+    fontes: [
+      { titulo: 'Lei nº 14.443/2022: planejamento familiar (Planalto)', url: 'https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2022/lei/l14443.htm' }] },
+  { id: 'dignidade-menstrual', titulo: 'Absorvente de graça na Farmácia Popular', resumo: 'Programa Dignidade Menstrual: 40 absorventes a cada 56 dias.', corpo: [
+    'Pessoas que menstruam, de 10 a 49 anos, com baixa renda, podem pegar absorventes de graça nas farmácias do Farmácia Popular. Têm direito:',
+    ['Quem está no CadÚnico com renda de até meio salário mínimo por pessoa', 'Estudantes de baixa renda da rede pública', 'Pessoas em situação de rua'],
+    'Primeiro, gere a autorização no aplicativo ou no site Meu SUS Digital, ou peça na sua unidade de saúde. Depois, leve a autorização e um documento com foto e CPF a uma farmácia com o cartaz do Farmácia Popular.',
+    'São 40 absorventes a cada 56 dias, o suficiente para dois ciclos. Menstruar não pode ser motivo para faltar à escola ou ao trabalho.'],
+    fontes: [
+      { titulo: 'Programa Dignidade Menstrual (Ouvidoria-Geral do SUS)', url: 'https://www.gov.br/saude/ouvsus/programa-dignidade-menstrual' },
+      { titulo: 'Em dois anos, mais de 3 milhões de pessoas receberam absorventes na Farmácia Popular (Agência Gov, 14/04/2026)', url: 'https://agenciagov.ebc.com.br/noticias/202604/mais-de-tres-milhoes-de-pessoas-receberam-absorventes-gratuitamente-do-farmacia-popular' },
+      { titulo: 'Lei nº 14.214/2021: Programa de Proteção e Promoção da Saúde Menstrual (Planalto)', url: 'https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14214.htm' }] },
+  { id: 'endometriose', titulo: 'Cólica forte não é normal', resumo: 'Endometriose e sangramento fora do comum têm tratamento no SUS.', corpo: [
+    'Cólica que faz você faltar ao trabalho ou à escola, ou que não melhora com remédio comum, precisa ser investigada. Pode ser endometriose, uma doença que afeta cerca de 1 em cada 10 mulheres.',
+    'Procure a sua unidade se tiver:',
+    ['Cólica muito forte na menstruação', 'Dor na relação sexual', 'Dor para evacuar ou urinar durante a menstruação', 'Dificuldade para engravidar', 'Menstruação muito forte, que dura muitos dias, ou sangramento fora de época', 'Qualquer sangramento depois da menopausa'],
+    'O SUS trata a endometriose com remédios hormonais e, quando precisa, com cirurgia. Em 2025 entraram no SUS o desogestrel e o DIU com levonorgestrel para esse tratamento.',
+    'Quando a investigação precisa de especialista, a equipe encaminha pelo programa Agora Tem Especialistas, que tem um pacote de cuidado em ginecologia com consulta e exames.'],
+    fontes: [
+      { titulo: 'Portaria SECTICS/MS nº 43/2025: desogestrel para endometriose (Conitec)', url: 'https://www.gov.br/conitec/pt-br/midias/relatorios/portaria/2025/portaria-sectics-ms-no-43-de-30-de-maio-de-2025' },
+      { titulo: 'SUS vai ofertar novos tratamentos para endometriose (Agência Brasil, 09/07/2025)', url: 'https://agenciabrasil.ebc.com.br/saude/noticia/2025-07/sus-vai-ofertar-novos-tratamentos-para-endometriose/' }] },
+  { id: 'prep', titulo: 'PrEP: remédio que previne o HIV', resumo: 'Mulheres também podem usar, de graça no SUS.', corpo: [
+    'A PrEP é um remédio tomado antes de uma possível exposição ao HIV. Usado do jeito certo, ele protege muito contra a infecção. É de graça no SUS.',
+    'Pode ser indicada para você se, por exemplo:',
+    ['Nem sempre usa camisinha', 'Já teve sífilis ou outra infecção sexualmente transmissível', 'Já precisou da PEP (o remédio de urgência) mais de uma vez', 'Tem parceiro que vive com HIV e não está em tratamento'],
+    'Para mulheres, a PrEP é tomada todos os dias. Médicas, enfermeiras e farmacêuticas do SUS podem prescrever, e adolescentes também podem usar.',
+    'A PrEP não protege contra outras infecções nem evita a gravidez: continue com a camisinha e o método que você escolheu. Converse na sua unidade.'],
+    fontes: [
+      { titulo: 'Profilaxia Pré-Exposição: PrEP (Ministério da Saúde)', url: 'https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/a/aids-hiv/prep' },
+      { titulo: 'Orientações para ginecologistas, obstetras e demais profissionais sobre a PrEP (Ministério da Saúde, 2025)', url: 'https://www.gov.br/aids/pt-br/central-de-conteudo/publicacoes/2025/orientacoes-para-ginecologistas-obstetras-e-demais-profissionais-sobre-a-profilaxia-pre-exposicao-prep-ao-hiv.pdf' }] },
+  { id: 'violencia-digital', titulo: 'Violência pela internet também é crime', resumo: 'Foto íntima espalhada, perseguição, ameaça: guarde as provas e denuncie.', corpo: [
+    'A violência contra a mulher também acontece pelo celular e pela internet. É crime:',
+    ['Espalhar foto ou vídeo íntimo sem autorização, mesmo que a foto tenha sido enviada por você', 'Gravar ou fotografar a intimidade de alguém sem consentimento', 'Perseguir, vigiar ou mandar mensagens sem parar para ameaçar ou controlar', 'Humilhar, ameaçar ou chantagear para causar medo ou sofrimento'],
+    'O que fazer:',
+    ['Tire prints com data, hora e o endereço da página ou do perfil. Não apague as conversas', 'Peça à rede social ou ao aplicativo a retirada do conteúdo', 'Denuncie na delegacia ou no Ligue 180, também pelo WhatsApp (61) 9610-0180', 'A medida protetiva também vale para quem sofre violência pela internet'],
+    'A culpa nunca é de quem teve a intimidade exposta.'],
+    fontes: [
+      { titulo: 'Lei nº 13.718/2018: divulgação de cena de sexo ou nudez sem consentimento (Planalto)', url: 'https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13718.htm' },
+      { titulo: 'Lei nº 14.132/2021: crime de perseguição (Planalto)', url: 'https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14132.htm' },
+      { titulo: 'Ligue 180: como funciona a Central de Atendimento à Mulher (Agência Gov, 2026)', url: 'https://agenciagov.ebc.com.br/noticias/202608/lei-maria-da-penha-como-funciona-a-central-de-atendimento-a-mulher-ligue-180' }] },
+  { id: 'violencia-politica', titulo: 'Violência política contra a mulher é crime', resumo: 'Candidatas e mulheres eleitas têm proteção da lei. Qualquer pessoa pode denunciar.', corpo: [
+    'Desde 2021, é crime assediar, constranger, humilhar, perseguir ou ameaçar uma candidata ou uma mulher com mandato, por ela ser mulher, para atrapalhar a campanha ou o mandato. A pena aumenta se a vítima estiver grávida, tiver mais de 60 anos ou tiver deficiência.',
+    'Qualquer pessoa pode denunciar, não precisa ser a vítima. Conte o que aconteceu, com nomes, datas, lugares e provas (prints, vídeos, testemunhas).',
+    'Onde denunciar:',
+    ['Ministério Público Eleitoral, pelo site MPF Serviços', 'Ligue 180', 'Delegacia de polícia, se houver ameaça ou agressão'],
+    'Conselheiras de saúde, lideranças comunitárias e mulheres que participam de conferências e conselhos também têm direito a participar sem ameaça. Em caso de violência, procure a delegacia e o Ligue 180.'],
+    fontes: [
+      { titulo: 'Lei nº 14.192/2021: violência política contra a mulher (Planalto)', url: 'https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14192.htm' },
+      { titulo: 'Lei que tornou crime a violência política de gênero completa cinco anos (MPF, 2026)', url: 'https://www.mpf.mp.br/o-mpf/unidades/procuradoria-geral-da-republica-pgr/noticias/lei-que-tornou-crime-a-violencia-politica-de-genero-completa-cinco-anos-1' }] },
+  { id: 'plano-de-parto', titulo: 'Plano de parto e Caderneta da Gestante no celular', resumo: 'Escreva como você quer ser cuidada no parto.', corpo: [
+    'O plano de parto é um documento em que você escreve suas preferências: quem vai acompanhar, posições, alívio da dor, contato pele a pele com o bebê e amamentação logo após o nascimento.',
+    'Desde maio de 2026, a Caderneta Brasileira da Gestante também está no aplicativo Meu SUS Digital, com o plano de parto, orientações sobre violência obstétrica, direitos e rede de apoio. A caderneta de papel continua valendo.',
+    'Lembre seus direitos:',
+    ['Ter um acompanhante de sua escolha no pré-parto, no parto e no pós-parto', 'Saber desde o pré-natal em qual maternidade vai ter o bebê', 'Ser informada e consentir antes de qualquer procedimento'],
+    'Se sofrer desrespeito, grosseria ou procedimento sem consentimento, isso é violência obstétrica. Você pode registrar na Ouvidoria do SUS, pelo 136.'],
+    fontes: [
+      { titulo: 'Ministério da Saúde lança a primeira versão digital da Caderneta Brasileira da Gestante (Agência Gov, 12/05/2026)', url: 'https://agenciagov.ebc.com.br/noticias/202605/ministerio-da-saude-lanca-a-primeira-versao-digital-da-caderneta-brasileira-da-gestante' },
+      { titulo: 'Lei nº 11.108/2005: direito a acompanhante no parto (Planalto)', url: 'https://www.planalto.gov.br/ccivil_03/_ato2004-2006/2005/lei/l11108.htm' }] },
+  { id: 'saude-mental-mulher', titulo: 'Tristeza, ansiedade e cansaço que não passam', resumo: 'Sofrimento emocional tem cuidado no SUS, perto de você.', corpo: [
+    'Sobrecarga com a casa, os filhos e o trabalho, violência, luto e dificuldades com dinheiro pesam na saúde mental. Sentir isso não é fraqueza.',
+    'Procure a sua unidade se, por mais de duas semanas, você:',
+    ['Sente tristeza ou desânimo a maior parte do dia', 'Perdeu o interesse pelo que gostava', 'Tem medo ou preocupação que não deixam você dormir ou fazer as coisas', 'Está usando álcool ou remédios para aguentar'],
+    'A equipe da unidade escuta, acompanha e, se precisar, encaminha ao CAPS, o serviço de saúde mental do SUS. Em Tabira, o CAPS I Renascer atende de segunda a sexta.',
+    'Se tiver pensamentos de se machucar, procure ajuda agora: ligue 188 (CVV, gratuito, 24 horas) ou 192 (SAMU).'],
+    fontes: [
+      { titulo: 'CVV: Centro de Valorização da Vida (ligue 188)', url: 'https://cvv.org.br' }] },
+  { id: 'diversidade', titulo: 'Mulheres lésbicas, bissexuais e trans no SUS', resumo: 'Nome social, atendimento sem discriminação e os mesmos cuidados.', corpo: [
+    'Toda pessoa tem direito a ser atendida no SUS sem discriminação, e a ser chamada pelo nome social, que deve constar no cadastro.',
+    'Alguns cuidados valem para todas:',
+    ['Mulheres lésbicas e bissexuais também fazem o preventivo do câncer do colo do útero, na mesma idade das outras mulheres', 'Homens trans e pessoas não binárias que têm colo do útero também fazem o preventivo', 'Camisinha, PrEP e testes rápidos são para todas as pessoas'],
+    'Se você sofrer discriminação num serviço de saúde, registre na Ouvidoria do SUS (136) ou no Disque 100 (Direitos Humanos).'],
+    fontes: [
+      { titulo: 'Portaria nº 2.836/2011: Política Nacional de Saúde Integral LGBT (Ministério da Saúde)', url: 'https://bvsms.saude.gov.br/bvs/saudelegis/gm/2011/prt2836_01_12_2011.html' },
+      { titulo: 'Portaria nº 1.820/2009: direitos e deveres dos usuários da saúde, com o nome social (Ministério da Saúde)', url: 'https://bvsms.saude.gov.br/bvs/saudelegis/gm/2009/prt1820_13_08_2009.html' }] },
+  { id: 'adolescente', titulo: 'Adolescente: você pode ser atendida na unidade', resumo: 'Consulta com sigilo, métodos para evitar a gravidez e proteção.', corpo: [
+    'Adolescentes podem ir à unidade de saúde e ser atendidas, inclusive sem os pais na sala. O que você conta fica em sigilo, a não ser que haja risco para a sua vida ou para a de outra pessoa.',
+    'Na unidade você encontra, de graça:',
+    ['Camisinha masculina e feminina, sem precisar de receita', 'Pílula, injeção e DIU, com orientação da equipe', 'Pílula do dia seguinte, para emergência', 'Testes rápidos de HIV, sífilis e hepatites', 'Vacina contra o HPV, até os 14 anos (e de 15 a 19 anos, quem ainda não tomou)'],
+    'Relação sexual com menina ou menino com menos de 14 anos é crime, mesmo que ela ou ele concorde. Se alguém abusar de você, conte para uma pessoa de confiança, para a equipe de saúde ou para o Conselho Tutelar, ou ligue 100.'],
+    fontes: [
+      { titulo: 'Estatuto da Criança e do Adolescente, Lei nº 8.069/1990 (Planalto)', url: 'https://www.planalto.gov.br/ccivil_03/leis/l8069.htm' },
+      { titulo: 'Código Penal, art. 217-A: estupro de vulnerável (Planalto)', url: 'https://www.planalto.gov.br/ccivil_03/decreto-lei/del2848compilado.htm' }] },
 ];
 
 // Temas do Saiba mais (ordem de exibição)
@@ -162,7 +259,9 @@ const TEMA_POR_ID = {
   puerperio: 'posparto', amamentacao: 'posparto',
   preventivo: 'prevencao', mama: 'prevencao', 'hpv-vacina': 'prevencao',
   violencia: 'protecao', 'direitos-gestante': 'protecao', pep: 'protecao', 'medida-protetiva': 'protecao', cadunico: 'protecao',
-  planejamento: 'vida', climaterio: 'vida',
+  planejamento: 'vida', climaterio: 'vida', laqueadura: 'vida', 'dignidade-menstrual': 'vida', endometriose: 'vida', 'saude-mental-mulher': 'vida', adolescente: 'vida',
+  prep: 'prevencao', 'plano-de-parto': 'gravidez',
+  'aborto-legal': 'protecao', 'violencia-digital': 'protecao', 'violencia-politica': 'protecao', diversidade: 'protecao',
 };
 for (const c of CONTEUDOS_PADRAO) c.tema = TEMA_POR_ID[c.id] || 'vida';
 

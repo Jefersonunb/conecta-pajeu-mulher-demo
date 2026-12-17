@@ -1,4 +1,4 @@
-# Conecta Pajeú Mulher — versão demo (v1.17.0)
+# Conecta Pajeú Mulher — versão demo (v1.18.0)
 
 > [!WARNING]
 > **VERSÃO DE DEMONSTRAÇÃO, SÓ PARA TESTE.**
@@ -46,6 +46,61 @@ No Windows, dê dois cliques em `iniciar.cmd`. Depois abra http://localhost:8080
 Sem Docker (Node 22 ou mais recente, sem dependências), rode `cd app && CONTAS_TESTE=1 node server.js`. Os testes rodam com `cd app && npm test`.
 
 O logo, no alto de todas as telas, volta à página inicial: o início do Portal para a cidadã e a primeira tela do perfil para a equipe.
+
+## Novidades da v1.18: amadurecimento para o piloto do Pajeú
+
+A v1.18 aplica a análise de maturidade de 17/12/2026, só para o Pajeú.
+
+**Território como dado.** As unidades de saúde e os contatos das prefeituras saíram do código. Agora ficam em `app/lib/territorio/pajeu.json`, que já tem os 17 municípios do Pajeú.
+- Em **Gestão > Unidades**, a administração importa uma planilha do CNES e as unidades de outra cidade entram no cadastro.
+- A planilha pode ser o modelo do Conecta ou o arquivo `tbEstabelecimento` da base do CNES.
+- Só entram estabelecimentos públicos do Pajeú. Um campo vazio na planilha não apaga o que já foi conferido.
+- Para o arquivo nacional, que é muito grande, use antes `node tools/importar-cnes.mjs <arquivo.csv>`, que filtra o Pajeú.
+
+**Protocolos clínicos versionados** (**Gestão > Protocolos**). Cada regra que gera alerta, conduta ou indicador tem versão, fontes e parâmetros. São elas:
+- pressão na gestação;
+- calendário do pré-natal;
+- indicadores C3 e C7;
+- conduta do DNA-HPV;
+- triagem de depressão pós-parto (EPDS);
+- prazos da atenção especializada.
+
+Nenhum número clínico fica solto no código. A coordenação registra a validação com nome e registro profissional. Quando a versão muda, é preciso validar de novo. Cada alerta guarda `protocolo@versão`.
+
+**Encaminhamento à atenção especializada até o diagnóstico.** É um novo registro na ficha da mulher, com motivo, etapa e datas. O caso só sai da lista quando chega o diagnóstico.
+- Na suspeita de câncer de mama ou de colo do útero, o prazo de 30 dias da Lei 13.896/2019 é acompanhado.
+- Em **Cuidado > Indicadores** aparecem os casos em aberto, a mediana até o diagnóstico e a proporção diagnosticada no prazo.
+
+**Equidade.** O cadastro passa a ter nome social, raça/cor autodeclarada (categorias do IBGE), povo ou comunidade e deficiência.
+- O nome social aparece na ficha e nas listas.
+- Os indicadores C3, C7 e os da especializada aparecem também por raça/cor.
+
+**11 folhetos novos no Saiba mais**, com fontes oficiais:
+- aborto nos casos previstos em lei;
+- laqueadura e vasectomia (Lei 14.443/2022);
+- absorvente de graça (Dignidade Menstrual);
+- endometriose e sangramento anormal;
+- PrEP;
+- violência pela internet;
+- violência política contra a mulher;
+- plano de parto e Caderneta digital;
+- saúde mental;
+- mulheres lésbicas, bissexuais e trans;
+- adolescência.
+
+**Proteção no Portal.**
+- Plano de segurança: sinais de perigo e um plano passo a passo. Fica só na memória da página.
+- Ligue 180 também por WhatsApp e em Libras.
+- O "Sair rápido" agora apaga também o que o Conecta guardou no aparelho.
+
+**Privacidade e auditoria.**
+- **Cifra por campo** (`CHAVE_DADOS` no `.env`) para pedidos sigilosos, triagem pós-parto, encaminhamentos à rede e comunicações de violência.
+- **Trilha de auditoria encadeada** (SHA-256, só acréscimo), com verificação em **Gestão > Acessos**.
+- **Motivo obrigatório** quando a administração ou a coordenação abrem a ficha de uma mulher.
+
+**Banco.** Continua SQLite, que basta para o Pajeú, mas todo o acesso passa por `app/lib/banco.js`. Como trocar por PostgreSQL está em `documentos/arquitetura-dados.md`.
+
+O que precisa estar pronto antes do uso real está em `documentos/checklist-producao-pajeu.md`.
 
 ## Cópias de segurança fora do Docker (14/12/2026)
 

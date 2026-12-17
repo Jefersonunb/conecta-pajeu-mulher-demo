@@ -59,3 +59,6 @@ SALA_TERMOS_PROIBIDOS=
 # Pasta do computador que recebe as cópias de segurança (cifradas com CHAVE_BACKUP) a cada 6 horas, fora do Docker.
 # Windows + Docker Desktop: /run/desktop/mnt/host/c/Users/<usuário>/PycharmProjects/conecta-pajeu-mulher/backups
 COPIA_EXTERNA=
+# Chave dos registros sensíveis (pedidos sigilosos de ajuda, triagem de depressão pós-parto, encaminhamentos e
+# comunicações de violência), cifrados dentro do banco. 16+ caracteres aleatórios. Guarde-a fora do computador.
+CHAVE_DADOS=

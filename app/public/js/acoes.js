@@ -71,7 +71,7 @@ async function salvarPaciente() {
   if (d.erro) { render(); return; }
   const id = d.id || 'p' + sid();
   const atual = d.id ? get('pacientes', d.id) || {} : {};
-  const doc = Object.assign({}, atual, { nome: d.nome.trim(), nasc: d.nasc, cns, cpf, tel: telDig(d.tel), local: d.local.trim(), un: d.id ? atual.un : UI.ubs, gestante: d.gestante ? Object.assign({}, atual.gestante && atual.gestante.desfecho ? { desfecho: atual.gestante.desfecho } : {}, { dum: new Date(d.dum + 'T12:00:00').getTime(), risco: d.risco, motivo: d.motivo.trim() }) : null, monitorarPA: d.monitorarPA, coloDeMae: d.gestante && d.coloDeMae, autoriza: d.autoriza, lgpd: d.lgpd, microarea: d.microarea || null });
+  const doc = Object.assign({}, atual, { nome: d.nome.trim(), nomeSocial: (d.nomeSocial || '').trim() || null, racaCor: d.racaCor || null, comunidade: d.comunidade || null, deficiencia: !!d.deficiencia, nasc: d.nasc, cns, cpf, tel: telDig(d.tel), local: d.local.trim(), un: d.id ? atual.un : UI.ubs, gestante: d.gestante ? Object.assign({}, atual.gestante && atual.gestante.desfecho ? { desfecho: atual.gestante.desfecho } : {}, { dum: new Date(d.dum + 'T12:00:00').getTime(), risco: d.risco, motivo: d.motivo.trim() }) : null, monitorarPA: d.monitorarPA, coloDeMae: d.gestante && d.coloDeMae, autoriza: d.autoriza, lgpd: d.lgpd, microarea: d.microarea || null });
   try { await put('pacientes', id, doc, { exigirServidor: true }); }
   catch (e) { d.erro = msgErro(e); render(); return; }
   if (d.solicitacao) { const x = get('solicitacoes', d.solicitacao); if (x) put('solicitacoes', d.solicitacao, Object.assign(x, { pac: id, status: x.status === 'nova' ? 'em_contato' : x.status }), { exigirServidor: true }).catch(() => {}); }
@@ -406,8 +406,9 @@ document.addEventListener('click', async e => {
     case 'nova-mulher': UI.draft.pac = rascunhoPaciente(null); UI.sel.pac = null; go('enfermeira', 'mulheres'); break;
     case 'editar-pac': UI.draft.pac = rascunhoPaciente(Object.assign({ id }, S.data.pacientes[id])); render(); break;
     case 'cancelar-pac': UI.draft.pac = null; saveUI(); render(); break;
-    case 'sel-pac': UI.sel.pac = id; UI.draft.pac = null; logar('Abriu a ficha', id); render(); break;
-    case 'abrir-ficha': UI.sel.pac = id; UI.draft.pac = null; logar('Abriu a ficha', id); go('enfermeira', 'mulheres'); break;
+    case 'sel-pac': if (pedirMotivo(id, 'sel')) break; UI.sel.pac = id; UI.draft.pac = null; logar('Abriu a ficha', id); render(); break;
+    case 'abrir-ficha': if (pedirMotivo(id, 'abrir')) break; UI.sel.pac = id; UI.draft.pac = null; logar('Abriu a ficha', id); go('enfermeira', 'mulheres'); break;
+    case 'motivo-ok': { const m = UI.modal; const mot = (document.querySelector('input[name="motivo-acesso"]:checked') || {}).value; if (!m || !mot) { toast('Escolha o motivo.'); break; } const det = (document.getElementById('motivo-detalhe') || {}).value || ''; MOTIVO_ACESSO[m.pac] = mot; UI.modal = null; UI.sel.pac = m.pac; UI.draft.pac = null; if (S.eu && S.online) api('POST', 'auditoria', { acao: 'Abriu a ficha', pac: m.pac, motivo: mot, detalhe: det }).catch(() => {}); if (m.depois === 'abrir') go('enfermeira', 'mulheres'); else render(); break; }
     case 'abrir-conversa': UI.sel.conv = id; go('enfermeira', 'mensagens'); break;
     case 'sel-conv': UI.sel.conv = id; logar('Abriu a conversa', id); render(); break;
     case 'conversa-lida': try { await api('POST', 'contato/' + id + '/lida', {}); } catch (er) { toast(msgErro(er)); } render(); break;
@@ -438,7 +439,7 @@ document.addEventListener('click', async e => {
     case 'copiar': await copiar(conteudoModal()); break;
     case 'baixar': await salvarArquivo(); break;
     case 'checar-fhir': S.fhir = null; render(); await verificarFhir(); break;
-    case 'atualizar-aud': S.aud = null; render(); break;
+    case 'atualizar-aud': S.aud = null; S.trilha = undefined; render(); break;
     case 'avisos-ativar': t.disabled = true; await ativarAvisos(); break;
     case 'avisos-desativar': await desativarAvisos(); break;
     case 'ct-novo': UI.draft.ct = { id: null, novoId: '', titulo: '', resumo: '', texto: '', ativo: true, revisado: true, tema: 'vida', fontes: '' }; render(); break;
@@ -473,3 +474,11 @@ render();
 initStore();
 if ('serviceWorker' in navigator && window.isSecureContext) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
 setInterval(() => { if (!typing() && !UI.modal) render(); }, 60000);
+
+/* v1.18: administração e coordenação veem todos os dados; ao abrir a ficha de uma mulher, informam o motivo
+   (fica no registro de acessos). Vale para a sessão desta aba: o mesmo motivo não é pedido de novo para a mesma ficha. */
+const MOTIVO_ACESSO = {};
+function pedirMotivo(pac, depois) {
+  if (!S.eu || !['admin', 'gestao'].includes(S.eu.perfil) || MOTIVO_ACESSO[pac]) return false;
+  UI.modal = { tipo: 'motivo-acesso', pac, depois }; render(); return true;
+}

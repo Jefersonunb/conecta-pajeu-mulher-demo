@@ -6,12 +6,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { DatabaseSync } from 'node:sqlite';
+import { abrirBanco } from './lib/banco.js';
 import { paraTransacao, resumoResposta } from './lib/fhir.js';
 import { criarAuth, lerCookie, COOKIE, PERFIS_EQUIPE } from './lib/auth.js';
 import { montarFAI, previa as previaLedi, versaoLedi, instalacao } from './lib/ledi.js';
 import { configPecAmbiente, enviarFicha, testarLogin } from './lib/pec.js';
-import { ESTABELECIMENTOS, MUNICIPIOS, TIPOS_ESTABELECIMENTO, ORDEM_TIPOS, FONTE_ESTABELECIMENTOS, estabelecimentoPorCnes } from './lib/estabelecimentos.js';
+import { MUNICIPIOS, TIPOS_ESTABELECIMENTO, ORDEM_TIPOS, criarTerritorio, lerPlanilhaCnes, MODELO_CSV } from './lib/estabelecimentos.js';
 import { gerarChavesVapid, enviarPush } from './lib/push.js';
 import { CONTEUDOS_PADRAO, TEMAS_CONTEUDO } from './lib/conteudos.js';
 import { criarTelessaude } from './lib/telessaude.js';
@@ -29,7 +29,7 @@ import { PERFIS_INFO, ESCRITA as ESCRITA_PERFIS, naUnidade, ehAdmin, veTudo, pod
 import { cnsValido, cpfValido, cnpjValido, telefoneBR, LINHAS, classificarPA, SINTOMAS_PA, TIPOS_EXAME, situacaoCuidados, ASSUNTOS, SERVICOS_ACAO } from './lib/dominio.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const VERSAO = '1.17.0';
+const VERSAO = '1.18.0';
 // Modo completo (padrão desde a v1.14): todas as funções do Conecta (Portal da Cidadã com login, agenda, avisos,
 // lembretes, exames, unidade móvel, Saiba mais e registro do cuidado) funcionam como recurso e alternativa ao Meu SUS
 // Digital, que aparece ao lado como canal oficial, junto do Colo de Mãe (SES-PE).
@@ -60,9 +60,8 @@ const TIPOS_AUDIO = /^audio\/(webm|ogg|mp4|mpeg|aac|x-m4a|m4a|wav|x-wav)$/, MAX_
 const AUDIO_CT_DIR = path.join(DATA_DIR, 'conteudos-audio');
 
 fs.mkdirSync(ANEXOS_DIR, { recursive: true });
-const db = new DatabaseSync(path.join(DATA_DIR, 'conecta.db'));
+const db = abrirBanco(path.join(DATA_DIR, 'conecta.db')); // lib/banco.js: ponto único de acesso ao banco
 db.exec(`
-  PRAGMA journal_mode = WAL;
   CREATE TABLE IF NOT EXISTS docs (col TEXT NOT NULL, id TEXT NOT NULL, body TEXT NOT NULL, atualizado INTEGER NOT NULL, PRIMARY KEY (col, id));
   CREATE TABLE IF NOT EXISTS auditoria (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, usuario TEXT, nome TEXT, perfil TEXT, acao TEXT NOT NULL, alvo TEXT, paciente TEXT, ip TEXT);
   CREATE TABLE IF NOT EXISTS unidades (id TEXT PRIMARY KEY, nome TEXT NOT NULL, municipio TEXT NOT NULL, ibge TEXT NOT NULL, cnes TEXT NOT NULL, ine TEXT, telefone TEXT, ativo INTEGER NOT NULL DEFAULT 1, criado INTEGER NOT NULL);
@@ -90,6 +89,13 @@ const stParGet = db.prepare('SELECT valor FROM parametros WHERE chave = ?');
 const stParSetBruto = db.prepare('INSERT INTO parametros (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor');
 // Segredos de integração ficam cifrados no banco quando CHAVE_SEGREDOS está definida (lib/seguranca.js)
 const cofre = criarCofre();
+/* v1.18: cifra por campo dos registros mais sensíveis (pedidos sigilosos de ajuda, triagem de depressão pós-parto,
+   encaminhamentos à rede e comunicações de violência). Com CHAVE_DADOS (16+ caracteres) no .env, esses registros
+   ficam cifrados (AES-256-GCM) dentro do banco; quem copiar o arquivo do banco não consegue lê-los. */
+const cofreDados = criarCofre(process.env.CHAVE_DADOS, 'dados-sensiveis');
+const docSensivel = (col, b) => !!b && ((col === 'solicitacoes' && (b.sigiloso || b.assunto === 'violencia')) || (col === 'cuidados' && b.tipo === 'epds'));
+const serializarDoc = (col, b) => { const t = JSON.stringify(b); return docSensivel(col, b) ? cofreDados.cifrar(t) : t; };
+const lerDocBanco = t => JSON.parse(cofreDados.decifrar(t));
 const SEGREDOS = new Set(['sms_senha', 'wa_token', 'wa_segredo', 'wa_verificacao', 'ami_senha', 'turn_segredo', 'rnds_pfx_senha', 'govbr_segredo']);
 const stParSet = { run: (k, v) => stParSetBruto.run(k, SEGREDOS.has(k) ? cofre.cifrar(v) : v) };
 const stConvIns = db.prepare('INSERT INTO convites (hash, paciente, expira, usado, criado, por) VALUES (?, ?, ?, NULL, ?, ?)');
@@ -108,11 +114,14 @@ const stRemDesde = db.prepare('SELECT col, id FROM removidos WHERE at > ?');
 const stRemLimpar = db.prepare('DELETE FROM removidos WHERE at < ?');
 const MEM = new Map();
 const memCol = col => { let m = MEM.get(col); if (!m) { m = new Map(); MEM.set(col, m); } return m; };
-for (const r of db.prepare('SELECT col, id, body, atualizado FROM docs').all()) memCol(r.col).set(r.id, { b: JSON.parse(r.body), at: r.atualizado });
+for (const r of db.prepare('SELECT col, id, body, atualizado FROM docs').all()) memCol(r.col).set(r.id, { b: lerDocBanco(r.body), at: r.atualizado });
+// Migração: registros sensíveis gravados antes da CHAVE_DADOS passam a ser cifrados
+if (cofreDados.ativo) { let n = 0; for (const r of db.prepare('SELECT col, id, body FROM docs').all()) if (!cofreDados.cifrado(r.body)) { const b = JSON.parse(r.body); if (docSensivel(r.col, b)) { db.prepare('UPDATE docs SET body = ? WHERE col = ? AND id = ?').run(serializarDoc(r.col, b), r.col, r.id); n++; } } if (n) console.log(`Registros sensíveis cifrados: ${n}`); }
+else if (process.env.NODE_ENV === 'production' && process.env.MODO_DEMO === '0') console.warn('Aviso: CHAVE_DADOS não definida; pedidos sigilosos e registros de violência ficam sem cifra no banco.');
 const docRaw = (col, id) => { const x = MEM.get(col)?.get(id); return x ? x.b : null; }; // só leitura
 const doc = (col, id) => { const x = docRaw(col, id); return x ? structuredClone(x) : null; };
 const docs = col => [...memCol(col)].map(([id, x]) => ({ id, ...structuredClone(x.b) }));
-const gravar = (col, id, body) => { const at = Math.max(Date.now(), ultimaGravacao + 1); ultimaGravacao = at; stPut.run(col, id, JSON.stringify(body), at); memCol(col).set(id, { b: structuredClone(body), at }); };
+const gravar = (col, id, body) => { const at = Math.max(Date.now(), ultimaGravacao + 1); ultimaGravacao = at; stPut.run(col, id, serializarDoc(col, body), at); memCol(col).set(id, { b: structuredClone(body), at }); };
 const apagarDoc = (col, id) => { stDel.run(col, id); memCol(col).delete(id); stRemIns.run(col, id, Math.max(Date.now(), ++ultimaGravacao)); };
 let ultimaGravacao = 0;
 for (const m of MEM.values()) for (const x of m.values()) if (x.at > ultimaGravacao) ultimaGravacao = x.at;
@@ -125,6 +134,8 @@ if (cofre.ativo) {
 } else if (process.env.NODE_ENV === 'production') console.warn('Aviso: CHAVE_SEGREDOS não definida; senhas e tokens de integração ficam sem cifra no banco.');
 const novoId = (pref, n = 6) => pref + crypto.randomBytes(n).toString('hex');
 const auth = criarAuth(db);
+// Território (v1.18): municípios e estabelecimentos vêm de lib/territorio/pajeu.json + importações do CNES no banco
+const territorio = criarTerritorio(db);
 if (!param('ledi_uuid_instalacao')) stParSet.run('ledi_uuid_instalacao', crypto.randomUUID());
 if (!param('vapid_publica')) { const v = gerarChavesVapid(); stParSet.run('vapid_publica', v.publica); stParSet.run('vapid_privada', v.privada); }
 if (!param('segredo_cache')) stParSet.run('segredo_cache', crypto.randomBytes(32).toString('base64'));
@@ -291,7 +302,7 @@ const unidadePub = u => u && { id: u.id, nome: u.nome, municipio: u.municipio, i
 const unidades = () => stUnAll.all().map(unidadePub);
 // Ficha pública da unidade: cadastro do sistema + dados do CNES (endereço, contatos, horário, serviços, equipes)
 function unidadeFicha(x) {
-  const e = estabelecimentoPorCnes(x.cnes) || {};
+  const e = territorio.porCnes(x.cnes) || {};
   // o telefone corrigido pela coordenação (Gestão > Unidades) substitui o primeiro telefone do CNES
   const cat = e.telefones || [];
   const tel = !x.telefone ? cat : cat.includes(x.telefone) ? cat : [x.telefone].concat(cat.slice(1));
@@ -300,17 +311,18 @@ function unidadeFicha(x) {
 }
 const ordemTipo = t => { const i = ORDEM_TIPOS.indexOf(t); return i < 0 ? 99 : i; };
 const unidadesPublicas = () => unidades().filter(x => x.ativo).map(unidadeFicha).sort((a, b) => a.municipio.localeCompare(b.municipio) || ordemTipo(a.tipo) - ordemTipo(b.tipo) || a.nome.localeCompare(b.nome, 'pt-BR'));
-const contatosMunicipais = () => Object.entries(MUNICIPIOS).map(([ibge, m]) => ({ ibge, municipio: m.nome, contatos: m.contatos }));
-// Inclui no cadastro as unidades públicas de Tabira e Solidão que ainda não estão (pelo CNES). Unidades já cadastradas não mudam.
+const contatosMunicipais = () => Object.entries(MUNICIPIOS).filter(([, m]) => (m.contatos || []).length).map(([ibge, m]) => ({ ibge, municipio: m.nome, contatos: m.contatos }));
+// Inclui no cadastro as unidades públicas do território (base + importações do CNES) que ainda não estão. Unidades já cadastradas não mudam.
 function sincronizarEstabelecimentos() {
   const existentes = new Set(stUnAll.all().map(x => x.cnes));
   let n = 0;
-  for (const e of ESTABELECIMENTOS) {
+  for (const e of territorio.todos()) {
     if (existentes.has(e.cnes)) continue;
-    const ine = (e.equipes.find(q => /Fam/.test(q.tipo)) || {}).ine || null;
-    stUnIns.run('un' + e.cnes, e.nome, e.municipio, e.ibge, e.cnes, ine, e.telefones[0] || null, Date.now()); n++;
+    const ine = ((e.equipes || []).find(q => /Fam/.test(q.tipo)) || {}).ine || null;
+    stUnIns.run('un' + e.cnes, e.nome, e.municipio, e.ibge, e.cnes, ine, (e.telefones || [])[0] || null, Date.now()); n++;
   }
   if (n) console.log(`Unidades de saúde do CNES incluídas no cadastro: ${n}`);
+  return n;
 }
 const unidade = id => unidadePub(stUnGet.get(id));
 function configPec(ibge) {
@@ -320,11 +332,39 @@ function configPec(ibge) {
 const municipios = () => { const m = new Map(); for (const u of unidades()) if (!m.has(u.ibge)) m.set(u.ibge, u.municipio); return m; };
 const identificacaoLedi = () => instalacao({ contraChave: param('ledi_contra_chave'), uuidInstalacao: param('ledi_uuid_instalacao'), cnpj: param('ledi_cnpj'), razaoSocial: param('ledi_razao_social'), versao: VERSAO });
 
+const MOTIVOS_ACESSO = { regulacao: 'regulação ou acompanhamento do caso', qualidade: 'auditoria ou qualidade do cuidado', suporte: 'suporte técnico pedido pela unidade', lgpd: 'pedido da própria mulher (LGPD)', outro: 'outro' };
+/* ---------- Protocolos clínicos: validação por versão ---------- */
+function protocolosComValidacao() {
+  return Object.entries(RC.PROTOCOLOS).map(([id, pr]) => {
+    let v = null; try { v = JSON.parse(param('protocolo:' + id) || 'null'); } catch { v = null; }
+    const valida = v && v.versao === pr.versao ? { responsavel: v.responsavel, registro: v.registro, obs: v.obs || '', em: v.em } : null;
+    return { id, ...pr, validacao: valida, validacaoAnterior: v && !valida ? { versao: v.versao, responsavel: v.responsavel, em: v.em } : null };
+  });
+}
+
 /* ---------- Auditoria ---------- */
+/* v1.18: além da tabela de consulta (que tem prazo de guarda), cada registro entra numa trilha encadeada e só de
+   acréscimo: cada linha guarda o resumo (SHA-256) da anterior, e o banco recusa alterar ou apagar linhas. Qualquer
+   mudança feita por fora quebra a corrente, e a verificação em Gestão > Acessos mostra onde. */
+db.exec(`CREATE TABLE IF NOT EXISTS auditoria_trilha (seq INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, usuario TEXT, perfil TEXT, acao TEXT NOT NULL, alvo TEXT, paciente TEXT, ip TEXT, anterior TEXT NOT NULL, hash TEXT NOT NULL);
+  CREATE TRIGGER IF NOT EXISTS trilha_sem_update BEFORE UPDATE ON auditoria_trilha BEGIN SELECT RAISE(ABORT, 'trilha de auditoria: só acréscimo'); END;
+  CREATE TRIGGER IF NOT EXISTS trilha_sem_delete BEFORE DELETE ON auditoria_trilha BEGIN SELECT RAISE(ABORT, 'trilha de auditoria: só acréscimo'); END;`);
+const stTrIns = db.prepare('INSERT INTO auditoria_trilha (at, usuario, perfil, acao, alvo, paciente, ip, anterior, hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+const stTrTodos = db.prepare('SELECT * FROM auditoria_trilha ORDER BY seq');
+const hashTrilha = (ant, r) => crypto.createHash('sha256').update([ant, r.at, r.usuario || '', r.perfil || '', r.acao, r.alvo || '', r.paciente || '', r.ip || ''].join('\u001f')).digest('hex');
+let ultimoHashTrilha = (db.prepare('SELECT hash FROM auditoria_trilha ORDER BY seq DESC LIMIT 1').get() || {}).hash || '0'.repeat(64);
+function verificarTrilha() {
+  let ant = '0'.repeat(64), n = 0;
+  for (const r of stTrTodos.all()) { n++; if (r.anterior !== ant || hashTrilha(ant, r) !== r.hash) return { integra: false, total: n, quebraEm: r.seq, quando: r.at }; ant = r.hash; }
+  return { integra: true, total: n, ultimo: ant };
+}
 function auditar(u, acao, { alvo = null, paciente = null, ip = null } = {}) {
   let nomePac = null;
   if (paciente) { const p = doc('pacientes', paciente); nomePac = p ? p.nome : paciente; }
-  stAud.run(Date.now(), u ? u.id : null, u ? u.nome : 'Sistema', u ? u.perfil : null, String(acao).slice(0, 300), alvo, nomePac, ip);
+  const at = Date.now(), a = String(acao).slice(0, 300);
+  stAud.run(at, u ? u.id : null, u ? u.nome : 'Sistema', u ? u.perfil : null, a, alvo, nomePac, ip);
+  const r = { at, usuario: u ? u.id : null, perfil: u ? u.perfil : null, acao: a, alvo, paciente: paciente || null, ip };
+  const h = hashTrilha(ultimoHashTrilha, r); stTrIns.run(r.at, r.usuario, r.perfil, r.acao, r.alvo, r.paciente, r.ip, ultimoHashTrilha, h); ultimoHashTrilha = h;
 }
 
 /* ---------- Permissões ---------- */
@@ -412,6 +452,11 @@ function validarPaciente(u, id, b) {
   if (!unidade(b.un)) throw erro(400, 'Escolha uma unidade cadastrada.');
   b.nome = String(b.nome || '').trim().replace(/\s+/g, ' ');
   if (b.nome.length < 5 || !b.nome.includes(' ')) throw erro(400, 'Informe o nome completo.');
+  // v1.18: nome social, raça/cor autodeclarada (IBGE), povo ou comunidade e deficiência
+  b.nomeSocial = String(b.nomeSocial || '').trim().replace(/\s+/g, ' ').slice(0, 80) || null;
+  b.racaCor = ['branca', 'preta', 'parda', 'amarela', 'indigena', 'nao_declarada'].includes(b.racaCor) ? b.racaCor : null;
+  b.comunidade = ['quilombola', 'indigena', 'cigana', 'campo', 'ribeirinha'].includes(b.comunidade) ? b.comunidade : null;
+  b.deficiencia = !!b.deficiencia;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(b.nasc || '') || Date.parse(b.nasc) > Date.now()) throw erro(400, 'Informe a data de nascimento.');
   b.cns = String(b.cns || '').replace(/\D/g, '') || null;
   b.cpf = String(b.cpf || '').replace(/\D/g, '') || null;
@@ -561,10 +606,16 @@ function validarCuidado(u, id, b) {
   if (b.tipo === 'epds') {
     const e = Math.round(Number(v.escore)), i10 = Math.round(Number(v.item10 || 0));
     if (!(e >= 0 && e <= 30) || !(i10 >= 0 && i10 <= 3)) throw erro(400, 'Escore da EPDS entre 0 e 30; item 10 entre 0 e 3.');
-    out.valor = { escore: e, item10: i10, nivel: RC.interpretarEpds(e, i10).nivel };
+    out.valor = { escore: e, item10: i10, nivel: RC.interpretarEpds(e, i10).nivel, protocolo: RC.versaoProtocolo('epds') };
     if (!atual && out.valor.nivel === 'urgente') setImmediate(() => notificar(enfermeirasDaUnidade(pac.un), { titulo: 'Conecta Pajeú', corpo: 'Triagem pós-parto com sinal de risco: avaliação no mesmo dia.', url: '/#enfermeira-mulheres' }, 'high'));
   }
   if (b.tipo === 'planejamento') out.valor = { metodo: RC.METODOS_PLANEJAMENTO[v.metodo] ? v.metodo : 'outro' };
+  if (b.tipo === 'encaminhamento_esp') {
+    if (!['medico', 'enfermeira'].includes(pf) && !coord) throw erro(403, 'O encaminhamento é registrado por médico ou enfermeiro.');
+    if (!RC.MOTIVOS_ESP[v.motivo]) throw erro(400, 'Escolha o motivo do encaminhamento.');
+    const etapa = RC.ETAPAS_ESP[v.etapa] ? v.etapa : 'encaminhado', dt = x => dataISO2(x) && Date.parse(x) >= Date.parse(b.data) - 864e5 ? x : null;
+    out.valor = { motivo: v.motivo, etapa, agendadoPara: dataISO2(v.agendadoPara) ? v.agendadoPara : null, realizadoEm: dt(v.realizadoEm), diagnosticoEm: ['diagnostico', 'tratamento'].includes(etapa) ? (dt(v.diagnosticoEm) || new Date().toISOString().slice(0, 10)) : null, local: String(v.local || '').slice(0, 120), resultado: String(v.resultado || '').slice(0, 300), protocolo: RC.versaoProtocolo('especializada-prazos') };
+  }
   return out;
 }
 function validarDoc(u, col, id, b) {
@@ -586,7 +637,7 @@ function validarDoc(u, col, id, b) {
   if (col === 'medidas') {
     const s = Number(b.s), d = Number(b.d);
     if (!(s >= 60 && s <= 260 && d >= 30 && d <= 160 && d < s)) throw erro(400, 'Valores de pressão fora do esperado.');
-    return { pac: b.pac, s, d, at: Date.now(), nivel: classificarPA(s, d, false), sintoma: '', origem: 'ubs', por: u.nome };
+    return { pac: b.pac, s, d, at: Date.now(), nivel: classificarPA(s, d, false), protocolo: RC.versaoProtocolo('pa-gestacao'), sintoma: '', origem: 'ubs', por: u.nome };
   }
   return b;
 }
@@ -857,12 +908,12 @@ const agenda = criarAgenda({ aoRealizar: a => { if (a.modalidade === 'teleconsul
 
 /* ---------- Rede de proteção, cidadania e participação social (lib/rede.js) ---------- */
 const servicoAssist = sid => { const s = sid && rede.servico(String(sid)); return s && ['cras', 'creas'].includes(s.tipo) ? s : null; };
-const rede = criarRede({ db, json, lerCorpo, auditar, auth, doc, unidade, podeAcessarPaciente, notificar, limitado, PERFIS_INFO, arqTerritorio: path.join(PUBLIC_DIR, 'territorio', 'pajeu.json') });
+const rede = criarRede({ cofreDados, db, json, lerCorpo, auditar, auth, doc, unidade, podeAcessarPaciente, notificar, limitado, PERFIS_INFO, arqTerritorio: path.join(PUBLIC_DIR, 'territorio', 'pajeu.json') });
 
 /* ---------- Rotas ---------- */
 async function rotasPortalPublicas(req, res, p, ip) {
   if (p === '/api/publico' && req.method === 'GET') {
-    return json(res, 200, { integrado: INTEGRADO, canais: CANAIS_OFICIAIS, lgpd: lgpdInfo(), govbr: govbrAtivo(), servico: param('servico_nome') || 'Conecta Pajeú Mulher', conteudos: conteudos(), temasConteudo: TEMAS_CONTEUDO, unidades: unidadesPublicas(), tiposUnidade: TIPOS_ESTABELECIMENTO, contatosMunicipais: contatosMunicipais(), fonteUnidades: FONTE_ESTABELECIMENTOS, acoes: acoesFuturas().slice(0, 12).map(a => acaoPublica(a)), assuntos: ASSUNTOS });
+    return json(res, 200, { integrado: INTEGRADO, canais: CANAIS_OFICIAIS, lgpd: lgpdInfo(), govbr: govbrAtivo(), servico: param('servico_nome') || 'Conecta Pajeú Mulher', conteudos: conteudos(), temasConteudo: TEMAS_CONTEUDO, unidades: unidadesPublicas(), tiposUnidade: TIPOS_ESTABELECIMENTO, contatosMunicipais: contatosMunicipais(), fonteUnidades: territorio.fonte(), acoes: acoesFuturas().slice(0, 12).map(a => acaoPublica(a)), assuntos: ASSUNTOS });
   }
   const ma0 = p.match(/^\/api\/publico\/audio\/([a-z0-9-]{3,40})$/);
   if (ma0 && req.method === 'GET') {
@@ -981,8 +1032,9 @@ async function rotasPortal(req, res, p, u, ip, url) {
     const sint = (Array.isArray(c.sintomas) ? c.sintomas : []).filter(x => SINTOMAS_PA.includes(x));
     const nivel = classificarPA(s, d, sint.length > 0);
     const mid = novoId('m');
-    salvarEDifundir('medidas', mid, { pac: u.paciente, s, d, at: Date.now(), nivel, sintoma: sint.join(', '), origem: 'portal' });
-    if (nivel !== 'ok') { salvarEDifundir('alertas', novoId('a'), { pac: u.paciente, medida: mid, nivel, s, d, sintoma: sint.join(', '), at: Date.now(), status: 'aberto', prazo: Date.now() + prazoAlertaMs(nivel) }); const pc0 = doc('pacientes', u.paciente); notificar(enfermeirasDaUnidade(pc0.un), { titulo: 'Conecta Pajeú Mulher', corpo: nivel === 'urgente' ? 'Alerta URGENTE de pressão na sua unidade.' : 'Alerta de pressão na sua unidade: contato hoje.', url: '/#enfermeira-alertas' }, nivel === 'urgente' ? 'high' : 'normal'); }
+    const protocolo = RC.versaoProtocolo('pa-gestacao');
+    salvarEDifundir('medidas', mid, { pac: u.paciente, s, d, at: Date.now(), nivel, protocolo, sintoma: sint.join(', '), origem: 'portal' });
+    if (nivel !== 'ok') { salvarEDifundir('alertas', novoId('a'), { pac: u.paciente, medida: mid, nivel, protocolo, s, d, sintoma: sint.join(', '), at: Date.now(), status: 'aberto', prazo: Date.now() + prazoAlertaMs(nivel) }); const pc0 = doc('pacientes', u.paciente); notificar(enfermeirasDaUnidade(pc0.un), { titulo: 'Conecta Pajeú Mulher', corpo: nivel === 'urgente' ? 'Alerta URGENTE de pressão na sua unidade.' : 'Alerta de pressão na sua unidade: contato hoje.', url: '/#enfermeira-alertas' }, nivel === 'urgente' ? 'high' : 'normal'); }
     const pac = doc('pacientes', u.paciente); const o = orientacaoPA(nivel, pac.nome.split(' ')[0], sint.length > 0);
     acrescentarMensagem(u.paciente, { de: 'sistema', txt: `Pressão enviada: ${s}/${d}.` + (sint.length ? ' Sintomas: ' + sint.join(', ').toLowerCase() + '.' : '') + '\n' + o.txt, urg: o.urg });
     auditar(u, `Enviou pressão ${s}/${d} pelo Portal` + (nivel !== 'ok' ? ` (alerta ${nivel === 'urgente' ? 'urgente' : 'de atenção'})` : ''), { paciente: u.paciente, ip });
@@ -1402,8 +1454,13 @@ async function api(req, res, url, u) {
   }
 
   /* ----- Auditoria ----- */
+  if (p === '/api/auditoria/verificar' && req.method === 'GET') {
+    if (!ehCoord(u)) return json(res, 403, { erro: 'Só a coordenação verifica a trilha de auditoria.' });
+    return json(res, 200, verificarTrilha());
+  }
   if (p === '/api/auditoria') {
-    if (req.method === 'POST') { const c = await lerCorpo(req) || {}; if (c.acao) auditar(u, String(c.acao).slice(0, 200), { paciente: c.pac && ID_RE.test(c.pac) ? c.pac : null, ip }); return json(res, 200, { ok: true }); }
+    // v1.18: quem vê todos os dados (administração e coordenação) informa o motivo ao abrir a ficha de uma mulher
+    if (req.method === 'POST') { const c = await lerCorpo(req) || {}; const mot = MOTIVOS_ACESSO[c.motivo] ? ' (motivo: ' + MOTIVOS_ACESSO[c.motivo] + (c.motivo === 'outro' && c.detalhe ? ': ' + String(c.detalhe).slice(0, 120) : '') + ')' : ''; if (c.acao) auditar(u, String(c.acao).slice(0, 200) + mot, { paciente: c.pac && ID_RE.test(c.pac) ? c.pac : null, ip }); return json(res, 200, { ok: true }); }
     if (!ehCoord(u)) return json(res, 403, { erro: 'Só a coordenação vê o registro de acessos.' });
     const lim = Math.min(2000, Number(url.searchParams.get('limite')) || 300);
     return json(res, 200, stAudLer.all(lim));
@@ -1413,6 +1470,19 @@ async function api(req, res, url, u) {
   // Funções (perfis) e códigos (usuários, CNES, INE, CBO, microáreas, integrações): só a administração
   if (p.startsWith('/api/usuarios') || p.startsWith('/api/unidades') || p.startsWith('/api/integracoes')) {
     if (!ehAdmin(u)) return json(res, 403, { erro: 'Só a administração do sistema inclui, exclui ou altera funções, usuários e códigos.' });
+  }
+  // Protocolos clínicos versionados (v1.18): a equipe consulta; a coordenação (ou a administração) valida cada versão,
+  // com o nome e o registro profissional de quem responde por ela. Mudou a versão, a validação anterior não vale mais.
+  if (p === '/api/protocolos' && req.method === 'GET') return json(res, 200, protocolosComValidacao());
+  m = p.match(/^\/api\/protocolos\/([a-z0-9-]{2,40})\/validar$/);
+  if (m && req.method === 'POST') {
+    if (!ehCoord(u)) return json(res, 403, { erro: 'Só a coordenação valida os protocolos clínicos.' });
+    const pr = RC.PROTOCOLOS[m[1]]; if (!pr) return json(res, 404, { erro: 'Protocolo não encontrado.' });
+    const c = await lerCorpo(req) || {}; const resp = String(c.responsavel || '').trim().slice(0, 120), reg = String(c.registro || '').trim().slice(0, 40);
+    if (resp.length < 5 || reg.length < 3) return json(res, 400, { erro: 'Informe o nome completo e o registro profissional (CRM ou Coren) de quem valida.' });
+    stParSet.run('protocolo:' + m[1], JSON.stringify({ versao: pr.versao, responsavel: resp, registro: reg, obs: String(c.obs || '').trim().slice(0, 500), em: Date.now(), por: u.id }));
+    auditar(u, `Validou o protocolo ${pr.nome} (versão ${pr.versao}) em nome de ${resp}, ${reg}`, { ip });
+    return json(res, 200, protocolosComValidacao().find(x => x.id === m[1]));
   }
   if (p.startsWith('/api/conteudos') && !(ehCoord(u) || u.perfil === 'secretario')) return json(res, 403, { erro: 'Só a coordenação e a secretaria revisam os conteúdos.' });
   if (p === '/api/conteudos' && req.method === 'GET') return json(res, 200, conteudos(false));
@@ -1481,6 +1551,18 @@ async function api(req, res, url, u) {
     if (c.ativo === false || c.senha || c.dados) encerrarCanais(alvo.id);
     difundir({ tipo: 'config' });
     return json(res, 200, auth.porId(alvo.id));
+  }
+  // Território: resumo, modelo de planilha e importação do CNES (só a administração; v1.18)
+  if (p === '/api/unidades/territorio' && req.method === 'GET') return json(res, 200, territorio.resumo());
+  if (p === '/api/unidades/modelo.csv' && req.method === 'GET') { res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="modelo-unidades-cnes.csv"', ...SEG }); return res.end('\uFEFF' + MODELO_CSV); }
+  if (p === '/api/unidades/importar-cnes' && req.method === 'POST') {
+    const bruto = await lerBruto(req, 20 * 1024 * 1024);
+    let texto = bruto.toString('utf8'); if (texto.includes('\uFFFD')) texto = bruto.toString('latin1'); // a base do CNES vem em Latin-1
+    const r = lerPlanilhaCnes(texto, { municipios: MUNICIPIOS });
+    if (!r.estabelecimentos.length) return json(res, 400, { erro: 'Nenhum estabelecimento público dos municípios do Pajeú foi encontrado na planilha.', ignorados: r.ignorados });
+    const n = territorio.importar(r.estabelecimentos, u.id); const novas = sincronizarEstabelecimentos();
+    auditar(u, `Importou ${n} estabelecimento(s) do CNES (${novas} unidade(s) nova(s) no cadastro)`, { ip }); difundir({ tipo: 'config' });
+    return json(res, 200, { importados: n, unidadesNovas: novas, ignorados: r.ignorados, resumo: territorio.resumo() });
   }
   if (p === '/api/unidades' && req.method === 'POST') {
     const c = await lerCorpo(req) || {}; const v = validarUnidade(c);

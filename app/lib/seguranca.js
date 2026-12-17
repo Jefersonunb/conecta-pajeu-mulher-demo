@@ -47,9 +47,11 @@ export function criarLimite({ max, janelaMs }) {
  * Chave em CHAVE_SEGREDOS (texto qualquer, mínimo 16 caracteres; derivada com scrypt).
  * Sem a chave, os segredos ficam como estão e o painel de integrações mostra o aviso. */
 const PREFIXO = 'cifra:v1:';
-export function criarCofre(chaveTexto = process.env.CHAVE_SEGREDOS) {
+// contexto: 'segredos' (senhas e tokens de integração, CHAVE_SEGREDOS) ou 'dados-sensiveis' (v1.18: registros de
+// violência e saúde mental, CHAVE_DADOS). Cada contexto deriva uma chave diferente.
+export function criarCofre(chaveTexto = process.env.CHAVE_SEGREDOS, contexto = 'segredos') {
   const ativo = !!(chaveTexto && String(chaveTexto).length >= 16);
-  const chave = ativo ? crypto.scryptSync(String(chaveTexto), 'conecta-pajeu:segredos', 32) : null;
+  const chave = ativo ? crypto.scryptSync(String(chaveTexto), 'conecta-pajeu:' + contexto, 32) : null;
   const cifrado = v => typeof v === 'string' && v.startsWith(PREFIXO);
   return {
     ativo,

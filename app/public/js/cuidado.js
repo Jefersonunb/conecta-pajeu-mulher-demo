@@ -20,7 +20,9 @@ function tiposPermitidos() {
   if (pf === 'medico' || pf === 'enfermeira') return todos.filter(t => t !== 'odonto' && t !== 'visita_acs');
   return [];
 }
-const novoCuidado = (pac, tipo) => ({ id: null, pac, tipo: tipo || tiposPermitidos()[0], data: isoHoje(), obs: '', valor: { pa: '', peso: '', altura: '', motivo: 'gestante', resultado: 'realizada', escore: '', item10: '0', metodo: 'pilula' }, erro: '' });
+const novoCuidado = (pac, tipo) => ({ id: null, pac, tipo: tipo || tiposPermitidos()[0], data: isoHoje(), obs: '', valor: { pa: '', peso: '', altura: '', motivo: 'gestante', resultado: 'realizada', escore: '', item10: '0', metodo: 'pilula', espMotivo: 'mama', etapa: 'encaminhado', agendadoPara: '', realizadoEm: '', diagnosticoEm: '', local: '', resultado: '' }, erro: '' });
+// v1.18: abre um registro existente para atualizar (usado no encaminhamento à especializada, que muda de etapa)
+const editarCuidado = c => { const d = novoCuidado(c.pac, c.tipo); const v = c.valor || {}; d.id = c.id; d.data = c.data; d.obs = c.obs || ''; if (c.tipo === 'encaminhamento_esp') Object.assign(d.valor, { espMotivo: v.motivo, etapa: v.etapa, agendadoPara: v.agendadoPara || '', realizadoEm: v.realizadoEm || '', diagnosticoEm: v.diagnosticoEm || '', local: v.local || '', resultado: v.resultado || '' }); return d; };
 
 /* ---------- Ficha da mulher: acompanhamento ---------- */
 function blocoAcompanhamento(p) {
@@ -49,6 +51,8 @@ function blocoAcompanhamento(p) {
   }
   if (d) h += formCuidado(d);
   if (av3) h += '<details class="det"' + (UI.sel.c3 === p.id ? ' open' : '') + '><summary data-act="sel-c3" data-id="' + p.id + '"><b>Boas práticas da gestação e do puerpério (C3): ' + av3.pontos + ' de 100</b></summary>' + listaPraticas(av3.praticas) + '<p class="small muted" style="margin:6px 0 0">Espelho do indicador do Ministério da Saúde a partir do que está registrado aqui. O número oficial é calculado pelo Siaps com os dados do PEC.</p></details>';
+  const esp = cds.filter(c => c.tipo === 'encaminhamento_esp').map(c => ({ c, s: RC.situacaoEspecializada(c, agora) })).filter(x => x.s.aberto);
+  if (esp.length) h += '<div class="stack" style="gap:6px"><b class="small">Encaminhamentos em aberto</b>' + esp.map(({ c, s: sit }) => '<div class="banner ' + (sit.atrasado ? 'urg' : 'info') + ' small"><span class="grow"><b>' + esc(RC.MOTIVOS_ESP[c.valor.motivo] || '') + '</b>: ' + esc(RC.ETAPAS_ESP[c.valor.etapa] || '') + ' · ' + sit.dias + ' dia(s) desde ' + dataBR(c.data) + (sit.prazo ? ' (prazo de ' + sit.prazo + ' dias para o diagnóstico' + (sit.atrasado ? ', VENCIDO' : '') + ')' : '') + (c.valor.agendadoPara ? ' · marcado para ' + dataBR(c.valor.agendadoPara) : '') + '</span>' + (pode ? '<button class="btn outline sm" data-act="cd-editar" data-id="' + c.id + '">Atualizar</button>' : '') + '</div>').join('') + '</div>';
   if (av7 && av7.praticas.length) h += '<details class="det"><summary><b>Prevenção do câncer e saúde sexual (C7): ' + av7.pontos + ' de ' + av7.maximo + '</b></summary>' + listaPraticas(av7.praticas) + '</details>';
   const epds = cds.find(c => c.tipo === 'epds');
   if (epds && epds.valor) { const i = RC.interpretarEpds(epds.valor.escore, epds.valor.item10); if (i) h += '<div class="banner ' + (i.nivel === 'urgente' ? 'urg' : i.nivel === 'atencao' ? 'warn' : 'info') + ' small"><span><b>EPDS em ' + dataBR(epds.data) + ': ' + epds.valor.escore + ' pontos.</b> ' + esc(i.texto) + '</span></div>'; }
@@ -66,6 +70,7 @@ function resumoValor(c) {
   if (c.tipo === 'visita_acs') return ({ gestante: 'Gestante', puerperio: 'Puerpério', busca_ativa: 'Busca ativa', colo_de_mae: 'Colo de Mãe', rotina: 'Rotina', outro: 'Outro' }[v.motivo] || '') + ' · ' + ({ realizada: 'realizada', ausente: 'ninguém em casa', recusou: 'recusou', mudou: 'mudou de endereço' }[v.resultado] || '');
   if (c.tipo === 'epds') return 'Escore ' + v.escore + (v.item10 ? ' · item 10: ' + v.item10 : '');
   if (c.tipo === 'planejamento') return RC.METODOS_PLANEJAMENTO[v.metodo] || '';
+  if (c.tipo === 'encaminhamento_esp') { const sit = RC.situacaoEspecializada(c, now()); return (RC.MOTIVOS_ESP[v.motivo] || '') + ' · ' + (RC.ETAPAS_ESP[v.etapa] || '') + ' · ' + sit.dias + ' dia(s)' + (sit.atrasado ? ' · ACIMA DO PRAZO DE ' + sit.prazo + ' DIAS' : ''); }
   return '';
 }
 function formCuidado(d) {
@@ -78,6 +83,15 @@ function formCuidado(d) {
     const i = RC.interpretarEpds(v.escore, v.item10);
     campos = '<p class="small muted" style="margin:0">Aplique a versão oficial em português da Escala de Edimburgo e registre só o escore total e a resposta do item 10.</p><div class="grid g2" style="gap:10px"><label class="f">Escore total (0 a 30)<input class="in num" inputmode="numeric" data-bind="cd.valor.escore" data-act="rerender-in" value="' + esc(v.escore) + '"></label><label class="f">Item 10 (pensamentos de se machucar)<select class="in" data-bind="cd.valor.item10" data-act="rerender">' + [['0', '0 · Nunca'], ['1', '1 · Raramente'], ['2', '2 · Às vezes'], ['3', '3 · Sim, muitas vezes']].map(([k, l]) => opt(k, l, String(v.item10))).join('') + '</select></label></div>'
       + (i && v.escore !== '' ? '<div class="banner ' + (i.nivel === 'urgente' ? 'urg' : i.nivel === 'atencao' ? 'warn' : 'info') + ' small">' + esc(i.texto) + (i.nivel === 'urgente' ? ' Não deixe a mulher sozinha; acione o CAPS ou o SAMU 192 se houver risco imediato. CVV: 188.' : '') + '</div>' : '');
+  }
+  if (d.tipo === 'encaminhamento_esp') {
+    const sel = (k, obj) => '<select class="in" data-bind="cd.valor.' + k + '">' + Object.entries(obj).map(([x, l]) => opt(x, l, v[k])).join('') + '</select>';
+    const motSel = '<select class="in" data-bind="cd.valor.espMotivo">' + Object.entries(RC.MOTIVOS_ESP).map(([x, l]) => opt(x, l, v.espMotivo)).join('') + '</select>';
+    campos = '<p class="small muted" style="margin:0">A data acima é a do encaminhamento. Atualize a etapa a cada mudança: o caso só sai da lista quando chega o diagnóstico. Na suspeita de câncer, a lei dá 30 dias para o diagnóstico.</p>'
+      + '<div class="grid g2" style="gap:10px"><label class="f">Motivo' + motSel + '</label><label class="f">Etapa' + sel('etapa', RC.ETAPAS_ESP) + '</label>'
+      + '<label class="f">Marcado para<input class="in" type="date" data-bind="cd.valor.agendadoPara" value="' + esc(v.agendadoPara) + '"></label><label class="f">Feito em<input class="in" type="date" data-bind="cd.valor.realizadoEm" value="' + esc(v.realizadoEm) + '" max="' + isoHoje() + '"></label>'
+      + '<label class="f">Diagnóstico em<input class="in" type="date" data-bind="cd.valor.diagnosticoEm" value="' + esc(v.diagnosticoEm) + '" max="' + isoHoje() + '"></label><label class="f">Onde (serviço ou carreta)<input class="in" data-bind="cd.valor.local" value="' + esc(v.local) + '" maxlength="120"></label></div>'
+      + '<label class="f">Resultado ou conduta (sem detalhes desnecessários)<input class="in" data-bind="cd.valor.resultado" value="' + esc(v.resultado) + '" maxlength="300"></label>';
   }
   if (d.tipo === 'planejamento') campos = '<label class="f">Método escolhido<select class="in" data-bind="cd.valor.metodo">' + Object.entries(RC.METODOS_PLANEJAMENTO).map(([k, l]) => opt(k, l, v.metodo)).join('') + '</select></label>';
   return '<form id="formcd" class="stack" style="border:1px solid var(--line);border-radius:12px;padding:12px"><div class="grid g2" style="gap:10px">'
@@ -95,6 +109,7 @@ async function salvarCuidado() {
   if (d.tipo === 'visita_acs') { valor.motivo = v.motivo; valor.resultado = v.resultado; }
   if (d.tipo === 'epds') { if (v.escore === '' || isNaN(+v.escore)) { d.erro = 'Informe o escore total.'; render(); return; } valor.escore = +v.escore; valor.item10 = +v.item10; }
   if (d.tipo === 'planejamento') valor.metodo = v.metodo;
+  if (d.tipo === 'encaminhamento_esp') Object.assign(valor, { motivo: v.espMotivo, etapa: v.etapa, agendadoPara: v.agendadoPara || null, realizadoEm: v.realizadoEm || null, diagnosticoEm: v.diagnosticoEm || null, local: v.local.trim(), resultado: v.resultado.trim() });
   const id = d.id || 'cd' + sid();
   try { await put('cuidados', id, { pac: d.pac, tipo: d.tipo, data: d.data, obs: d.obs.trim(), valor }); }
   catch (e) { d.erro = msgErro(e); render(); return; }
@@ -159,7 +174,7 @@ function viewListaDia() {
   visitas.sort((a, b) => a.prio - b.prio);
   const d = UI.draft.visita || {};
   let h = '<p class="muted" style="margin-top:0">Visitas prioritárias calculadas com o que está no aparelho' + (S.online ? '' : ' (sem conexão: os registros ficam guardados e são enviados depois)') + '.</p>';
-  h += '<section class="card"><h2>Visitas prioritárias (' + visitas.length + ')</h2>' + (visitas.length ? '<div class="list">' + visitas.map(({ p, motivo, txt }) => '<div class="item" style="flex-wrap:wrap"><div class="grow" style="min-width:200px"><div class="t">' + esc(p.nome) + '</div><div class="small muted">' + esc(txt) + (p.local ? ' · ' + esc(p.local) : '') + '</div></div>'
+  h += '<section class="card"><h2>Visitas prioritárias (' + visitas.length + ')</h2>' + (visitas.length ? '<div class="list">' + visitas.map(({ p, motivo, txt }) => '<div class="item" style="flex-wrap:wrap"><div class="grow" style="min-width:200px"><div class="t">' + esc(nomeDe(p)) + '</div><div class="small muted">' + esc(txt) + (p.local ? ' · ' + esc(p.local) : '') + '</div></div>'
     + (d.pac === p.id ? '<div class="row" style="gap:6px"><select class="in" style="width:auto;min-height:40px" data-bind="visita.resultado"><option value="realizada">Visita realizada</option><option value="ausente">Ninguém em casa</option><option value="recusou">Recusou</option><option value="mudou">Mudou de endereço</option></select><button class="btn primary sm" data-act="visita-salvar" data-id="' + p.id + '" data-v="' + motivo + '">Salvar</button><button class="btn ghost sm" data-act="visita-cancelar">×</button></div>'
       : '<div class="row" style="gap:6px">' + (p.tel ? '<a class="btn ghost sm" href="' + esc(telLink(p.tel)) + '">' + ico('telefone', 16) + '</a>' : '') + '<button class="btn outline sm" data-act="visita-abrir" data-id="' + p.id + '">Registrar visita</button><button class="btn ghost sm" data-act="abrir-ficha" data-id="' + p.id + '">Ficha</button></div>') + '</div>').join('') + '</div>' : '<p class="muted small" style="margin:0">Nenhuma gestante ou puérpera com visita pendente na sua área.</p>') + '</section>';
   h += '<section class="card"><h2>Pedidos para responder (' + sols.length + ')</h2>' + (sols.length ? '<div class="list">' + sols.map(x => '<div class="item"><div class="grow"><div class="t">' + esc(x.nome) + '</div><div class="small muted">' + esc(x.origem === 'colo_de_mae' ? 'Busca ativa do Colo de Mãe' : (CFG.assuntos || {})[x.assunto] || x.assunto) + ' · prazo ' + (x.prazo ? fmtDH(x.prazo) : '—') + '</div></div><button class="btn ghost sm" data-act="view" data-v="mensagens">Abrir</button></div>').join('') + '</div>' : '<p class="muted small" style="margin:0">Nenhum pedido aberto.</p>') + '</section>';
@@ -186,9 +201,30 @@ function viewIndicadores() {
   let h = '<p class="muted" style="margin-top:0">Lista nominal das boas práticas dos indicadores C3 e C7 do cofinanciamento federal da APS, para a equipe agir mulher por mulher. O resultado oficial é o do Siaps, calculado com o PEC.' + (integrado() ? ' Esta tela mostra os dados lidos do PEC; enquanto a leitura do PEC não estiver ligada, use os relatórios do próprio PEC.' : '') + '</p>';
   h += '<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + kpi(fmt(ind.c3), 'C3 gestação e puerpério' + (ind.faixaC3 ? ' · ' + ind.faixaC3 : '')) + kpi(c3.length, 'gestantes e puérperas') + kpi(fmt(ind.c7), 'C7 prevenção do câncer' + (ind.faixaC7 ? ' · ' + ind.faixaC7 : '')) + kpi(c7.length, 'mulheres de 9 a 69 anos') + '</div>';
   c3.sort((a, b) => a.a.pontos - b.a.pontos);
-  h += '<section class="card"><h2>Gestantes e puérperas</h2>' + (c3.length ? '<div class="tablebox" style="border:0"><table><thead><tr><th>Mulher</th><th>Fase</th><th>Pontos</th><th>O que falta</th></tr></thead><tbody>' + c3.map(({ p, a }) => '<tr class="rowbtn" tabindex="0" data-act="abrir-ficha" data-id="' + p.id + '"><td>' + esc(p.nome) + (p.coloDeMae ? ' <span class="tag t-pec">Colo de Mãe</span>' : '') + '</td><td class="small">' + (a.gestacao.fase === 'gestacao' ? a.gestacao.semanas + ' sem' : 'puerpério') + '</td><td class="num"><b>' + a.pontos + '</b></td><td class="small">' + esc(a.praticas.filter(x => !x.feito).slice(0, 3).map(x => x.letra + ' ' + x.falta).join(' · ')) + (a.praticas.filter(x => !x.feito).length > 3 ? ' …' : '') + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="muted small">Nenhuma gestante ou puérpera cadastrada com DUM.</p>') + '</section>';
+  h += '<section class="card"><h2>Gestantes e puérperas</h2>' + (c3.length ? '<div class="tablebox" style="border:0"><table><thead><tr><th>Mulher</th><th>Fase</th><th>Pontos</th><th>O que falta</th></tr></thead><tbody>' + c3.map(({ p, a }) => '<tr class="rowbtn" tabindex="0" data-act="abrir-ficha" data-id="' + p.id + '"><td>' + esc(nomeDe(p)) + (p.coloDeMae ? ' <span class="tag t-pec">Colo de Mãe</span>' : '') + '</td><td class="small">' + (a.gestacao.fase === 'gestacao' ? a.gestacao.semanas + ' sem' : 'puerpério') + '</td><td class="num"><b>' + a.pontos + '</b></td><td class="small">' + esc(a.praticas.filter(x => !x.feito).slice(0, 3).map(x => x.letra + ' ' + x.falta).join(' · ')) + (a.praticas.filter(x => !x.feito).length > 3 ? ' …' : '') + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="muted small">Nenhuma gestante ou puérpera cadastrada com DUM.</p>') + '</section>';
   const pend7 = c7.filter(x => x.a.pontos < x.a.maximo).sort((a, b) => a.a.pontos / a.a.maximo - b.a.pontos / b.a.maximo).slice(0, 40);
-  h += '<section class="card"><h2>Prevenção pendente</h2>' + (pend7.length ? '<div class="tablebox" style="border:0"><table><thead><tr><th>Mulher</th><th>Idade</th><th>Pendências</th></tr></thead><tbody>' + pend7.map(({ p, a }) => '<tr class="rowbtn" tabindex="0" data-act="abrir-ficha" data-id="' + p.id + '"><td>' + esc(p.nome) + '</td><td class="num">' + a.idade + '</td><td class="small">' + esc(a.praticas.filter(x => !x.feito).map(x => x.titulo).join(' · ')) + '</td></tr>').join('') + '</tbody></table></div>' + (c7.filter(x => x.a.pontos < x.a.maximo).length > 40 ? '<p class="small muted">Mostrando as 40 com mais pendências.</p>' : '') : '<p class="muted small">Sem pendências de prevenção registradas.</p>') + '</section>';
+  h += '<section class="card"><h2>Prevenção pendente</h2>' + (pend7.length ? '<div class="tablebox" style="border:0"><table><thead><tr><th>Mulher</th><th>Idade</th><th>Pendências</th></tr></thead><tbody>' + pend7.map(({ p, a }) => '<tr class="rowbtn" tabindex="0" data-act="abrir-ficha" data-id="' + p.id + '"><td>' + esc(nomeDe(p)) + '</td><td class="num">' + a.idade + '</td><td class="small">' + esc(a.praticas.filter(x => !x.feito).map(x => x.titulo).join(' · ')) + '</td></tr>').join('') + '</tbody></table></div>' + (c7.filter(x => x.a.pontos < x.a.maximo).length > 40 ? '<p class="small muted">Mostrando as 40 com mais pendências.</p>' : '') : '<p class="muted small">Sem pendências de prevenção registradas.</p>') + '</section>';
+  // v1.18: do encaminhamento ao diagnóstico na atenção especializada
+  const esp = cds.filter(c => c.tipo === 'encaminhamento_esp' && pacs.some(p => p.id === c.pac)).map(c => ({ c, p: pacs.find(p => p.id === c.pac), s: RC.situacaoEspecializada(c, agora) }));
+  const abertos = esp.filter(x => x.s.aberto).sort((a, b) => b.s.atrasado - a.s.atrasado || b.s.dias - a.s.dias);
+  const comDiag = esp.filter(x => x.c.valor && x.c.valor.diagnosticoEm).map(x => x.s.dias).sort((a, b) => a - b);
+  const mediana = comDiag.length ? comDiag[Math.floor((comDiag.length - 1) / 2)] : null;
+  const cancer = esp.filter(x => x.s.prazo && x.c.valor.diagnosticoEm), noPrazo = cancer.filter(x => x.s.noPrazo).length;
+  h += '<section class="card"><h2>Atenção especializada: do encaminhamento ao diagnóstico</h2>'
+    + '<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + kpi(abertos.length, 'encaminhamentos em aberto') + kpi(abertos.filter(x => x.s.atrasado).length, 'com suspeita de câncer acima de 30 dias') + kpi(mediana === null ? '—' : mediana + ' d', 'mediana até o diagnóstico') + kpi(cancer.length ? Math.round(100 * noPrazo / cancer.length) + '%' : '—', 'suspeitas de câncer diagnosticadas no prazo') + '</div>'
+    + (abertos.length ? '<div class="tablebox" style="border:0"><table><thead><tr><th>Mulher</th><th>Motivo</th><th>Etapa</th><th style="text-align:right">Dias</th></tr></thead><tbody>' + abertos.slice(0, 60).map(({ c, p, s: sit }) => '<tr class="rowbtn" tabindex="0" data-act="abrir-ficha" data-id="' + p.id + '"><td><b>' + esc(nomeDe(p)) + '</b></td><td>' + esc(RC.MOTIVOS_ESP[c.valor.motivo] || '') + '</td><td>' + esc(RC.ETAPAS_ESP[c.valor.etapa] || '') + '</td><td class="num" style="text-align:right">' + (sit.atrasado ? '<span class="tag t-alta">' + sit.dias + '</span>' : sit.dias) + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="muted small" style="margin:0">Nenhum encaminhamento em aberto. Registre o encaminhamento na ficha da mulher (Registrar atendimento) para acompanhar até o diagnóstico.</p>')
+    + '</section>';
+  // v1.18: desigualdades. Os mesmos indicadores por raça/cor autodeclarada (categorias do IBGE)
+  const RACA = Object.assign({}, RACA_COR, { '': 'Sem informação' });
+  const grupos = Object.keys(RACA).map(k => {
+    const ps = pacs.filter(p => (p.racaCor || '') === k); if (!ps.length) return null;
+    const ids = new Set(ps.map(p => p.id)), g3 = c3.filter(x => ids.has(x.p.id)), g7 = c7.filter(x => ids.has(x.p.id));
+    const i = RC.indicadoresEquipe(g3.map(x => x.a), g7.map(x => x.a));
+    return { nome: RACA[k], n: ps.length, c3: i.c3, c7: i.c7, atras: abertos.filter(x => ids.has(x.p.id) && x.s.atrasado).length };
+  }).filter(Boolean);
+  const semInfo = pacs.filter(p => !p.racaCor).length;
+  h += '<section class="card"><h2>Indicadores por raça/cor</h2><p class="small muted" style="margin:0">A raça/cor é autodeclarada pela mulher no cadastro. Diferenças grandes entre os grupos mostram onde o cuidado não está chegando igual.' + (semInfo ? ' ' + semInfo + ' mulher(es) ainda sem a informação: pergunte no próximo contato.' : '') + '</p>'
+    + '<div class="tablebox" style="border:0"><table><thead><tr><th>Raça/cor</th><th style="text-align:right">Mulheres</th><th style="text-align:right">C3</th><th style="text-align:right">C7</th><th style="text-align:right">Especializada acima do prazo</th></tr></thead><tbody>' + grupos.map(g => '<tr><td>' + esc(g.nome) + '</td><td class="num" style="text-align:right">' + g.n + '</td><td class="num" style="text-align:right">' + fmt(g.c3) + '</td><td class="num" style="text-align:right">' + fmt(g.c7) + '</td><td class="num" style="text-align:right">' + g.atras + '</td></tr>').join('') + '</tbody></table></div></section>';
   if (ehClinicoF() || ehCoord() || S.eu.perfil === 'secretario') {
     const r = S.coloRes;
     h += '<section class="card"><h2>Programa Colo de Mãe (SES-PE)</h2><p class="small muted" style="margin:0">Importe a lista de busca ativa enviada pela central do programa (planilha salva como CSV, com as colunas nome e CPF ou CNS). Cada pessoa vira um pedido para o ACS da microárea, ou para a unidade quando não tem cadastro. A devolutiva traz as gestantes da unidade com a idade gestacional e as pendências do pré-natal; compartilhe com o estado só dentro do termo de compartilhamento de dados.</p>'
@@ -358,6 +394,7 @@ document.addEventListener('click', async e => {
   switch (act) {
     case 'cd-novo': UI.draft.cd = novoCuidado(id); render(); break;
     case 'cd-cancelar': UI.draft.cd = null; render(); break;
+    case 'cd-editar': { const c = get('cuidados', id); if (c) { UI.draft.cd = editarCuidado(Object.assign({ id }, c)); render(); } break; }
     case 'cd-todos': UI.sel.cdTodos = id; render(); break;
     case 'sel-c3': e.preventDefault(); UI.sel.c3 = UI.sel.c3 === id ? null : id; render(); break;
     case 'desf-g': UI.draft.desfG = { pac: id, tipo: 'parto', data: isoHoje(), local: '', erro: '' }; render(); break;
