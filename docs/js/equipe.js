@@ -71,11 +71,12 @@ function render() {
   const side = '<aside class="side" aria-label="Telas">' + marca('<div><b>' + esc(servico) + '</b><span>Saúde da mulher no Pajeú</span></div>')
     + '<nav class="roles" aria-label="Áreas"><div class="rl">' + (permitidos.length > 1 ? 'Áreas' : 'Telas') + '</div>' + roleNav + '</nav>'
     + '<nav class="roles" aria-label="Território"><div class="rl">Território</div><a class="navbtn" href="cooperacao.html" target="_blank" rel="noopener">Sala de Cooperação Social do Pajeú</a></nav>'
+    + '<nav class="roles" aria-label="Ajuda"><div class="rl">Ajuda</div><a class="navbtn" href="guia.html#' + ({ enfermeira: 'unidade', regulacao: 'regulacao', especialista: 'especialista', gestao: 'gestao', rede: 'rede' }[UI.role] || 'unidade') + '" target="_blank" rel="noopener">Guia de navegação</a>' + (window.GUIA_CONECTA ? GUIA_CONECTA.botaoDicas('navbtn') : '') + '</nav>'
     + '<div class="side-foot">' + modeChip + userbox + '</div></aside>';
   const top = '<header class="topbar">' + marca('<div style="min-width:0"><b>Conecta Pajeú</b><span>' + esc(S.online ? 'Conectado' : 'Sem conexão') + '</span></div>')
     + (permitidos.length > 1 ? '<label class="sr" style="position:absolute;left:-9999px" for="rolesel">Área</label><select id="rolesel" data-act="rolesel" aria-label="Área">'
     + Object.entries(ROLES).filter(([k]) => permitidos.includes(k)).map(([k, r]) => '<option value="' + k + '"' + (k === UI.role ? ' selected' : '') + '>' + esc(r.curto) + '</option>').join('') + '</select>' : '')
-    + botaoTema('tema so-icone') + '<button class="uav" data-act="conta" aria-label="Minha conta: ' + esc(S.eu.nome) + '">' + esc(iniciaisU(S.eu.nome)) + '</button></header>';
+    + '<a class="tema so-icone" href="guia.html" target="_blank" rel="noopener" aria-label="Guia de navegação" data-dica="Abre o guia de navegação, que explica cada tela e funcionalidade." style="font-weight:800;text-decoration:none;display:inline-grid;place-items:center">?</a>' + botaoTema('tema so-icone') + '<button class="uav" data-act="conta" aria-label="Minha conta: ' + esc(S.eu.nome) + '">' + esc(iniciaisU(S.eu.nome)) + '</button></header>';
   const bottom = viewsDe(UI.role).length > 1 ? '<nav class="bottomnav" aria-label="Telas">' + viewsDe(UI.role).slice(0, 5).map(([v, l]) => '<button data-act="view" data-v="' + v + '"' + (UI.view === v ? ' aria-current="page"' : '') + '>' + ico(v) + '<span>' + esc(l.replace(' regional', '').replace(' (LGPD)', '')) + '</span>' + (cnt(UI.role, v) ? '<span class="dot">' + cnt(UI.role, v) + '</span>' : '') + '</button>').join('') + '</nav>' : '';
   let body;
   if (!ready() || !CFG) body = '<div class="loading" role="status">Carregando…</div>';

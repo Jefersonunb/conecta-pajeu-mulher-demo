@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#23409A">
+<script src="js/tema.js"></script>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Guia de navegação · Conecta Pajeú Mulher</title>
+<style>
+@font-face{font-family:'Atkinson Hyperlegible';src:url(fonts/atkinson-hyperlegible-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Atkinson Hyperlegible';src:url(fonts/atkinson-hyperlegible-latin-700-normal.woff2) format('woff2');font-weight:500 700;font-display:swap}
+@font-face{font-family:'Archivo';src:url(fonts/archivo-latin-800-normal.woff2) format('woff2');font-weight:700 800;font-display:swap}
+:root{--anil:#23409A;--rosa:#E77F9A;--agua:#4FB39E;--ocre:#E9A72B;--bg:#F4F5F7;--surface:#FFFFFF;--line:#DADEE4;--line-strong:#858D98;--fg:#1F2328;--muted:#535C66;--accent-ink:#23409A;--focus:#23409A}
+:root[data-theme="dark"]{--bg:#12151B;--surface:#1B1F27;--line:#2E3440;--line-strong:#6B7480;--fg:#E8EAED;--muted:#A9B0BA;--accent-ink:#A9BCF2;--focus:#A9BCF2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151B;--surface:#1B1F27;--line:#2E3440;--line-strong:#6B7480;--fg:#E8EAED;--muted:#A9B0BA;--accent-ink:#A9BCF2;--focus:#A9BCF2}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 'Atkinson Hyperlegible',system-ui,sans-serif}
+a{color:var(--accent-ink)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.faixa{height:10px;background:linear-gradient(90deg,var(--anil) 0 25%,var(--rosa) 25% 50%,var(--agua) 50% 75%,var(--ocre) 75%)}
+header{background:var(--anil);color:#fff;padding:28px 20px 30px}
+header .in,main{max-width:880px;margin:0 auto}
+header h1{font:800 clamp(28px,5vw,40px)/1.1 'Archivo',system-ui,sans-serif;margin:0 0 10px;letter-spacing:-.01em}
+header p{margin:0;max-width:62ch;color:#E7ECF8}
+header .acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+header .acoes a,header .acoes button{font:inherit;font-size:15px;font-weight:700;color:#fff;background:transparent;border:2px solid #fff;border-radius:999px;padding:6px 16px;cursor:pointer;text-decoration:none}
+main{padding:24px 20px 60px}
+.como{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--rosa);border-radius:10px;padding:16px 18px;margin-bottom:22px}
+.como h2{font:800 20px/1.2 'Archivo',system-ui,sans-serif;margin:0 0 8px}
+.como ul{margin:0;padding-left:20px}
+.busca{display:flex;flex-direction:column;gap:6px;margin:0 0 22px}
+.busca label{font-weight:700}
+.busca input{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);color:var(--fg);max-width:520px}
+#busca-info{color:var(--muted);font-size:15px;min-height:1.2em}
+.sumario{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-bottom:26px}
+.sumario h2{font:800 18px/1.2 'Archivo',system-ui,sans-serif;margin:0 0 6px}
+.sumario ol{margin:0;padding-left:22px;columns:2;column-gap:28px}
+@media (max-width:620px){.sumario ol{columns:1}}
+.area{margin:0 0 40px;scroll-margin-top:16px}
+.area>h2{font:800 clamp(24px,4vw,30px)/1.15 'Archivo',system-ui,sans-serif;margin:0 0 8px;padding-top:14px;border-top:4px solid var(--anil)}
+.quem{color:var(--muted);margin:0 0 6px}
+.secao{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:14px 0}
+.secao h3{font-size:19px;margin:0 0 4px}
+.secao>p{margin:0 0 10px;color:var(--muted)}
+dl{margin:0;display:grid;gap:0}
+.item{display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:4px 18px;padding:8px 0;border-top:1px solid var(--line)}
+@media (max-width:620px){.item{grid-template-columns:1fr}}
+dt{font-weight:700}
+dd{margin:0}
+.topo{font-size:15px}
+footer{color:var(--muted);font-size:15px;max-width:880px;margin:0 auto;padding:0 20px 40px}
+@media print{header{background:none;color:#000;padding:0 0 10px}header p{color:#000}.acoes,.busca,.como,.faixa,.topo{display:none}.secao{break-inside:avoid;border-color:#999}body{font-size:12pt}}
+</style>
+</head>
+<body data-escopo="guia">
+<div class="faixa" aria-hidden="true"></div>
+<header id="topo"><div class="in">
+  <h1>Guia de navegação do Conecta</h1>
+  <p>Cada área, seção, subseção e funcionalidade do Conecta Pajeú Mulher, explicada em linguagem simples. <span id="conta-guia"></span></p>
+  <div class="acoes"><a href="./">Abrir o Conecta</a><a href="cooperacao.html">Sala de Cooperação</a><button type="button" id="imprimir-guia">Imprimir ou salvar em PDF</button></div>
+</div></header>
+<main>
+  <section class="como" aria-labelledby="como-t">
+    <h2 id="como-t">Como usar as dicas na tela</h2>
+    <ul>
+      <li>Passe o cursor do mouse sobre uma aba, seção, cartão ou botão: depois de um instante abre uma janela com um breve descritivo. Ela fica aberta enquanto o cursor estiver sobre o item ou sobre a própria janela.</li>
+      <li>Pelo teclado, a dica aparece ao chegar no item com a tecla Tab. A tecla Esc fecha a janela.</li>
+      <li>No celular e no tablet não há cursor: use este guia. O botão "Guia" fica no alto da página.</li>
+      <li>As dicas podem ser desligadas no botão "Dicas: ligadas", no alto da página. A escolha vale para este aparelho.</li>
+    </ul>
+  </section>
+  <div class="busca"><label for="busca-guia">Procurar uma funcionalidade</label><input id="busca-guia" type="search" placeholder="Ex.: remarcar, pressão, CNES, gravação" autocomplete="off"><span id="busca-info" role="status"></span></div>
+  <div id="guia"></div>
+</main>
+<footer>Conecta Pajeú Mulher. Versão de demonstração: use só dados fictícios.</footer>
+<script src="js/guia.js"></script>
+</body>
+</html>

@@ -660,7 +660,9 @@ async function enviarGravacao() {
 const gravandoPara = d => grav && grav.destino === d;
 
 // Faixa superior (telefones de emergência e atalho), rua de fachadas e cabeçalho do Portal
+// v1.19: Guia de navegação (nova aba) e botão que liga/desliga as dicas ao passar o cursor (js/guia.js)
+const linksGuia = () => '<a href="guia.html" target="_blank" rel="noopener" class="util-guia">Guia</a>' + (window.GUIA_CONECTA ? GUIA_CONECTA.botaoDicas('dicas-bt util-guia so-largo') : '');
 function faixaTopo(direita) {
-  return '<div class="util"><div class="util-in"><span class="util-tel"><a href="tel:192">SAMU <b>192</b></a><a href="tel:180"><span class="so-largo">Central da </span>Mulher <b>180</b></a></span><span class="util-dir">' + (direita || '') + '</span></div></div>'
+  return '<div class="util"><div class="util-in"><span class="util-tel"><a href="tel:192">SAMU <b>192</b></a><a href="tel:180"><span class="so-largo">Central da </span>Mulher <b>180</b></a></span><span class="util-dir">' + linksGuia() + (direita || '') + '</span></div></div>'
     + rua(52, 8, 'rua-m') + rua(60, 18, 'rua-d');
 }
