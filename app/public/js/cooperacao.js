@@ -135,7 +135,7 @@ function topo() {
   return '<div class="util"><div class="util-in"><span><a href="tel:192">SAMU <b>192</b></a><a href="tel:180">Central da Mulher <b>180</b></a><a href="tel:190">Polícia <b>190</b></a></span><span>Página pública, só para consulta</span></div></div>'
     + rua(44, 8, 'rua-m') + rua(52, 18, 'rua-d')
     + '<header class="topo"><div class="topo-in"><a class="brand" href="./" title="Ir para o Conecta Pajeú Mulher">' + MARK + '<div><b>Conecta Pajeú Mulher</b><span>Sala de Cooperação Social do Pajeú</span></div></a>'
-    + (window.TEMA ? TEMA.botao('btn sm tema-topo') : '') + '<button class="btn sm letra" data-act="letra" aria-pressed="' + grande + '" aria-label="Letra maior">A+</button><a class="btn sm" href="guia.html#coop" target="_blank" rel="noopener">Guia</a>' + (window.GUIA_CONECTA ? GUIA_CONECTA.botaoDicas('btn sm') : '') + '<a class="btn sm" href="./">Voltar ao Conecta</a></div></header>';
+    + (window.TEMA ? TEMA.botao('btn sm tema-topo') : '') + '<button class="btn sm letra" data-act="letra" aria-pressed="' + grande + '" aria-label="Letra maior">A+</button><a class="btn sm" href="guia.html#coop" target="_blank" rel="noopener">Guia</a>' + (window.TOUR_CONECTA ? TOUR_CONECTA.botao('btn sm') : '') + (window.GUIA_CONECTA ? GUIA_CONECTA.botaoDicas('btn sm') : '') + '<a class="btn sm" href="./">Voltar ao Conecta</a></div></header>';
 }
 function filtroCidades() {
   const d = ST.d, r = ST.recorte;

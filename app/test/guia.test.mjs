@@ -77,15 +77,36 @@ test('normalização ignora acentos, números e parênteses', () => {
   assert.equal(G.norm('Pedidos 5'), 'pedidos');
 });
 
-test('páginas carregam o guia, e a página do guia existe', () => {
-  assert.match(ler('index.html'), /<script src="js\/guia\.js"><\/script>\s*<script src="js\/acoes\.js">/);
-  assert.match(ler('cooperacao.html'), /<body data-escopo="coop">[\s\S]*js\/guia\.js/);
+test('páginas carregam o guia e o tour; a página do guia existe', () => {
+  assert.match(ler('index.html'), /<script src="js\/guia\.js"><\/script>\s*<script src="js\/tour\.js"><\/script>\s*<script src="js\/acoes\.js">/);
+  assert.match(ler('cooperacao.html'), /<body data-escopo="coop">[\s\S]*js\/guia\.js[\s\S]*js\/tour\.js/);
   assert.match(ler('sala.html'), /<body data-escopo="sala">[\s\S]*js\/guia\.js/);
   const g = ler('guia.html');
   assert.match(g, /<body data-escopo="guia">/);
-  for (const id of ['guia', 'busca-guia', 'busca-info', 'imprimir-guia', 'conta-guia']) assert.match(g, new RegExp('id="' + id + '"'));
+  for (const f of ['guia', 'guia-pagina', 'tour']) assert.match(g, new RegExp('<script src="js/' + f + '\\.js"></script>'));
   assert.doesNotMatch(g, /<script>(?!<\/)/, 'sem script em linha (CSP)');
+  for (const id of ['guia', 'g-menu', 'g-menu-lista', 'g-recolher', 'g-buscar', 'g-letra', 'g-abrir']) assert.match(g, new RegExp('id="' + id + '"'), id);
+  const gp = ler('js/guia-pagina.js');
+  for (const id of ['busca-guia', 'busca-info', 'imprimir-guia', 'conta-guia', 'guTour', 'g-sobre']) assert.match(gp, new RegExp('id="' + id + '"'), id);
   const sw = ler('sw.js');
-  assert.match(sw, /'js\/guia\.js'/); assert.match(sw, /'guia\.html'/);
+  for (const f of ['js/guia.js', 'js/guia-pagina.js', 'js/tour.js', 'guia.html']) assert.ok(sw.includes("'" + f + "'"), f);
   assert.match(G.botaoDicas(), /data-act="dicas"/);
+});
+
+test('cada seção do guia aparece no menu e as imagens existem', () => {
+  const gp = ler('js/guia-pagina.js');
+  const grupos = [...gp.matchAll(/areas: \[([^\]]+)\]/g)].flatMap(m => [...m[1].matchAll(/'(\w+)'/g)].map(x => x[1]));
+  assert.deepEqual([...grupos].sort(), [...G.GUIA.map(a => a.id)].sort(), 'toda área do guia está em um grupo do menu');
+  const imgs = [...gp.slice(gp.indexOf('const IMGS'), gp.indexOf('const COMUNS')).matchAll(/\['([\w-]+)', '[^']+'\]/g)].map(m => m[1]);
+  assert.ok(imgs.length >= 30);
+  const faltam = imgs.filter(f => !fs.existsSync(path.join(pub, 'img', 'guia', f + '.webp')));
+  assert.deepEqual(faltam, []);
+});
+
+test('tour: roteiros para o guia, a página inicial, o Portal, a equipe e a Sala de Cooperação', () => {
+  const t = ler('js/tour.js');
+  for (const r of ['guia', 'publico', 'portal', 'equipe', 'coop']) assert.match(t, new RegExp('\\n    ' + r + ': \\{'), r);
+  assert.match(t, /'Escape'/); assert.match(t, /'ArrowRight'/); assert.match(t, /'ArrowLeft'/);
+  assert.match(t, /cpm-tour-/, 'convite só na primeira visita');
+  assert.match(ler('js/base.js'), /TOUR_CONECTA\.botao/);
 });

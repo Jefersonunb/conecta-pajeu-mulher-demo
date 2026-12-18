@@ -1,4 +1,4 @@
-/* Guia de navegação e dicas ao passar o cursor (v1.19).
+/* Guia de navegação e dicas ao passar o cursor (v1.19; desenho do guia e tour na v1.20).
    Uma única fonte de textos (GUIA) alimenta as duas coisas:
    1. a página guia.html, que explica cada área, seção, subseção e funcionalidade;
    2. a janela de dica que abre quando o cursor passa sobre uma seção, aba, botão ou cartão e fica aberta enquanto o
@@ -594,10 +594,13 @@
   function criarPop() {
     if (pop) return pop;
     const st = document.createElement('style');
-    st.textContent = '#dica-pop{position:fixed;z-index:2147483000;max-width:min(340px,calc(100vw - 16px));padding:10px 12px 11px;border-radius:10px;'
-      + 'background:var(--surface,#fff);color:var(--fg,#1F2328);border:1px solid var(--line-strong,#858D98);box-shadow:0 8px 24px rgba(0,0,0,.18);'
-      + 'font:14px/1.4 "Atkinson Hyperlegible",system-ui,sans-serif;pointer-events:auto;opacity:0;transform:translateY(2px);transition:opacity .12s,transform .12s}'
-      + '#dica-pop.on{opacity:1;transform:none}#dica-pop b{display:block;font-weight:700;margin-bottom:3px;color:var(--accent-ink,#23409A)}'
+    // Caixa de informação no mesmo desenho do guia: fundo do cartão, filete colorido à esquerda, título destacado
+    st.textContent = '#dica-pop{position:fixed;z-index:2147483000;max-width:min(320px,calc(100vw - 16px));padding:10px 12px 11px;border-radius:0 6px 6px 0;'
+      + 'background:var(--surface,var(--card,#fff));color:var(--fg,var(--ink,#1F2328));border:1px solid var(--line,#DADEE4);border-left:3px solid var(--dica-cor,#4FB39E);'
+      + 'box-shadow:0 6px 18px rgba(16,24,40,.16);font:13.5px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;pointer-events:auto;opacity:0;transform:translateY(2px);transition:opacity .12s,transform .12s}'
+      + ':root[data-theme="dark"] #dica-pop{box-shadow:0 6px 18px rgba(0,0,0,.5)}'
+      + '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #dica-pop{box-shadow:0 6px 18px rgba(0,0,0,.5)}}'
+      + '#dica-pop.on{opacity:1;transform:none}#dica-pop b{display:block;font-weight:700;font-size:13.5px;margin-bottom:3px;color:var(--accent-ink,var(--navy,#23409A))}'
       + '#dica-pop .mais{display:block;margin-top:6px;font-size:12px;color:var(--muted,#535C66)}'
       + '@media (prefers-reduced-motion:reduce){#dica-pop{transition:none}}'
       + '.dicas-bt{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:2px}';
@@ -614,7 +617,7 @@
     let x = Math.min(Math.max(m, r.left + r.width / 2 - w / 2), window.innerWidth - w - m);
     let y = r.bottom + m; if (y + h > window.innerHeight - m && r.top - h - m > m) y = r.top - h - m;
     // Na barra lateral, a janela abre ao lado, para não cobrir os itens de baixo
-    if (alvo.closest('.side') && r.right + m + w < window.innerWidth) { x = r.right + m; y = Math.min(r.top, window.innerHeight - h - m); }
+    if (alvo.closest('.side, .gside') && r.right + m + w < window.innerWidth) { x = r.right + m; y = Math.min(r.top, window.innerHeight - h - m); }
     pop.style.left = Math.round(x) + 'px'; pop.style.top = Math.round(Math.max(m, y)) + 'px';
   }
   function mostrar(el, d) {
@@ -640,7 +643,7 @@
   }
   const esconderLogo = () => { clearTimeout(tHide); tHide = setTimeout(() => { if (!sobrePop) esconder(); }, 160); };
   function candidato(t) {
-    if (document.body.dataset.escopo === 'guia') return null; // na página do guia, o próprio texto já explica
+    if (document.querySelector('.tour')) return null; // durante o tour, o cartão do tour já explica
     if (!t || !t.closest || t.closest('#dica-pop')) return null;
     const el = t.closest(SELETOR);
     if (!el || el.closest('input,textarea,select') || el.matches('[disabled]')) return null;
@@ -688,32 +691,7 @@
   // Texto do botão para quem desenha o topo
   const botaoDicas = cls => '<button type="button" class="' + (cls || 'dicas-bt') + '" data-act="dicas" aria-pressed="' + ligadas() + '" data-dica="Liga ou desliga as janelas de dica que aparecem ao passar o cursor sobre as seções e os botões.">' + (ligadas() ? 'Dicas: ligadas' : 'Dicas: desligadas') + '</button>';
 
-  /* ---------- Página do guia (guia.html) ---------- */
-  function renderGuia(raiz) {
-    const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    const nomes = r => r.split('|')[0];
-    let h = '<nav class="sumario" aria-label="Áreas do Conecta"><h2>Áreas</h2><ol>' + GUIA.map(a => '<li><a href="#' + a.id + '">' + e(a.titulo) + '</a></li>').join('') + '</ol></nav>';
-    h += GUIA.map(a => '<section class="area" id="' + a.id + '" data-busca="' + e(norm(a.titulo + ' ' + a.intro)) + '"><h2>' + e(a.titulo) + '</h2><p class="quem"><b>Quem usa:</b> ' + e(a.quem) + '</p><p>' + e(a.intro) + '</p>'
-      + a.secoes.map(s => '<div class="secao" data-busca="' + e(norm(s.t + ' ' + s.d + ' ' + s.itens.map(i => i.join(' ')).join(' '))) + '"><h3>' + e(s.t) + '</h3><p>' + e(s.d) + '</p>'
-        + (s.itens.length ? '<dl>' + s.itens.map(([r, d]) => '<div class="item" data-busca="' + e(norm(r + ' ' + d)) + '"><dt>' + e(nomes(r)) + '</dt><dd>' + e(d) + '</dd></div>').join('') + '</dl>' : '') + '</div>').join('')
-      + '<p class="topo"><a href="#topo">Voltar ao topo</a></p></section>').join('');
-    raiz.innerHTML = h;
-    const q = document.getElementById('busca-guia'), info = document.getElementById('busca-info');
-    if (q) q.addEventListener('input', () => {
-      const t = norm(q.value); let n = 0;
-      raiz.querySelectorAll('.item').forEach(i => { const ok = !t || i.dataset.busca.includes(t) || i.closest('.secao').querySelector('h3').textContent && norm(i.closest('.secao').querySelector('h3').textContent).includes(t); i.hidden = !ok; if (ok && t) n++; });
-      raiz.querySelectorAll('.secao').forEach(s => { s.hidden = !!t && !s.dataset.busca.includes(t); });
-      raiz.querySelectorAll('.area').forEach(a => { a.hidden = !!t && !a.querySelector('.secao:not([hidden])') && !a.dataset.busca.includes(t); });
-      if (info) info.textContent = t ? (n ? n + ' funcionalidade(s) encontrada(s).' : 'Nada encontrado. Tente outra palavra.') : '';
-    });
-    const bp = document.getElementById('imprimir-guia'); if (bp) bp.addEventListener('click', () => window.print());
-    const total = GUIA.reduce((m, a) => m + a.secoes.reduce((n, s) => n + s.itens.length, 0), 0), ct = document.getElementById('conta-guia');
-    if (ct) ct.textContent = GUIA.length + ' áreas, ' + GUIA.reduce((m, a) => m + a.secoes.length, 0) + ' seções e ' + total + ' funcionalidades explicadas.';
-  }
-
-  const api = { GUIA, ACOES, GENERICOS, norm, descrever, botaoDicas, ligadas, renderGuia };
+  /* A página do guia (guia.html) é desenhada por js/guia-pagina.js, com estes mesmos textos. */
+  const api = { GUIA, ACOES, GENERICOS, norm, descrever, botaoDicas, ligadas };
   if (typeof window !== 'undefined') window.GUIA_CONECTA = api;
-  if (typeof document !== 'undefined' && document.body && document.body.dataset.escopo === 'guia') {
-    const r = document.getElementById('guia'); if (r) renderGuia(r);
-  }
 })();

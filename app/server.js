@@ -29,7 +29,7 @@ import { PERFIS_INFO, ESCRITA as ESCRITA_PERFIS, naUnidade, ehAdmin, veTudo, pod
 import { cnsValido, cpfValido, cnpjValido, telefoneBR, LINHAS, classificarPA, SINTOMAS_PA, TIPOS_EXAME, situacaoCuidados, ASSUNTOS, SERVICOS_ACAO } from './lib/dominio.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const VERSAO = '1.19.0';
+const VERSAO = '1.20.0';
 // Modo completo (padrão desde a v1.14): todas as funções do Conecta (Portal da Cidadã com login, agenda, avisos,
 // lembretes, exames, unidade móvel, Saiba mais e registro do cuidado) funcionam como recurso e alternativa ao Meu SUS
 // Digital, que aparece ao lado como canal oficial, junto do Colo de Mãe (SES-PE).
@@ -662,7 +662,7 @@ function salvarEDifundir(col, id, body) { gravar(col, id, body); difundir({ tipo
 setInterval(() => { for (const c of clientes) { if (!auth.sessaoValida(c.token)) { fecharCanal(c); continue; } try { c.res.write(': ping\n\n'); } catch { clientes.delete(c); } } }, 25000).unref();
 
 /* ---------- Utilidades HTTP ---------- */
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.mp3': 'audio/mpeg' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.mp3': 'audio/mpeg' };
 const SEG = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' };
 function json(res, status, obj, extra = {}) {
   let corpo = JSON.stringify(obj); const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SEG, ...extra };

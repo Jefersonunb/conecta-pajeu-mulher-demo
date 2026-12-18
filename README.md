@@ -1,4 +1,4 @@
-# Conecta Pajeú Mulher — versão demo (v1.19.0)
+# Conecta Pajeú Mulher — versão demo (v1.20.0)
 
 > [!WARNING]
 > **VERSÃO DE DEMONSTRAÇÃO, SÓ PARA TESTE.**
@@ -46,6 +46,13 @@ No Windows, dê dois cliques em `iniciar.cmd`. Depois abra http://localhost:8080
 Sem Docker (Node 22 ou mais recente, sem dependências), rode `cd app && CONTAS_TESTE=1 node server.js`. Os testes rodam com `cd app && npm test`.
 
 O logo, no alto de todas as telas, volta à página inicial: o início do Portal para a cidadã e a primeira tela do perfil para a equipe.
+
+## Novidades da v1.20: guia e tour no modelo do SIEC
+
+- **Guia de navegação redesenhado** (`guia.html`), no mesmo desenho do guia do SIEC: barra superior com Buscar (Ctrl + K), A+, tema e Abrir o Conecta; menu lateral recolhível com as seções; cabeçalho com "Sobre esta tela"; cartão do tour; **mapa da aplicação** (uma coluna por seção); **funções presentes em todas as telas**; e, para cada subseção, **Para que serve**, **imagens da tela** (dados fictícios) e a explicação de cada parte, com o botão **Abrir**.
+- **Tour interativo**: destaca cada parte da tela e explica para que serve ("1 de 9", Anterior, Próximo, Sair do tour; setas do teclado e Esc). Há roteiros para o guia, a página inicial, o Portal da Mulher, a área da equipe e a Sala de Cooperação. Abre pelo botão **Tour** no alto das telas, por **Fazer o tour** no menu da equipe e no guia, e por um **convite** na primeira visita a cada tela.
+- **Caixas de informação** no estilo do SIEC: fundo do cartão com filete colorido à esquerda; no menu lateral, a caixa abre ao lado.
+- Imagens em `app/public/img/guia/` (WebP, cerca de 1,2 MB no total). Para refazê-las: `app/tools/guia-telas/LEIA-ME.md`.
 
 ## Novidades da v1.19: guia de navegação e dicas ao passar o cursor
 
