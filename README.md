@@ -1,4 +1,4 @@
-# Conecta Pajeú Mulher — versão demo (v1.18.0)
+# Conecta Pajeú Mulher — versão demo (v1.19.0)
 
 > [!WARNING]
 > **VERSÃO DE DEMONSTRAÇÃO, SÓ PARA TESTE.**
@@ -46,6 +46,14 @@ No Windows, dê dois cliques em `iniciar.cmd`. Depois abra http://localhost:8080
 Sem Docker (Node 22 ou mais recente, sem dependências), rode `cd app && CONTAS_TESTE=1 node server.js`. Os testes rodam com `cd app && npm test`.
 
 O logo, no alto de todas as telas, volta à página inicial: o início do Portal para a cidadã e a primeira tela do perfil para a equipe.
+
+## Novidades da v1.19: guia de navegação e dicas ao passar o cursor
+
+- **Guia de navegação** (`guia.html`): explica cada área, seção, subseção e funcionalidade do Conecta em linguagem simples (13 áreas, cerca de 60 seções e 330 funcionalidades), com busca, sumário e versão para imprimir ou salvar em PDF. Abre pelo link **Guia** no alto de todas as páginas, pelo botão **?** e pelo item **Guia de navegação** na barra lateral da equipe (já na área em que a pessoa está), e pelo botão **Guia** na Sala de Cooperação.
+- **Dicas ao passar o cursor**: ao passar o mouse sobre uma aba, seção, cartão ou botão, abre uma janela com um breve descritivo. Ela fica aberta enquanto o cursor estiver sobre o item ou sobre a própria janela e fecha ao sair. Também aparece ao navegar pelo teclado (Tab) e fecha com Esc. Funciona no Portal da Mulher, nas telas da equipe, na Sala de Cooperação e na sala de vídeo.
+- **Dicas: ligadas / desligadas**: botão no alto da página; a escolha fica guardada neste aparelho.
+- Os textos ficam num único arquivo (`app/public/js/guia.js`), que alimenta o guia e as dicas ao mesmo tempo. Um teste (`test/guia.test.mjs`) confere que toda tela, aba e subseção tem descritivo.
+- No celular e no tablet não há cursor: as dicas não aparecem e o guia é o caminho.
 
 ## Novidades da v1.18: amadurecimento para o piloto do Pajeú
 
